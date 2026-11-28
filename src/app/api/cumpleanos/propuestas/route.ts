@@ -5,8 +5,10 @@ import { z } from "zod";
 
 /** api_cumpleProps / api_cumplePropGuardar: mensajes propuestos por el
  * vigilante de cumpleaños (cumpleVigilante_) para que un Admin apruebe antes
- * de enviarse por WhatsApp. Lectura abierta; creación solo Admin app
- * (normalmente la hace el cron, con service_role — ver /api/cron/cumpleanos).
+ * de enviarse por WhatsApp. Lectura y creación: solo Admin app (RLS
+ * `auth_es_admin_app()`; corregido el 28-nov, antes la lectura estaba
+ * abierta a cualquier perfil). La creación normalmente la hace el cron,
+ * con service_role — ver /api/cron/cumpleanos.
  * cumpleVista_: cada fila trae su `html` ya renderizado (tarjeta + mensaje
  * completo) para que Soporte > Cumpleaños muestre la vista previa real,
  * igual que la app vieja, en vez de una lista pelada. */
