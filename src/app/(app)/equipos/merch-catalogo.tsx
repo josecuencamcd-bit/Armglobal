@@ -103,6 +103,9 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   const [datosTransferencia, setDatosTransferencia] = useState("");
   const [guardandoConfig, setGuardandoConfig] = useState(false);
   const [linkCopiado, setLinkCopiado] = useState(false);
+  // Nota opcional por solicitud al resolverla (p.ej. "Retira el 5/12") —
+  // se guarda junto a Entregada/Rechazada, keyed por id de la solicitud.
+  const [notasSolicitud, setNotasSolicitud] = useState<Record<number, string>>({});
 
   const cargar = useCallback(async () => {
     const [rProd, rSol, rConfig] = await Promise.all([
@@ -208,14 +211,16 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     await cargar();
   }
 
-  async function registrarMovimiento(id: number, tipo_mov: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago) {
+  async function registrarMovimiento(id: number, tipo_mov: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string) {
     if (cantidad < 1) return;
     setOcupado(`mov-${id}`);
     setError(null);
     const res = await fetch(`/api/merch/productos/${id}/movimiento`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(tipo_mov === "Venta" ? { tipo_mov, cantidad, metodo_pago: metodoPago } : { tipo_mov, cantidad }),
+      body: JSON.stringify(
+        tipo_mov === "Venta" ? { tipo_mov, cantidad, metodo_pago: metodoPago, nota } : { tipo_mov, cantidad, nota }
+      ),
     });
     const json = await res.json();
     setOcupado(null);
@@ -227,14 +232,16 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   async function resolverSolicitud(id: number, estado: "Entregada" | "Rechazada") {
     setOcupado(`sol-${id}`);
     setError(null);
+    const nota = notasSolicitud[id]?.trim();
     const res = await fetch(`/api/merch/producto-solicitudes/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ estado }),
+      body: JSON.stringify(nota ? { estado, nota } : { estado }),
     });
     const json = await res.json();
     setOcupado(null);
     if (!json.ok) { setError(json.error); return; }
+    setNotasSolicitud((prev) => { const { [id]: _omit, ...resto } = prev; return resto; });
     await cargar();
     if (informe) await generarInforme();
   }
@@ -302,7 +309,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
           {solicitudes.map((s) => {
             const prod = productos?.find((p) => p.id === s.producto_id);
             return (
-              <div key={s.id} className="eco-row">
+              <div key={s.id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 8 }}>
                 <div>
                   <b>{prod?.nombre ?? "Producto"}</b> × {s.cantidad}
                   <small>
@@ -315,7 +322,13 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                     </button>
                   )}
                 </div>
-                <span style={{ display: "flex", gap: 6 }}>
+                <span style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                  <input
+                    type="text" value={notasSolicitud[s.id] ?? ""}
+                    onChange={(e) => setNotasSolicitud((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                    placeholder="Nota (ej: retira el 5/12)" maxLength={300}
+                    style={{ width: 160, fontSize: "0.76rem", padding: "6px 8px" }}
+                  />
                   <button
                     className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
                     disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Rechazada")}
@@ -408,7 +421,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             onAgregarFoto={(f) => agregarFotoProducto(p.id, fotosDe(p), f)}
             onQuitarFoto={(i) => quitarFotoProducto(p.id, fotosDe(p), i)}
             onActivo={(v) => cambiarActivo(p.id, v)}
-            onMovimiento={(tipo, cant, metodo) => registrarMovimiento(p.id, tipo, cant, metodo)}
+            onMovimiento={(tipo, cant, metodo, nota) => registrarMovimiento(p.id, tipo, cant, metodo, nota)}
           />
         ))}
         {productos?.length === 0 && <p className="muted">Todavía no hay productos en el catálogo.</p>}
@@ -463,7 +476,7 @@ function ProductoFila({
   onAgregarFoto: (file: File) => void;
   onQuitarFoto: (index: number) => void;
   onActivo: (v: boolean) => void;
-  onMovimiento: (tipo: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago) => void;
+  onMovimiento: (tipo: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string) => void;
 }) {
   // number | "": permite dejar el campo vacío mientras se escribe (p.ej.
   // borrar "1" para tipear otra cantidad) — forzar a 1 en cada tecla
@@ -472,6 +485,10 @@ function ProductoFila({
   const [cantidad, setCantidad] = useState<number | "">(1);
   const cantidadValida = Math.max(1, Number(cantidad) || 1);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("Efectivo");
+  // Nota libre para la venta (p.ej. "Reservado, retira el 5/12") — queda
+  // guardada en el movimiento y se ve en el informe; se limpia después de
+  // registrar para no arrastrarla a la próxima venta.
+  const [nota, setNota] = useState("");
   const subiendoFoto = ocupado === `foto-${producto.id}`;
   const cambiandoActivo = ocupado === `activo-${producto.id}`;
   const moviendo = ocupado === `mov-${producto.id}`;
@@ -547,9 +564,15 @@ function ProductoFila({
           <option value="Transferencia">Transferencia</option>
           <option value="Tarjeta">Tarjeta</option>
         </select>
+        <input
+          type="text" value={nota} onChange={(e) => setNota(e.target.value)}
+          placeholder="Nota (ej: reservado, retira el 5/12)" maxLength={300}
+          style={{ flex: 1, minWidth: 160, fontSize: "0.76rem", padding: "6px 8px" }}
+        />
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-          disabled={moviendo} onClick={() => onMovimiento("Venta", cantidadValida, metodoPago)}
+          disabled={moviendo}
+          onClick={() => { onMovimiento("Venta", cantidadValida, metodoPago, nota.trim() || undefined); setNota(""); }}
         >
           Registrar venta
         </button>
