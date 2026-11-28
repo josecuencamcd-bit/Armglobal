@@ -235,7 +235,11 @@ export default function MerchCatalogoPage() {
         >
           <div
             className="tarjeta stack"
-            style={{ width: "100%", maxWidth: 480, borderRadius: "16px 16px 0 0", margin: 0 }}
+            style={{
+              width: "100%", maxWidth: 480, borderRadius: "16px 16px 0 0", margin: 0,
+              maxHeight: "85vh", overflowY: "auto",
+              paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
+            }}
             onClick={(e) => e.stopPropagation()}
           >
             <b>{seleccionado.nombre}</b>

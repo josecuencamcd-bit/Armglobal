@@ -37,7 +37,8 @@ type Integrante = {
 };
 
 /** Solicitud de polera/polerón para un integrante — cualquier líder la
- * arma desde su equipo, el líder de Merch (o un Pastor) la resuelve. */
+ * arma desde su equipo, el líder de Merch (o Admin app) la resuelve —
+ * un Pastor la ve (mismo acceso que Jennifer) pero no puede resolverla. */
 type SolicitudMerch = {
   id: number;
   campus: string;
