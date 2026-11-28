@@ -465,7 +465,12 @@ function ProductoFila({
   onActivo: (v: boolean) => void;
   onMovimiento: (tipo: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago) => void;
 }) {
-  const [cantidad, setCantidad] = useState(1);
+  // number | "": permite dejar el campo vacío mientras se escribe (p.ej.
+  // borrar "1" para tipear otra cantidad) — forzar a 1 en cada tecla
+  // impide borrar para reemplazar el valor. Se usa cantidadValida (>= 1)
+  // al cargar stock o registrar la venta.
+  const [cantidad, setCantidad] = useState<number | "">(1);
+  const cantidadValida = Math.max(1, Number(cantidad) || 1);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>("Efectivo");
   const subiendoFoto = ocupado === `foto-${producto.id}`;
   const cambiandoActivo = ocupado === `activo-${producto.id}`;
@@ -527,12 +532,13 @@ function ProductoFila({
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input
           type="number" min={1} value={cantidad}
-          onChange={(e) => setCantidad(Math.max(1, Number(e.target.value) || 1))}
+          onChange={(e) => setCantidad(e.target.value === "" ? "" : Number(e.target.value))}
+          onBlur={() => setCantidad(cantidadValida)}
           style={{ width: 70 }}
         />
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-          disabled={moviendo} onClick={() => onMovimiento("Entrada", cantidad)}
+          disabled={moviendo} onClick={() => onMovimiento("Entrada", cantidadValida)}
         >
           + Cargar stock
         </button>
@@ -543,7 +549,7 @@ function ProductoFila({
         </select>
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-          disabled={moviendo} onClick={() => onMovimiento("Venta", cantidad, metodoPago)}
+          disabled={moviendo} onClick={() => onMovimiento("Venta", cantidadValida, metodoPago)}
         >
           Registrar venta
         </button>

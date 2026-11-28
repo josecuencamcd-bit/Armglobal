@@ -743,6 +743,34 @@ button.reu-chip { cursor: pointer; }
   background: var(--line);
   margin: 2px auto 6px;
 }
+
+/* Fondo y cuerpo para cualquier otra hoja desde abajo que no es
+ * .nav-sheet (detalle de producto, de cumpleaños, de miembro…): mismo
+ * z-index por encima de .bottom-nav y el mismo doble max-height de
+ * arriba (vh de respaldo + dvh real) — si se declara una sola vez como
+ * estilo en línea en vez de clase, no se puede repetir la propiedad y el
+ * scroll nunca se activa con el alto que el usuario realmente ve. */
+.hoja-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.hoja-cuerpo {
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  max-height: 85vh;
+  max-height: 85dvh;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
 /* Menú del avatar (José, 28-nov): a diferencia de "Más"/Administración,
    no es un panel de navegación — se despliega pegado al avatar, arriba,
    en vez de como hoja desde abajo. Mismo look que .nav-sheet-card, sin el

@@ -63,7 +63,13 @@ export default function MerchCatalogoPage() {
   const [misSolicitudes, setMisSolicitudes] = useState<SolicitudPropia[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
-  const [cantidad, setCantidad] = useState(1);
+  // number | "": en el input se permite dejarlo vacío mientras se escribe
+  // (p.ej. borrar "1" para tipear "2") — si se fuerza a 1 en cada tecla,
+  // nunca se puede borrar para reemplazar el valor. Se recorta a un
+  // entero válido entre 1 y el stock recién al salir del campo o al
+  // enviar la solicitud.
+  const [cantidad, setCantidad] = useState<number | "">(1);
+  const cantidadValida = Math.max(1, Math.min(seleccionado?.stock ?? 1, Number(cantidad) || 1));
   const [metodoPago, setMetodoPago] = useState<"Transferencia" | "Presencial">("Transferencia");
   const [datosTransferencia, setDatosTransferencia] = useState<string | null>(null);
   const [comprobante, setComprobante] = useState<string | undefined>(undefined);
@@ -121,7 +127,7 @@ export default function MerchCatalogoPage() {
       body: JSON.stringify({
         campus: campusActivo,
         producto_id: seleccionado.id,
-        cantidad,
+        cantidad: cantidadValida,
         metodo_pago: metodoPago,
         comprobante,
         nota: nota || undefined,
@@ -226,20 +232,10 @@ export default function MerchCatalogoPage() {
       )}
 
       {seleccionado && (
-        <div
-          style={{
-            position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex",
-            alignItems: "flex-end", justifyContent: "center", zIndex: 70,
-          }}
-          onClick={() => setSeleccionado(null)}
-        >
+        <div className="hoja-fondo" onClick={() => setSeleccionado(null)}>
           <div
-            className="tarjeta stack"
-            style={{
-              width: "100%", maxWidth: 480, borderRadius: "16px 16px 0 0", margin: 0,
-              maxHeight: "85vh", overflowY: "auto",
-              paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
-            }}
+            className="tarjeta stack hoja-cuerpo"
+            style={{ borderRadius: "16px 16px 0 0", margin: 0 }}
             onClick={(e) => e.stopPropagation()}
           >
             <b>{seleccionado.nombre}</b>
@@ -257,7 +253,8 @@ export default function MerchCatalogoPage() {
               <label>Cantidad</label>
               <input
                 type="number" min={1} max={seleccionado.stock} value={cantidad}
-                onChange={(e) => setCantidad(Math.max(1, Math.min(seleccionado.stock, Number(e.target.value) || 1)))}
+                onChange={(e) => setCantidad(e.target.value === "" ? "" : Number(e.target.value))}
+                onBlur={() => setCantidad(cantidadValida)}
               />
             </div>
             <div className="campo">
@@ -288,7 +285,7 @@ export default function MerchCatalogoPage() {
               <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej: paso a buscarlo el domingo" />
             </div>
             <p className="muted" style={{ fontSize: "0.78rem", margin: 0 }}>
-              Total: <b>{clp(seleccionado.precio * cantidad)}</b> — queda pendiente hasta que el líder de Merch confirme la entrega.
+              Total: <b>{clp(seleccionado.precio * cantidadValida)}</b> — queda pendiente hasta que el líder de Merch confirme la entrega.
             </p>
             <div style={{ display: "flex", gap: 8 }}>
               <button className="boton-secundario" onClick={() => setSeleccionado(null)} disabled={enviando}>Cancelar</button>
