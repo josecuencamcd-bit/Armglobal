@@ -81,7 +81,8 @@ async function fotoProductoADataUrl(file: File): Promise<string> {
  * resolver solicitudes de compra de la vitrina y ver el informe de
  * ingresos — solo tiene sentido dentro de "Mi equipo" cuando area ===
  * "Merch"; el padre ya se encarga de eso. RLS limita todo a área Merch o
- * Finanzas.
+ * Pastor (principal/de campus) — Finanzas y Ministro quedaron afuera el
+ * 28-nov.
  */
 export default function MerchCatalogo({ campus }: { campus: string }) {
   const [productos, setProductos] = useState<Producto[] | null>(null);

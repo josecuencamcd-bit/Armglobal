@@ -37,7 +37,7 @@ type Integrante = {
 };
 
 /** Solicitud de polera/polerón para un integrante — cualquier líder la
- * arma desde su equipo, el líder de Merch (o Finanzas) la resuelve. */
+ * arma desde su equipo, el líder de Merch (o un Pastor) la resuelve. */
 type SolicitudMerch = {
   id: number;
   campus: string;
@@ -386,7 +386,7 @@ export default function EquiposPage() {
 
   /** Panel de revisión del líder de Merch: todas las solicitudes pendientes
    * de cualquier equipo — merch_solicitudes_select ya deja ver todo a
-   * quien tiene área "Merch" (o Finanzas); un líder de otra área solo verá
+   * quien tiene área "Merch" (o es Pastor); un líder de otra área solo verá
    * las propias, así que esto no tiene sentido fuera de area === "Merch". */
   const cargarSolicitudesMerch = useCallback(async (c: string) => {
     const res = await fetch(`/api/merch/solicitudes?campus=${encodeURIComponent(c)}`);

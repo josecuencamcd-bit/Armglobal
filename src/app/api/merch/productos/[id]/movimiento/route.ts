@@ -9,8 +9,9 @@ import { z } from "zod";
  * catálogo general — todo el trabajo (lock + update stock + insertar en el
  * ledger) lo hace merch_producto_registrar_movimiento() en una sola
  * transacción; la función valida ella misma el permiso (líder de Merch,
- * Finanzas, o cualquiera que SIRVA en Merch — no hace falta liderar el área
- * para registrar una venta, José pidió que cualquiera del equipo pueda). */
+ * Pastor — principal, de campus o Pastor —, o cualquiera que SIRVA en
+ * Merch; Finanzas y Ministro quedaron afuera el 28-nov: solo el área Merch
+ * y los pastores pueden tocar Merch). */
 const MovimientoSchema = z.discriminatedUnion("tipo_mov", [
   z.object({
     tipo_mov: z.literal("Entrada"),

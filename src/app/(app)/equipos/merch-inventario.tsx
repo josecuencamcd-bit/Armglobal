@@ -24,7 +24,8 @@ function hace30DiasISO(): string {
 /** Panel de inventario de Merch (cargar stock, registrar ventas, informe
  * de lo vendido en un rango) — solo tiene sentido dentro de "Mi equipo"
  * cuando area === "Merch"; el padre ya se encarga de eso. RLS de
- * merch_articulos/merch_movimientos limita todo a área Merch o Finanzas,
+ * merch_articulos/merch_movimientos limita todo a área Merch o Pastor
+ * (principal/de campus) — Finanzas y Ministro quedaron afuera el 28-nov —
  * así que no hace falta repetir el chequeo acá. */
 export default function MerchInventario({ campus }: { campus: string }) {
   const [articulos, setArticulos] = useState<Articulo[] | null>(null);
