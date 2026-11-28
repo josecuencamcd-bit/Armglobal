@@ -32,7 +32,11 @@ type Avisos = {
   autorizaciones: number;
   total: number;
 };
-type Cumple = { nombre: string; area: string; anos_iglesia: number | null; foto_url: string | null; hoy: boolean; faltan: number | null };
+type Cumple = { nombre: string; area: string; campus: string; mes: number; dia: number; edad: number; anos_iglesia: number | null; foto_url: string | null; hoy: boolean; faltan: number | null };
+const MESES_LARGO = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
 
 function iniciales(nombre: string): string {
   const partes = nombre.trim().split(/\s+/);
@@ -63,6 +67,7 @@ export default function InicioPage() {
   const [cumplesHoy, setCumplesHoy] = useState<Cumple[]>([]);
   const [proximoCumple, setProximoCumple] = useState<Cumple | null>(null);
   const [proximosCumples, setProximosCumples] = useState<Cumple[]>([]);
+  const [cumpleSeleccionado, setCumpleSeleccionado] = useState<Cumple | null>(null);
   const [productoMerch, setProductoMerch] = useState<ProductoMerch | null>(null);
   const [ayudaAbierta, setAyudaAbierta] = useState(false);
   const [ayudaTipo, setAyudaTipo] = useState(TIPOS_AYUDA[0]);
@@ -165,74 +170,73 @@ export default function InicioPage() {
   const totalAvisos = (avisos?.encuentros.length ?? 0) + (avisos?.notas.length ?? 0) + (avisos?.cierres.length ?? 0) + (avisos?.autorizaciones ? 1 : 0);
 
   return (
-    <div>
-      {/* Banner curvo (José, 28-nov: "home estilo Talana, con nuestros
-       * colores y la info que ya tenemos") — saludo + soporte/ayuda arriba,
-       * y si alguien cumple hoy, el festejo grande acá mismo en vez de una
-       * fila más abajo. */}
-      <div className="home-banner">
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10 }}>
-          <div style={{ minWidth: 0 }}>
-            <h1 className="titulo" style={{ fontSize: "1.5rem", margin: 0, color: "var(--accent-ink)" }}>
-              Hola{nombre ? `, ${nombre}` : ""}
-            </h1>
-            {mostrarCampus && (
-              <p style={{ margin: "2px 0 0", fontSize: "0.8rem", color: "var(--accent-ink)", opacity: 0.75 }}>Campus {campusActivo}</p>
-            )}
+    <div className="contenedor" style={{ paddingTop: 24 }}>
+      {/* Rehecho según la llamada de voz del 28-nov: encabezado limpio, SIN
+       * tarjeta ni color de fondo — nada anidado adentro. El cumpleaños de
+       * hoy es su propia tarjeta aparte, separada, y es la única pieza en
+       * naranjo. Si nadie cumple hoy, esa tarjeta no aparece. */}
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 4 }}>
+        <div style={{ minWidth: 0 }}>
+          <h1 className="titulo" style={{ fontSize: "1.5rem", margin: 0 }}>
+            Hola{nombre ? `, ${nombre}` : ""}
+          </h1>
+          {mostrarCampus && (
+            <p className="muted" style={{ margin: "2px 0 0", fontSize: "0.8rem" }}>Campus {campusActivo}</p>
+          )}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          {mostrarSoporte && (
+            <button onClick={() => router.push("/soporte")} className="soporte-btn">
+              ⚙ Soporte
+              {!!avisos?.autorizaciones && <span className="nb">{avisos.autorizaciones}</span>}
+            </button>
+          )}
+          <button onClick={() => setAyudaAbierta((v) => !v)} className="ayuda-btn">
+            ? Ayuda
+          </button>
+        </div>
+      </div>
+
+      <div style={{ marginBottom: 16 }} />
+
+      {cumplesHoy.length > 0 && (
+        <button type="button" onClick={() => setCumpleSeleccionado(cumplesHoy[0])} className="home-birthday-card" style={{ width: "100%", marginBottom: 16 }}>
+          <span className="home-birthday-ic">🎂</span>
+          <div style={{ minWidth: 0, textAlign: "left" }}>
+            <b>¡Feliz cumpleaños, {cumplesHoy[0].nombre.split(" ")[0]}!</b>
+            <small style={{ display: "block" }}>
+              Sirve en {cumplesHoy[0].area}
+              {cumplesHoy.length > 1 ? ` · +${cumplesHoy.length - 1} más hoy` : ""}
+            </small>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-            {mostrarSoporte && (
-              <button onClick={() => router.push("/soporte")} className="soporte-btn home-banner-btn">
-                ⚙ Soporte
-                {!!avisos?.autorizaciones && <span className="nb">{avisos.autorizaciones}</span>}
+        </button>
+      )}
+
+      {proximosCumples.length > 0 && (
+        <div style={{ marginBottom: 14 }}>
+          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em" }}>🎁 PRÓXIMOS CUMPLEAÑOS</p>
+          <div className="home-cumples-strip">
+            {proximosCumples.map((c, i) => (
+              <button key={i} type="button" onClick={() => setCumpleSeleccionado(c)} className="home-cumple-chip">
+                <span className="home-cumple-avatar">
+                  {c.foto_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                  ) : (
+                    iniciales(c.nombre)
+                  )}
+                </span>
+                <small>{c.nombre.split(" ")[0]}</small>
+                <small className="muted">{c.faltan === 1 ? "mañana" : `en ${c.faltan}d`}</small>
               </button>
-            )}
-            <button onClick={() => setAyudaAbierta((v) => !v)} className="ayuda-btn home-banner-btn">
-              ? Ayuda
+            ))}
+            <button type="button" onClick={() => router.push("/cumpleanos")} className="home-cumple-chip">
+              <span className="home-cumple-avatar home-cumple-avatar-mas">Ver</span>
+              <small>todos</small>
             </button>
           </div>
         </div>
-
-        {cumplesHoy.length > 0 && (
-          <button type="button" onClick={() => router.push("/cumpleanos")} className="home-birthday">
-            <span className="home-birthday-ic">🎂</span>
-            <div style={{ minWidth: 0 }}>
-              <b>¡Feliz cumpleaños, {cumplesHoy[0].nombre.split(" ")[0]}!</b>
-              <small style={{ display: "block" }}>
-                Sirve en {cumplesHoy[0].area}
-                {cumplesHoy.length > 1 ? ` · +${cumplesHoy.length - 1} más hoy` : ""} · Ver saludos →
-              </small>
-            </div>
-          </button>
-        )}
-      </div>
-
-      <div className="contenedor" style={{ paddingTop: 16, marginTop: -18 }}>
-        {proximosCumples.length > 0 && (
-          <div style={{ marginBottom: 14 }}>
-            <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em" }}>🎁 PRÓXIMOS CUMPLEAÑOS</p>
-            <div className="home-cumples-strip">
-              {proximosCumples.map((c, i) => (
-                <button key={i} type="button" onClick={() => router.push("/cumpleanos")} className="home-cumple-chip">
-                  <span className="home-cumple-avatar">
-                    {c.foto_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
-                    ) : (
-                      iniciales(c.nombre)
-                    )}
-                  </span>
-                  <small>{c.nombre.split(" ")[0]}</small>
-                  <small className="muted">{c.faltan === 1 ? "mañana" : `en ${c.faltan}d`}</small>
-                </button>
-              ))}
-              <button type="button" onClick={() => router.push("/cumpleanos")} className="home-cumple-chip">
-                <span className="home-cumple-avatar home-cumple-avatar-mas">Ver</span>
-                <small>todos</small>
-              </button>
-            </div>
-          </div>
-        )}
+      )}
 
         <div className="home-actions">
           <button type="button" onClick={() => router.push("/merch")} className="home-action-card home-action-gold">
@@ -348,7 +352,39 @@ export default function InicioPage() {
           </div>
         </div>
       )}
-      </div>
+
+      {cumpleSeleccionado && (
+        <div
+          onClick={() => setCumpleSeleccionado(null)}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 50, display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+        >
+          <div className="tarjeta" style={{ width: "100%", maxWidth: 480, borderRadius: "16px 16px 0 0" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 10 }}>
+              <span className="home-cumple-avatar" style={{ width: 56, height: 56, fontSize: "1.1rem" }}>
+                {cumpleSeleccionado.foto_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={cumpleSeleccionado.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                ) : (
+                  iniciales(cumpleSeleccionado.nombre)
+                )}
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <p style={{ fontWeight: 700, fontSize: "1.05rem", margin: 0 }}>{cumpleSeleccionado.nombre}</p>
+                <p className="muted" style={{ margin: 0, fontSize: "0.86rem" }}>Sirve en {cumpleSeleccionado.area}</p>
+              </div>
+            </div>
+            <p className="muted" style={{ margin: "0 0 4px", fontSize: "0.86rem" }}>
+              Cumple el {cumpleSeleccionado.dia} de {MESES_LARGO[cumpleSeleccionado.mes - 1]}
+              {cumpleSeleccionado.hoy ? " · ¡Hoy!" : cumpleSeleccionado.faltan != null ? ` · en ${cumpleSeleccionado.faltan} día${cumpleSeleccionado.faltan === 1 ? "" : "s"}` : ""}
+              {cumpleSeleccionado.edad != null ? ` · cumple ${cumpleSeleccionado.edad} años` : ""}
+            </p>
+            {cumpleSeleccionado.anos_iglesia != null && (
+              <p className="muted" style={{ margin: "0 0 14px", fontSize: "0.86rem" }}>{cumpleSeleccionado.anos_iglesia} años en la iglesia</p>
+            )}
+            <button type="button" className="boton-secundario" onClick={() => setCumpleSeleccionado(null)}>Cerrar</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

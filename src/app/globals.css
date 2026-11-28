@@ -486,6 +486,41 @@ textarea:focus-visible,
 .mes-nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 1.2rem; cursor: pointer; }
 .mes-nav span { font-size: 1.15rem; font-weight: 600; }
 
+/* Cumpleaños, rediseño del 28-nov (calcado de la referencia de Talana que
+ * mandó José): tira superior de tarjetas altas (.cum-top-*), pastillas de
+ * mes deslizables (.cum-mes-pill) y avatar con foto en la fila (.cum-avatar)
+ * — todo en negro/dorado. */
+.cum-back {
+  width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font-size: 1rem; cursor: pointer; display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+}
+.cum-buscar {
+  width: 100%; margin-bottom: 16px; padding: 10px 12px; border-radius: var(--r-sm);
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 0.9rem;
+}
+.cum-avatar {
+  flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; background: var(--bg);
+  border: 2px solid var(--gold); color: var(--gold); font-weight: 700; font-size: 0.72rem;
+}
+.cum-top-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.cum-top-card {
+  flex: 0 0 auto; width: 128px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 10px; cursor: pointer; color: var(--ink);
+}
+.cum-top-avatar {
+  width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: var(--bg); border: 2px solid var(--gold); color: var(--gold); font-weight: 700; margin-bottom: 4px;
+}
+.cum-top-card b { font-size: 0.72rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.03em; }
+.cum-top-nombre { font-size: 0.85rem; font-weight: 600; overflow-wrap: anywhere; }
+.cum-mes-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 14px; -webkit-overflow-scrolling: touch; }
+.cum-mes-pill {
+  flex: 0 0 auto; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font-size: 0.82rem; cursor: pointer; white-space: nowrap;
+}
+.cum-mes-pill.activo { background: var(--gold-grad); border-color: transparent; color: var(--accent-ink); font-weight: 700; }
+
 /* Tarjetas de KPI (.eco-card, grilla .eco-cards) y barra de progreso
  * (.stat-bar) — porte 1:1 de la app vieja, usadas en Estadísticas
  * (eCards()) y cualquier otra pantalla con métricas en grilla. */
@@ -733,30 +768,21 @@ button.reu-chip { cursor: pointer; }
 .nav-sheet-item .ic { width: 32px; height: 32px; border-radius: var(--r-sm); background: rgba(245, 166, 35, 0.12); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; border: 1px solid var(--line); }
 .nav-sheet-item b { font-weight: 600; }
 
-/* Home rediseñado (José, 28-nov): estilo con banner curvo de bienvenida
- * arriba (como el home de referencia que mandó), con nuestros colores
- * (dorado/negro) y la misma información que ya teníamos — saludo,
- * cumpleaños de hoy, próximos cumpleaños en tira horizontal, y Merch/
- * Próximo encuentro como tarjetas grandes de acción en vez de filas. */
-.home-banner {
-  background: var(--gold-grad);
-  padding: 18px 16px 34px;
-  border-radius: 0 0 28px 28px;
-  box-shadow: 0 16px 40px -20px rgba(245, 166, 35, 0.5);
+/* Home rediseñado (José, 28-nov, corregido tras la llamada de voz): el
+ * encabezado queda limpio y SIN tarjeta de fondo — el cumpleaños de hoy es
+ * su propia tarjeta, separada, y es la ÚNICA pieza resaltada en naranjo
+ * (antes estaba anidada dentro del banner del saludo y se veía recargado).
+ * Próximos cumpleaños en tira horizontal, y Merch/Próximo encuentro como
+ * tarjetas grandes de acción en tono neutro. */
+.home-birthday-card {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--gold-grad); color: var(--accent-ink);
+  border: none; border-radius: var(--r-lg); padding: 14px 16px; cursor: pointer;
+  box-shadow: 0 12px 30px -16px rgba(245, 166, 35, 0.6);
 }
-@media (min-width: 900px) { .home-banner { max-width: 720px; margin: 0 auto; border-radius: 0 0 28px 28px; } }
-.home-banner-btn.soporte-btn, .home-banner-btn.ayuda-btn {
-  background: rgba(20, 20, 20, 0.16); border-color: rgba(20, 20, 20, 0.28); color: var(--accent-ink);
-}
-.home-banner-btn.soporte-btn:hover, .home-banner-btn.ayuda-btn:hover { border-color: rgba(20, 20, 20, 0.5); box-shadow: none; }
-.home-birthday {
-  display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 16px;
-  background: rgba(20, 20, 20, 0.14); border: 1px solid rgba(20, 20, 20, 0.2);
-  border-radius: var(--r-lg); padding: 12px 14px; cursor: pointer; text-align: left; color: var(--accent-ink);
-}
-.home-birthday-ic { font-size: 1.6rem; flex: 0 0 auto; }
-.home-birthday b { display: block; }
-.home-birthday small { opacity: 0.8; }
+.home-birthday-ic { font-size: 1.7rem; flex: 0 0 auto; }
+.home-birthday-card b { display: block; font-size: 0.98rem; }
+.home-birthday-card small { opacity: 0.85; }
 
 .home-cumples-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
 .home-cumple-chip {

@@ -1,43 +1,55 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
+import { useRouter } from "next/navigation";
 
-const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const MESES_LARGO = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
   "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
 ];
 
-type Item = { nombre: string; campus: string; area: string; mes: number; dia: number; edad: number; anos_iglesia: number | null; hoy: boolean; faltan: number | null };
+type Item = {
+  nombre: string; campus: string; area: string; mes: number; dia: number;
+  edad: number; anos_iglesia: number | null; foto_url: string | null; hoy: boolean; faltan: number | null;
+};
 type Datos = { hoy: string; mes: number; mesHoy: number; todo: boolean; lista: Item[] };
 type Propuesta = { id: number; nombres: string; fecha: string; mensaje: string | null; estado: string };
 
-/** Módulo Cumpleaños: próximos cumpleaños (todo el año o por mes, con área y
- * edad) + propuestas del vigilante automático para aprobar/anular —
- * equivalente a api_ecoCumples / api_cumpleProps / api_cumpleAprobar /
- * api_cumpleAnular. */
+function iniciales(nombre: string): string {
+  const partes = nombre.trim().split(/\s+/);
+  return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase();
+}
+
+/** Módulo Cumpleaños — rehecho el 28-nov calcando la referencia que mandó
+ * José por voz (home de Talana): arriba una tira horizontal de "Próximos
+ * cumpleaños" de TODA la organización (no solo "mi equipo"), abajo "Todos"
+ * con pastillas de mes deslizables y la lista de ese mes separada en
+ * "Cumpleaños pasados" / próximos — todo con un solo fetch (?todo=1), en
+ * negro/dorado. Reemplaza el viejo toggle "Todo el año / Por mes" con
+ * flechas. Las propuestas pendientes de aprobar (vigilante automático) se
+ * mantienen igual, solo que ahora arriba de todo. */
 export default function CumpleanosPage() {
-  const [modo, setModo] = useState<"todo" | "mes">("todo");
-  const [mesSel, setMesSel] = useState(new Date().getMonth() + 1);
+  const router = useRouter();
   const [datos, setDatos] = useState<Datos | null>(null);
   const [propuestas, setPropuestas] = useState<Propuesta[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [resolviendo, setResolviendo] = useState<number | null>(null);
   const [seleccionado, setSeleccionado] = useState<Item | null>(null);
+  const [mesSel, setMesSel] = useState(new Date().getMonth() + 1);
+  const [buscarAbierto, setBuscarAbierto] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
 
-  const cargar = useCallback(async (m: "todo" | "mes", mes: number) => {
-    const qs = m === "todo" ? "?todo=1" : `?mes=${mes}`;
-    const [rp, rq] = await Promise.all([fetch(`/api/cumpleanos${qs}`), fetch("/api/cumpleanos/propuestas")]);
+  const cargar = useCallback(async () => {
+    const [rp, rq] = await Promise.all([fetch("/api/cumpleanos?todo=1"), fetch("/api/cumpleanos/propuestas")]);
     const [jp, jq] = await Promise.all([rp.json(), rq.json()]);
     if (!jp.ok) { setError(jp.error); return; }
     setDatos(jp.data);
+    setMesSel((m) => m || jp.data.mesHoy);
     if (jq.ok) setPropuestas(jq.data.filter((p: Propuesta) => p.estado === "Pendiente"));
     setError(null);
   }, []);
 
-  useEffect(() => {
-    cargar(modo, mesSel);
-  }, [modo, mesSel, cargar]);
+  useEffect(() => { cargar(); }, [cargar]);
 
   async function resolver(id: number, accion: "aprobar" | "anular") {
     setResolviendo(id);
@@ -45,28 +57,42 @@ export default function CumpleanosPage() {
     const json = await res.json();
     setResolviendo(null);
     if (!json.ok) { setError(json.error); return; }
-    await cargar(modo, mesSel);
+    await cargar();
   }
+
+  const diaHoy = datos ? Number(datos.hoy.slice(8, 10)) : 1;
+  const mesHoy = datos?.mesHoy ?? new Date().getMonth() + 1;
+
+  const resultadosBusqueda = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q || !datos) return null;
+    return datos.lista.filter((i) => i.nombre.toLowerCase().includes(q));
+  }, [busqueda, datos]);
+
+  const delMes = useMemo(() => (datos?.lista ?? []).filter((i) => i.mes === mesSel).sort((a, b) => a.dia - b.dia), [datos, mesSel]);
+  const pasados = mesSel === mesHoy ? delMes.filter((i) => i.dia < diaHoy) : mesSel < mesHoy ? delMes : [];
+  const proximosDelMes = mesSel === mesHoy ? delMes.filter((i) => i.dia >= diaHoy) : mesSel > mesHoy ? delMes : [];
 
   if (!datos && !error) return <div className="contenedor">Cargando…</div>;
 
-  // Agrupa por mes EN ORDEN (solo relevante en modo "todo el año"): la
-  // lista ya viene ordenada por "próximo cumpleaños" (faltan), así que un
-  // mismo mes puede repetirse más adelante si alguien de ese mes ya pasó
-  // su cumpleaños este año y el siguiente cae recién el próximo (ej.
-  // "Octubre" puede aparecer, luego "Noviembre", y más abajo "Octubre" de
-  // nuevo) — igual que en la app vieja. Por eso se agrupa por tramos
-  // consecutivos, nunca se fusionan meses repetidos no consecutivos.
-  const grupos: { mes: number; items: Item[] }[] = [];
-  for (const item of datos?.lista ?? []) {
-    const ultimo = grupos[grupos.length - 1];
-    if (ultimo && ultimo.mes === item.mes) ultimo.items.push(item);
-    else grupos.push({ mes: item.mes, items: [item] });
-  }
-
   return (
-    <div className="contenedor" style={{ paddingTop: 24 }}>
-      <h1 className="titulo" style={{ fontSize: "1.3rem" }}>Cumpleaños</h1>
+    <div className="contenedor" style={{ paddingTop: 20 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 18 }}>
+        <button type="button" onClick={() => router.back()} aria-label="Volver" className="cum-back">←</button>
+        <h1 className="titulo" style={{ fontSize: "1.2rem", margin: 0, flex: 1, textAlign: "center" }}>Cumpleaños</h1>
+        <button type="button" onClick={() => setBuscarAbierto((v) => !v)} aria-label="Buscar" className="cum-back">🔍</button>
+      </div>
+
+      {buscarAbierto && (
+        <input
+          autoFocus
+          value={busqueda}
+          onChange={(e) => setBusqueda(e.target.value)}
+          placeholder="Buscar por nombre…"
+          className="cum-buscar"
+        />
+      )}
+
       {error && <p className="aviso">{error}</p>}
 
       {propuestas && propuestas.length > 0 && (
@@ -90,32 +116,73 @@ export default function CumpleanosPage() {
         </section>
       )}
 
-      <div className="seg" style={{ marginBottom: 16 }}>
-        <button aria-pressed={modo === "todo"} onClick={() => setModo("todo")}>Todo el año</button>
-        <button aria-pressed={modo === "mes"} onClick={() => setModo("mes")}>Por mes</button>
-      </div>
-
-      {modo === "mes" && (
-        <div className="mes-nav" style={{ marginBottom: 14 }}>
-          <button onClick={() => setMesSel((m) => (m === 1 ? 12 : m - 1))} aria-label="Mes anterior">‹</button>
-          <span>{MESES_LARGO[mesSel - 1]}</span>
-          <button onClick={() => setMesSel((m) => (m === 12 ? 1 : m + 1))} aria-label="Mes siguiente">›</button>
-        </div>
-      )}
-
-      {datos?.lista.length === 0 && <p className="muted">Nadie cumple años {modo === "todo" ? "" : "en " + MESES_LARGO[mesSel - 1]}.</p>}
-
-      {modo === "todo" &&
-        grupos.map((g) => (
-          <div className="cum-grupo" key={g.mes} style={{ marginBottom: 18 }}>
-            <h3>{MESES_LARGO[g.mes - 1]}{g.mes === datos?.mesHoy ? " · Este mes" : ""}</h3>
-            {g.items.map((i, idx) => <ItemCumple key={i.nombre + idx} i={i} mostrarFaltan onClick={() => setSeleccionado(i)} />)}
+      {resultadosBusqueda ? (
+        <>
+          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em" }}>RESULTADOS</p>
+          {resultadosBusqueda.length === 0 && <p className="muted">Nadie coincide con &quot;{busqueda}&quot;.</p>}
+          <div className="cum-grupo">
+            {resultadosBusqueda.map((i, idx) => (
+              <CardFila key={i.nombre + idx} i={i} onClick={() => setSeleccionado(i)} />
+            ))}
           </div>
-        ))}
+        </>
+      ) : (
+        <>
+          {!!datos?.lista.length && (
+            <div style={{ marginBottom: 22 }}>
+              <h2 style={{ fontSize: "0.95rem", margin: "0 0 10px" }}>Próximos cumpleaños</h2>
+              <div className="cum-top-strip">
+                {datos.lista.slice(0, 12).map((i, idx) => (
+                  <button key={i.nombre + idx} type="button" className="cum-top-card" onClick={() => setSeleccionado(i)}>
+                    <span className="cum-top-avatar">
+                      {i.foto_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                      ) : (
+                        iniciales(i.nombre)
+                      )}
+                    </span>
+                    <b>{i.dia} de {MESES_LARGO[i.mes - 1].toLowerCase()}</b>
+                    <span className="cum-top-nombre">{i.nombre}</span>
+                    <small className="muted">{i.area}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-      {modo === "mes" && datos && (datos.mes === datos.mesHoy
-        ? <GruposMes datos={datos} onSeleccionar={setSeleccionado} />
-        : datos.lista.map((i, idx) => <ItemCumple key={i.nombre + idx} i={i} onClick={() => setSeleccionado(i)} />))}
+          <h2 style={{ fontSize: "0.95rem", margin: "0 0 10px" }}>Todos</h2>
+          <div className="cum-mes-pills">
+            {MESES_LARGO.map((m, i) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMesSel(i + 1)}
+                className={`cum-mes-pill${mesSel === i + 1 ? " activo" : ""}`}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+
+          {!pasados.length && !proximosDelMes.length && (
+            <p className="muted">Nadie cumple años en {MESES_LARGO[mesSel - 1].toLowerCase()}.</p>
+          )}
+
+          {pasados.length > 0 && (
+            <div className="cum-grupo" style={{ marginBottom: 18 }}>
+              <h3>Cumpleaños pasados</h3>
+              {pasados.map((i, idx) => <CardFila key={i.nombre + idx} i={i} pasado onClick={() => setSeleccionado(i)} />)}
+            </div>
+          )}
+          {proximosDelMes.length > 0 && (
+            <div className="cum-grupo" style={{ marginBottom: 18 }}>
+              {pasados.length > 0 && <h3>Por venir</h3>}
+              {proximosDelMes.map((i, idx) => <CardFila key={i.nombre + idx} i={i} onClick={() => setSeleccionado(i)} />)}
+            </div>
+          )}
+        </>
+      )}
 
       {seleccionado && (
         <div
@@ -123,7 +190,17 @@ export default function CumpleanosPage() {
           onClick={() => setSeleccionado(null)}
         >
           <div className="tarjeta" style={{ width: "100%", maxWidth: 480, borderRadius: "16px 16px 0 0" }} onClick={(e) => e.stopPropagation()}>
-            <p style={{ fontWeight: 700, fontSize: "1.05rem", margin: "0 0 6px" }}>{seleccionado.nombre}</p>
+            <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 10 }}>
+              <span className="cum-top-avatar" style={{ width: 56, height: 56, fontSize: "1.1rem" }}>
+                {seleccionado.foto_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={seleccionado.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                ) : (
+                  iniciales(seleccionado.nombre)
+                )}
+              </span>
+              <p style={{ fontWeight: 700, fontSize: "1.05rem", margin: 0 }}>{seleccionado.nombre}</p>
+            </div>
             <p className="muted" style={{ margin: "0 0 4px", fontSize: "0.86rem" }}>
               Cumple el {seleccionado.dia} de {MESES_LARGO[seleccionado.mes - 1].toLowerCase()}{seleccionado.edad != null ? ` · cumple ${seleccionado.edad} años` : ""}
             </p>
@@ -139,47 +216,24 @@ export default function CumpleanosPage() {
   );
 }
 
-/** Solo cuando se mira el mes actual: Hoy / Esta semana / Más adelante este
- * mes / Ya pasaron — igual que vCumples() de la app vieja (grupo() por
- * faltan/paso). Otro mes es una lista plana, sin subgrupos. */
-function GruposMes({ datos, onSeleccionar }: { datos: Datos; onSeleccionar: (i: Item) => void }) {
-  const hoy = datos.lista.filter((i) => i.hoy);
-  const estaSemana = datos.lista.filter((i) => !i.hoy && i.faltan != null && i.faltan > 0 && i.faltan <= 7);
-  const masAdelante = datos.lista.filter((i) => !i.hoy && i.faltan != null && i.faltan > 7);
-  const yaPasaron = datos.lista.filter((i) => !i.hoy && i.faltan != null && i.faltan < 0);
-
-  function Grupo({ titulo, items }: { titulo: string; items: Item[] }) {
-    if (!items.length) return null;
-    return (
-      <div className="cum-grupo" style={{ marginBottom: 18 }}>
-        <h3>{titulo}</h3>
-        {items.map((i, idx) => <ItemCumple key={i.nombre + idx} i={i} onClick={() => onSeleccionar(i)} />)}
-      </div>
-    );
-  }
-
+function CardFila({ i, pasado, onClick }: { i: Item; pasado?: boolean; onClick?: () => void }) {
   return (
-    <>
-      <Grupo titulo="Hoy" items={hoy} />
-      <Grupo titulo="Esta semana" items={estaSemana} />
-      <Grupo titulo="Más adelante este mes" items={masAdelante} />
-      <Grupo titulo="Ya pasaron" items={yaPasaron} />
-    </>
-  );
-}
-
-function ItemCumple({ i, mostrarFaltan, onClick }: { i: Item; mostrarFaltan?: boolean; onClick?: () => void }) {
-  return (
-    <div className={`cum-card${i.hoy ? " hoy" : ""}`} onClick={onClick} style={{ cursor: onClick ? "pointer" : undefined }}>
+    <div className={`cum-card${i.hoy ? " hoy" : ""}${pasado ? " paso" : ""}`} onClick={onClick} style={{ cursor: onClick ? "pointer" : undefined }}>
+      <span className="cum-avatar">
+        {i.foto_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+        ) : (
+          iniciales(i.nombre)
+        )}
+      </span>
       <div className="cum-dia">
-        <i>{MESES[i.mes - 1]}</i>
+        <i>{MESES_LARGO[i.mes - 1].slice(0, 3)}</i>
         <b>{i.dia}</b>
       </div>
       <div className="cum-info">
         <b>{i.nombre}</b>
-        <small>
-          {i.area} · {i.campus}{mostrarFaltan && i.faltan != null && !i.hoy ? ` · en ${i.faltan} días` : i.hoy ? " · Hoy" : ""}
-        </small>
+        <small>{i.area} · {i.campus}{i.hoy ? " · ¡Hoy!" : ""}</small>
       </div>
       {i.edad != null && (
         <div className="cum-edad">
