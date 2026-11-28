@@ -229,7 +229,7 @@ export default function MerchCatalogoPage() {
         <div
           style={{
             position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex",
-            alignItems: "flex-end", justifyContent: "center", zIndex: 50,
+            alignItems: "flex-end", justifyContent: "center", zIndex: 70,
           }}
           onClick={() => setSeleccionado(null)}
         >

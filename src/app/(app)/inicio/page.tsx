@@ -356,7 +356,7 @@ export default function InicioPage() {
       {cumpleSeleccionado && (
         <div
           onClick={() => setCumpleSeleccionado(null)}
-          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 50, display: "flex", alignItems: "flex-end", justifyContent: "center" }}
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 70, display: "flex", alignItems: "flex-end", justifyContent: "center" }}
         >
           <div className="tarjeta" style={{ width: "100%", maxWidth: 480, borderRadius: "16px 16px 0 0" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 10 }}>
