@@ -1,16 +1,30 @@
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
 import { identidadActuante } from "@/lib/identidad";
+import { avisarResultadoSolicitudMerch } from "@/lib/email";
 import { z } from "zod";
 
-/** Resuelve una solicitud de compra: Entregada o Rechazada. Gate real está
- * en RLS (merch_producto_solicitudes_update: Finanzas o área "Merch").
- * Marcar "Entregada" registra la venta de verdad (rebaja stock y congela
- * el precio para el informe) ANTES de tocar la solicitud — si no hay stock
- * suficiente, la solicitud se queda como estaba en vez de mentir sobre un
- * inventario que no existe. */
+/**
+ * Resuelve una solicitud de compra. Gate real está en RLS
+ * (merch_producto_solicitudes_update: área/sirve "Merch" o Admin app).
+ * Tres estados posibles desde Pendiente:
+ *  - Reservada: José validó el comprobante y la reserva — el stock se
+ *    descuenta YA (28-nov: "si está reservado, queda bloqueado del
+ *    stock", para que no se la lleve otra persona) y la nota (p.ej.
+ *    "retira el 5/12 entre 10 y 12") se le manda al comprador por correo.
+ *  - Entregada: cierra la venta. Si venía de "Reservada" el stock ya se
+ *    había descontado ahí, así que no se vuelve a tocar; si venía directo
+ *    de "Pendiente" (entrega inmediata, sin paso de reserva) se descuenta
+ *    acá, igual que antes.
+ *  - Rechazada: si venía de "Reservada" hay que devolver el stock que se
+ *    había bloqueado; si venía de "Pendiente" no hay nada que devolver.
+ * Todo movimiento de stock pasa ANTES de tocar la solicitud — si no hay
+ * stock suficiente, la solicitud se queda como estaba en vez de mentir
+ * sobre un inventario que no existe.
+ */
 const ResolverSchema = z.object({
-  estado: z.enum(["Entregada", "Rechazada"], { error: () => "Estado no válido." }),
+  estado: z.enum(["Reservada", "Entregada", "Rechazada"], { error: () => "Estado no válido." }),
   nota: z.string().trim().max(300).optional(),
 });
 
@@ -23,20 +37,36 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   const identidad = await identidadActuante(supabase);
   if (!identidad) return fail("No autenticado.", 401);
 
-  if (parsedBody.data.estado === "Entregada") {
-    const { data: solicitud, error: errGet } = await supabase
-      .from("merch_producto_solicitudes")
-      .select("producto_id, cantidad")
-      .eq("id", Number(params.id))
-      .maybeSingle();
-    if (errGet) return fromSupabaseError(errGet);
-    if (!solicitud) return fail("No tienes permiso, o la solicitud no existe.", 403);
+  const { data: solicitud, error: errGet } = await supabase
+    .from("merch_producto_solicitudes")
+    .select("producto_id, cantidad, estado, solicitante, correo_solicitante, producto:merch_productos(nombre)")
+    .eq("id", Number(params.id))
+    .maybeSingle();
+  if (errGet) return fromSupabaseError(errGet);
+  if (!solicitud) return fail("No tienes permiso, o la solicitud no existe.", 403);
 
+  const nuevoEstado = parsedBody.data.estado;
+  const estadoActual = solicitud.estado;
+
+  const reservaStockAhora = nuevoEstado === "Reservada" && estadoActual === "Pendiente";
+  const entregaDirecta = nuevoEstado === "Entregada" && estadoActual === "Pendiente";
+  const devuelveStock = nuevoEstado === "Rechazada" && estadoActual === "Reservada";
+
+  if (reservaStockAhora || entregaDirecta) {
     const { error: errMov } = await supabase.rpc("merch_producto_registrar_movimiento", {
       p_producto_id: solicitud.producto_id,
       p_cantidad: solicitud.cantidad,
       p_tipo_mov: "Venta",
-      p_nota: `Solicitud #${params.id}`,
+      p_nota: `Solicitud #${params.id}${nuevoEstado === "Reservada" ? " (reservado)" : ""}`,
+      p_por: identidad.perfil.correo,
+    });
+    if (errMov) return fromSupabaseError(errMov);
+  } else if (devuelveStock) {
+    const { error: errMov } = await supabase.rpc("merch_producto_registrar_movimiento", {
+      p_producto_id: solicitud.producto_id,
+      p_cantidad: solicitud.cantidad,
+      p_tipo_mov: "Entrada",
+      p_nota: `Solicitud #${params.id} rechazada tras reserva — vuelve a stock`,
       p_por: identidad.perfil.correo,
     });
     if (errMov) return fromSupabaseError(errMov);
@@ -53,5 +83,22 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     .maybeSingle();
   if (error) return fromSupabaseError(error);
   if (count === 0) return fail("No tienes permiso, o la solicitud no existe.", 403);
+
+  if (solicitud.correo_solicitante) {
+    after(async () => {
+      try {
+        await avisarResultadoSolicitudMerch({
+          correo: solicitud.correo_solicitante!,
+          nombre: solicitud.solicitante,
+          producto: (solicitud.producto as { nombre: string } | null)?.nombre ?? "tu producto",
+          estado: nuevoEstado,
+          nota: parsedBody.data.nota,
+        });
+      } catch {
+        // no bloqueamos la respuesta por un fallo de envío
+      }
+    });
+  }
+
   return ok(data);
 }

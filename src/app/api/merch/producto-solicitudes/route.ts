@@ -1,8 +1,11 @@
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
 import { CAMPUS } from "@/lib/sesiones";
 import { identidadActuante } from "@/lib/identidad";
 import { subirFotoJpeg } from "@/lib/fotos";
+import { avisarNuevaSolicitudMerch } from "@/lib/email";
 import { z } from "zod";
 
 /**
@@ -15,13 +18,15 @@ import { z } from "zod";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const campus = CAMPUS.find((c) => c === searchParams.get("campus"));
-  const estado = searchParams.get("estado");
+  // Admite uno o varios estados separados por coma (p.ej. "Pendiente,Reservada"
+  // para el panel de Mi equipo → Merch, que ahora muestra ambos).
+  const estados = searchParams.get("estado")?.split(",").map((e) => e.trim()).filter(Boolean);
   const propias = searchParams.get("propias") === "1";
 
   const supabase = await createClient();
   let query = supabase.from("merch_producto_solicitudes").select("*").order("creado_en", { ascending: false });
   if (campus) query = query.eq("campus", campus);
-  if (estado) query = query.eq("estado", estado);
+  if (estados?.length) query = query.in("estado", estados);
   if (propias) {
     const identidad = await identidadActuante(supabase);
     if (!identidad) return fail("No autenticado.", 401);
@@ -71,5 +76,35 @@ export async function POST(req: Request) {
     .select()
     .single();
   if (error) return fromSupabaseError(error);
+
+  // Avisa a quien gestiona Merch en ese campus (lo mismo que ya hace
+  // /api/vitrina/solicitudes para la vitrina pública, acá para cuando se
+  // pide la compra estando logueado en la app).
+  after(async () => {
+    try {
+      const admin = createAdminClient();
+      const [{ data: producto }, { data: destinatarios }] = await Promise.all([
+        admin.from("merch_productos").select("nombre").eq("id", resto.producto_id).maybeSingle(),
+        admin.from("perfiles").select("correo, roles, areas, sirve").eq("campus", resto.campus),
+      ]);
+      const correos = (destinatarios ?? [])
+        .filter((p) => p.areas?.includes("Merch") || p.sirve?.includes("Merch") || p.roles?.includes("Admin app"))
+        .map((p) => p.correo)
+        .filter((c): c is string => !!c);
+      await avisarNuevaSolicitudMerch({
+        destinatarios: correos,
+        producto: producto?.nombre ?? "Producto",
+        cantidad: resto.cantidad,
+        solicitante: identidad.perfil.nombre,
+        contacto: identidad.perfil.correo,
+        metodoPago: resto.metodo_pago,
+        campus: resto.campus,
+        nota: resto.nota,
+      });
+    } catch {
+      // no bloqueamos la solicitud por un fallo de envío
+    }
+  });
+
   return ok(data, 201);
 }

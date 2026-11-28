@@ -110,7 +110,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   const cargar = useCallback(async () => {
     const [rProd, rSol, rConfig] = await Promise.all([
       fetch(`/api/merch/productos?campus=${encodeURIComponent(campus)}`),
-      fetch(`/api/merch/producto-solicitudes?campus=${encodeURIComponent(campus)}&estado=Pendiente`),
+      fetch(`/api/merch/producto-solicitudes?campus=${encodeURIComponent(campus)}&estado=Pendiente,Reservada`),
       fetch(`/api/merch/config?campus=${encodeURIComponent(campus)}`),
     ]);
     const [jProd, jSol, jConfig] = await Promise.all([rProd.json(), rSol.json(), rConfig.json()]);
@@ -229,7 +229,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     if (informe) await generarInforme();
   }
 
-  async function resolverSolicitud(id: number, estado: "Entregada" | "Rechazada") {
+  async function resolverSolicitud(id: number, estado: "Reservada" | "Entregada" | "Rechazada") {
     setOcupado(`sol-${id}`);
     setError(null);
     const nota = notasSolicitud[id]?.trim();
@@ -308,10 +308,16 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
           <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>Solicitudes de compra pendientes</p>
           {solicitudes.map((s) => {
             const prod = productos?.find((p) => p.id === s.producto_id);
+            const reservada = s.estado === "Reservada";
             return (
               <div key={s.id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 8 }}>
                 <div>
                   <b>{prod?.nombre ?? "Producto"}</b> × {s.cantidad}
+                  {reservada && (
+                    <span style={{ marginLeft: 6, fontSize: "0.68rem", padding: "2px 6px", borderRadius: 6, background: "var(--surface-2)" }}>
+                      Reservada
+                    </span>
+                  )}
                   <small>
                     {s.solicitante}{s.correo_solicitante ? ` · ${s.correo_solicitante}` : ""}
                     {s.metodo_pago ? ` · ${s.metodo_pago}` : ""}{s.nota ? ` · ${s.nota}` : ""}
@@ -326,15 +332,23 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                   <input
                     type="text" value={notasSolicitud[s.id] ?? ""}
                     onChange={(e) => setNotasSolicitud((prev) => ({ ...prev, [s.id]: e.target.value }))}
-                    placeholder="Nota (ej: retira el 5/12)" maxLength={300}
-                    style={{ width: 160, fontSize: "0.76rem", padding: "6px 8px" }}
+                    placeholder={reservada ? "Nota (opcional)" : "Nota (ej: retira el 5/12 de 10 a 12)"} maxLength={300}
+                    style={{ width: 170, fontSize: "0.76rem", padding: "6px 8px" }}
                   />
                   <button
                     className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
                     disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Rechazada")}
                   >
-                    Rechazar
+                    {reservada ? "Cancelar reserva" : "Rechazar"}
                   </button>
+                  {!reservada && (
+                    <button
+                      className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                      disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Reservada")}
+                    >
+                      Reservar
+                    </button>
+                  )}
                   <button
                     className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
                     disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Entregada")}

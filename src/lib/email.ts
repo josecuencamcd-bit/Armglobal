@@ -239,6 +239,71 @@ export async function enviarReporte(destinatario: string, asunto: string, titulo
   });
 }
 
+/** Avisa a quien gestiona Merch (área/sirve Merch + Admin app) que llegó
+ * una solicitud de compra nueva — desde la vitrina pública o desde el
+ * catálogo dentro de la app — para que valide el comprobante y la
+ * resuelva (Reservar o Rechazar) desde Mi equipo → Merch. */
+export async function avisarNuevaSolicitudMerch(opts: {
+  destinatarios: string[];
+  producto: string;
+  cantidad: number;
+  solicitante: string;
+  contacto: string;
+  metodoPago: string | null;
+  campus: string;
+  nota?: string | null;
+}) {
+  const destinatarios = opts.destinatarios.filter(Boolean);
+  if (!destinatarios.length) return;
+  return avisarAdmins({
+    destinatarios,
+    asunto: `Nueva solicitud de compra: ${opts.producto}`,
+    titulo: "Alguien pidió comprar en Merch",
+    datos: [
+      ["Producto", `${opts.producto} × ${opts.cantidad}`],
+      ["Quién pide", opts.solicitante],
+      ["Contacto", opts.contacto],
+      ["Pago", opts.metodoPago ?? "—"],
+      ["Campus", opts.campus],
+      ...(opts.nota ? [["Nota", opts.nota] as [string, string]] : []),
+    ],
+    nota: "Valida el comprobante y resuélvela desde Mi equipo → Merch (Reservar bloquea el stock; Entregar cierra la venta).",
+  });
+}
+
+/** Avisa al comprador el resultado de su solicitud de compra de Merch:
+ * Reservada (con la nota de cuándo/dónde retirar), Entregada (venta
+ * cerrada, ya retiró) o Rechazada (no se pudo validar el pago). */
+export async function avisarResultadoSolicitudMerch(opts: {
+  correo: string;
+  nombre: string;
+  producto: string;
+  estado: "Reservada" | "Entregada" | "Rechazada";
+  nota?: string | null;
+}) {
+  const titulo =
+    opts.estado === "Reservada"
+      ? `Tu compra quedó reservada — ${opts.producto}`
+      : opts.estado === "Entregada"
+        ? `Compra entregada — ${opts.producto}`
+        : `Sobre tu compra de ${opts.producto}`;
+  const parrafos =
+    opts.estado === "Reservada"
+      ? [`¡Hola ${opts.nombre}! Validamos tu pago de "${opts.producto}" y quedó reservado a tu nombre.`, ...(opts.nota ? [opts.nota] : [])]
+      : opts.estado === "Entregada"
+        ? [`¡Hola ${opts.nombre}! Quedó registrado que retiraste "${opts.producto}". Gracias por tu compra.`]
+        : [
+            `¡Hola ${opts.nombre}! No pudimos validar tu solicitud de compra de "${opts.producto}".`,
+            ...(opts.nota ? [opts.nota] : ["Si crees que es un error, habla con el encargado de Merch."]),
+          ];
+  return enviar({
+    from: FROM,
+    to: opts.correo,
+    subject: titulo,
+    html: layout({ etiqueta: "MERCH", titulo, parrafos }),
+  });
+}
+
 /** Reemplaza cumpleEnviar_ (la parte de envío masivo): manda el saludo de
  * cumpleaños a toda la congregación en tandas de 50 por BCC (mismo límite
  * que usaba MailApp.sendEmail en Code.gs). Devuelve cuántos destinatarios

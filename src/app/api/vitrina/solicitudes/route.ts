@@ -6,8 +6,6 @@ import { avisarAdmins } from "@/lib/email";
 import { CAMPUS } from "@/lib/sesiones";
 import { z } from "zod";
 
-const ROLES_FINANZAS = ["Pastor de campus", "Pastor", "Pastor principal", "Ministro", "Administrador"] as const;
-
 const SolicitudPublicaSchema = z.object({
   campus: z.enum(CAMPUS, { error: () => "Campus no válido." }),
   producto_id: z.number().int().positive(),
@@ -27,8 +25,9 @@ const SolicitudPublicaSchema = z.object({
  * /api/merch/producto-solicitudes (que exige sesión), acá cualquiera sin
  * cuenta en la app puede pedir. Usa el cliente admin para insertar (no hay
  * auth.uid() para que la policy de RLS evalúe) y, apenas queda guardada,
- * avisa por correo a quien lidera Merch + a Finanzas (Pastor/Ministro/
- * Administrador) de ese campus — son quienes la resuelven desde Mi equipo.
+ * avisa por correo a quien lidera Merch (área/sirve "Merch") + Admin app de
+ * ese campus — son los únicos que de verdad pueden resolverla (28-nov: ya
+ * no Finanzas/Ministro, que quedaron sin acceso a Merch).
  */
 export async function POST(req: Request) {
   const parsedBody = await parseBody(req, SolicitudPublicaSchema);
@@ -78,7 +77,7 @@ export async function POST(req: Request) {
         .select("correo, roles, areas, sirve")
         .eq("campus", resto.campus);
       const correos = (destinatarios ?? [])
-        .filter((p) => p.areas?.includes("Merch") || p.sirve?.includes("Merch") || p.roles?.some((r) => (ROLES_FINANZAS as readonly string[]).includes(r)))
+        .filter((p) => p.areas?.includes("Merch") || p.sirve?.includes("Merch") || p.roles?.includes("Admin app"))
         .map((p) => p.correo)
         .filter((c): c is string => !!c);
       await avisarAdmins({
@@ -93,7 +92,7 @@ export async function POST(req: Request) {
           ["Campus", resto.campus],
           ...(resto.nota ? [["Nota", resto.nota] as [string, string]] : []),
         ],
-        nota: "Confírmala desde Mi equipo → Merch cuando la entregues (ahí se descuenta el stock).",
+        nota: "Valida el comprobante y resuélvela desde Mi equipo → Merch (Reservar bloquea el stock; Entregar cierra la venta).",
       });
     } catch {
       // no bloqueamos la solicitud por un fallo de envío
