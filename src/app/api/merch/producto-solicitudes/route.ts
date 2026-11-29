@@ -5,7 +5,7 @@ import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
 import { CAMPUS } from "@/lib/sesiones";
 import { identidadActuante } from "@/lib/identidad";
 import { subirFotoJpeg } from "@/lib/fotos";
-import { avisarNuevaSolicitudMerch } from "@/lib/email";
+import { avisarNuevaSolicitudMerch, avisarSolicitudRecibidaMerch } from "@/lib/email";
 import { z } from "zod";
 
 /**
@@ -84,7 +84,7 @@ export async function POST(req: Request) {
     try {
       const admin = createAdminClient();
       const [{ data: producto }, { data: destinatarios }] = await Promise.all([
-        admin.from("merch_productos").select("nombre").eq("id", resto.producto_id).maybeSingle(),
+        admin.from("merch_productos").select("nombre, descripcion, precio").eq("id", resto.producto_id).maybeSingle(),
         admin.from("perfiles").select("correo, roles, areas, sirve").eq("campus", resto.campus),
       ]);
       const correos = (destinatarios ?? [])
@@ -101,6 +101,21 @@ export async function POST(req: Request) {
         campus: resto.campus,
         nota: resto.nota,
       });
+      // Copia de confirmación a quien compró — mismo correo que ya recibe
+      // quien pide por el link de la vitrina pública (29-nov, José: "cuando
+      // la persona reserva a través del link o a través de la app").
+      if (producto) {
+        await avisarSolicitudRecibidaMerch({
+          correo: identidad.perfil.correo,
+          nombre: identidad.perfil.nombre,
+          producto: producto.nombre,
+          descripcion: producto.descripcion,
+          cantidad: resto.cantidad,
+          monto: producto.precio * resto.cantidad,
+          metodoPago: resto.metodo_pago,
+          nota: resto.nota,
+        });
+      }
     } catch {
       // no bloqueamos la solicitud por un fallo de envío
     }

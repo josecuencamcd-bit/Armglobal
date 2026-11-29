@@ -44,7 +44,9 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
 
   const { data: solicitud, error: errGet } = await supabase
     .from("merch_producto_solicitudes")
-    .select("producto_id, cantidad, estado, solicitante, correo_solicitante, metodo_pago, producto:merch_productos(nombre)")
+    .select(
+      "producto_id, cantidad, estado, solicitante, correo_solicitante, metodo_pago, producto:merch_productos(nombre, descripcion, precio)"
+    )
     .eq("id", Number(params.id))
     .maybeSingle();
   if (errGet) return fromSupabaseError(errGet);
@@ -114,13 +116,23 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   if (solicitud.correo_solicitante) {
     after(async () => {
       try {
+        const producto = solicitud.producto as { nombre: string; descripcion: string | null; precio: number } | null;
         await avisarResultadoSolicitudMerch({
           correo: solicitud.correo_solicitante!,
           nombre: solicitud.solicitante,
-          producto: (solicitud.producto as { nombre: string } | null)?.nombre ?? "tu producto",
+          producto: producto?.nombre ?? "tu producto",
+          descripcion: producto?.descripcion,
+          cantidad: solicitud.cantidad,
+          monto: producto ? producto.precio * solicitud.cantidad : null,
           estado: nuevoEstado,
           nota: parsedBody.data.nota,
           venceEn,
+          // Quien resolvió (Jennifer, José, etc.) ya tiene su WhatsApp en su
+          // perfil — se lo pasamos al correo para que el comprador pueda
+          // escribirle directo con cualquier duda, sin que ella tenga que
+          // tipearlo a mano en la nota cada vez.
+          contactoNombre: identidad.perfil.nombre,
+          contactoTelefono: identidad.perfil.telefono,
         });
       } catch {
         // no bloqueamos la respuesta por un fallo de envío

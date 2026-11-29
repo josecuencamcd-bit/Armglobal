@@ -39,7 +39,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
 
   const { data: producto, error: errProd } = await supabase
     .from("merch_productos")
-    .select("campus")
+    .select("campus, nombre, descripcion, precio")
     .eq("id", productoId)
     .maybeSingle();
   if (errProd) return fromSupabaseError(errProd);
@@ -87,14 +87,18 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
   if (correo) {
     after(async () => {
       try {
-        const { data: prodNombre } = await supabase.from("merch_productos").select("nombre").eq("id", productoId).maybeSingle();
         await avisarResultadoSolicitudMerch({
           correo,
           nombre: parsedBody.data.solicitante,
-          producto: prodNombre?.nombre ?? "tu producto",
+          producto: producto.nombre,
+          descripcion: producto.descripcion,
+          cantidad: parsedBody.data.cantidad,
+          monto: producto.precio * parsedBody.data.cantidad,
           estado: "Reservada",
           nota: parsedBody.data.nota,
           venceEn,
+          contactoNombre: identidad.perfil.nombre,
+          contactoTelefono: identidad.perfil.telefono,
         });
       } catch {
         // no bloqueamos la respuesta por un fallo de envío

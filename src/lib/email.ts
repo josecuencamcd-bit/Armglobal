@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { telefonoWa } from "@/lib/whatsapp";
 
 /**
  * Reemplaza avisoA_/avisoAdmin_ de Code.gs (correo HTML con logo negro +
@@ -271,16 +272,23 @@ export async function avisarNuevaSolicitudMerch(opts: {
   });
 }
 
-/** Confirma al comprador, apenas pide por el link de la vitrina (o desde el
- * catálogo dentro de la app), que su solicitud quedó registrada — antes
+function clp(n: number): string {
+  return n.toLocaleString("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+}
+
+/** Confirma al comprador, apenas pide por el link de la vitrina o desde el
+ * catálogo dentro de la app, que su solicitud quedó registrada — antes
  * solo se avisaba a quien gestiona Merch; el comprador no recibía nada
  * hasta que alguien la resolvía (29-nov, José: "que le llegue a la persona
- * una notificación... de esa manera se le llega una copia a su correo"). */
+ * una notificación... de esa manera se le llega una copia a su correo",
+ * con el producto, la descripción y el monto bien ordenados). */
 export async function avisarSolicitudRecibidaMerch(opts: {
   correo: string;
   nombre: string;
   producto: string;
+  descripcion?: string | null;
   cantidad: number;
+  monto: number;
   metodoPago: string;
   nota?: string | null;
 }) {
@@ -293,11 +301,18 @@ export async function avisarSolicitudRecibidaMerch(opts: {
       etiqueta: "MERCH",
       titulo,
       parrafos: [
-        `¡Hola ${opts.nombre}! Recibimos tu solicitud de "${opts.producto}" × ${opts.cantidad}.`,
+        `¡Hola ${opts.nombre}! Recibimos tu solicitud y quedó registrada.`,
         opts.metodoPago === "Transferencia"
           ? "En cuanto validemos tu pago te avisamos por este mismo correo con el día y horario para retirarlo."
           : "Te vamos a avisar por este mismo correo apenas quede aprobada, con los detalles para retirarlo.",
-        ...(opts.nota ? [`Tu nota: ${opts.nota}`] : []),
+      ],
+      datos: [
+        ["Producto", opts.producto],
+        ...(opts.descripcion ? [["Descripción", opts.descripcion] as [string, string]] : []),
+        ["Cantidad", String(opts.cantidad)],
+        ["Total", clp(opts.monto)],
+        ["Pago", opts.metodoPago],
+        ...(opts.nota ? [["Tu nota", opts.nota] as [string, string]] : []),
       ],
     }),
   });
@@ -311,19 +326,36 @@ export async function avisarSolicitudRecibidaMerch(opts: {
  * error). Al Reservar (29-nov, José: "tienes 7 días para retirar, si no tu
  * reserva quedaría anulada") siempre se agrega el aviso de vigencia según
  * `venceEn`, además de la nota libre que haya dejado quien resolvió (p.ej.
- * el día/horario puntual de retiro cuando el pago fue por transferencia). */
+ * el día/horario puntual de retiro cuando el pago fue por transferencia).
+ * `contactoNombre`/`contactoTelefono` son de quien resolvió la solicitud
+ * (Jennifer, José, etc.) — ya están en su perfil, así que el correo agrega
+ * solo un botón "Escribir por WhatsApp" en vez de que la encargada tenga
+ * que escribir su propio número a mano cada vez (29-nov, José: "como tú en
+ * la base de datos tienes los datos de Jennifer"). */
 export async function avisarResultadoSolicitudMerch(opts: {
   correo: string;
   nombre: string;
   producto: string;
+  descripcion?: string | null;
+  cantidad?: number;
+  monto?: number | null;
   estado: "Reservada" | "Entregada" | "Rechazada" | "Anulada";
   nota?: string | null;
   venceEn?: string | null;
   vencida?: boolean;
+  contactoNombre?: string | null;
+  contactoTelefono?: string | null;
 }) {
   const fechaVence = opts.venceEn
     ? new Date(opts.venceEn).toLocaleDateString("es-CL", { day: "numeric", month: "long" })
     : null;
+  const datos: [string, string][] = [
+    ["Producto", opts.producto],
+    ...(opts.descripcion ? [["Descripción", opts.descripcion] as [string, string]] : []),
+    ...(opts.cantidad ? [["Cantidad", String(opts.cantidad)] as [string, string]] : []),
+    ...(opts.monto ? [["Total", clp(opts.monto)] as [string, string]] : []),
+  ];
+  const whatsappNumero = opts.contactoTelefono ? telefonoWa(opts.contactoTelefono) : "";
   const titulo =
     opts.estado === "Reservada"
       ? `Tu compra quedó reservada — ${opts.producto}`
@@ -361,7 +393,15 @@ export async function avisarResultadoSolicitudMerch(opts: {
     from: FROM,
     to: opts.correo,
     subject: titulo,
-    html: layout({ etiqueta: "MERCH", titulo, parrafos }),
+    html: layout({
+      etiqueta: "MERCH",
+      titulo,
+      parrafos,
+      datos,
+      ...(whatsappNumero && opts.contactoNombre
+        ? { botonTexto: `Escribir por WhatsApp a ${opts.contactoNombre}`, botonUrl: `https://wa.me/${whatsappNumero}` }
+        : {}),
+    }),
   });
 }
 

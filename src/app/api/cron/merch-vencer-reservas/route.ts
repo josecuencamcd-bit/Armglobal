@@ -33,7 +33,7 @@ export async function GET(req: Request) {
 
   const { data: vencidas, error } = await supabase
     .from("merch_producto_solicitudes")
-    .select("id, producto_id, cantidad, solicitante, correo_solicitante, producto:merch_productos(nombre)")
+    .select("id, producto_id, cantidad, solicitante, correo_solicitante, producto:merch_productos(nombre, descripcion, precio)")
     .eq("estado", "Reservada")
     .lt("vence_en", new Date().toISOString());
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
@@ -62,10 +62,14 @@ export async function GET(req: Request) {
 
       if (s.correo_solicitante) {
         try {
+          const producto = s.producto as unknown as { nombre: string; descripcion: string | null; precio: number } | null;
           await avisarResultadoSolicitudMerch({
             correo: s.correo_solicitante,
             nombre: s.solicitante,
-            producto: (s.producto as unknown as { nombre: string } | null)?.nombre ?? "tu producto",
+            producto: producto?.nombre ?? "tu producto",
+            descripcion: producto?.descripcion,
+            cantidad: s.cantidad,
+            monto: producto ? producto.precio * s.cantidad : null,
             estado: "Rechazada",
             vencida: true,
           });
