@@ -346,8 +346,13 @@ export async function avisarResultadoSolicitudMerch(opts: {
   contactoNombre?: string | null;
   contactoTelefono?: string | null;
 }) {
+  // Vercel corre estas funciones en UTC — sin forzar timeZone acá, la fecha
+  // del correo queda calculada en horario UTC (y en Chile, Brasil, etc.
+  // sale corrida), no en el huso de Chile (29-nov, José: "la hora que me
+  // estás dando no es la hora de Chile... tiene que ser horario Chile, no
+  // horario Brasil").
   const fechaVence = opts.venceEn
-    ? new Date(opts.venceEn).toLocaleDateString("es-CL", { day: "numeric", month: "long" })
+    ? new Date(opts.venceEn).toLocaleDateString("es-CL", { day: "numeric", month: "long", timeZone: "America/Santiago" })
     : null;
   const datos: [string, string][] = [
     ["Producto", opts.producto],
