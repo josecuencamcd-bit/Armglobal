@@ -38,7 +38,15 @@ export default function GestionarMerchPage() {
         <h1 className="titulo" style={{ fontSize: "1.3rem" }}>Gestionar Merch</h1>
         <span className="muted" style={{ fontSize: "0.82rem" }}>{campusActivo}</span>
       </div>
-      <Link href="/merch" className="muted" style={{ display: "inline-block", marginBottom: 16, fontSize: "0.85rem" }}>
+      <Link
+        href="/merch"
+        style={{
+          display: "inline-flex", alignItems: "center", gap: 4,
+          fontSize: "0.8rem", fontWeight: 700, color: "var(--gold)",
+          background: "var(--accent-soft)", border: "1px solid var(--gold)",
+          borderRadius: 999, padding: "6px 12px", marginBottom: 16, textDecoration: "none",
+        }}
+      >
         ‹ Volver al catálogo
       </Link>
 

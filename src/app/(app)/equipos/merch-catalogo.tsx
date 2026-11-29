@@ -418,14 +418,24 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                   </>
                 )}
                 {s.estado === "Aprobada" && (
-                  <button
-                    type="button"
-                    className="boton"
-                    disabled={ocupado === `polera-${s.id}`}
-                    onClick={() => resolverSolicitudPolera(s.id, "Entregada")}
-                  >
-                    {ocupado === `polera-${s.id}` ? "…" : "Marcar entregada"}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="boton-secundario"
+                      disabled={ocupado === `polera-${s.id}`}
+                      onClick={() => resolverSolicitudPolera(s.id, "Rechazada")}
+                    >
+                      {ocupado === `polera-${s.id}` ? "…" : "Anular"}
+                    </button>
+                    <button
+                      type="button"
+                      className="boton"
+                      disabled={ocupado === `polera-${s.id}`}
+                      onClick={() => resolverSolicitudPolera(s.id, "Entregada")}
+                    >
+                      {ocupado === `polera-${s.id}` ? "…" : "Marcar entregada"}
+                    </button>
+                  </>
                 )}
               </div>
             </div>
