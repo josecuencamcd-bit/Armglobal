@@ -622,7 +622,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                   {variante && <span className="muted"> ({variante.tipo} · {variante.talla}{variante.color ? ` · ${variante.color}` : ""})</span>}
                   {(reservada || entregada) && (
                     <span style={{ marginLeft: 6, fontSize: "0.68rem", padding: "2px 6px", borderRadius: 6, background: "var(--surface-2)" }}>
-                      {reservada ? "Reservada" : "Entregada"}
+                      {reservada ? "Pago validado" : "Entregada"}
                     </span>
                   )}
                   <small>
@@ -656,14 +656,14 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                         className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
                         disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Rechazada")}
                       >
-                        {reservada ? "Anular reserva" : "Rechazar"}
+                        {reservada ? "Anular pago" : "Rechazar"}
                       </button>
                       {!reservada && (
                         <button
                           className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
                           disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Reservada")}
                         >
-                          Reservar
+                          Aprobar pago
                         </button>
                       )}
                       <button

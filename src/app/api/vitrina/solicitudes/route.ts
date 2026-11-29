@@ -112,7 +112,7 @@ export async function POST(req: Request) {
           ["Campus", resto.campus],
           ...(resto.nota ? [["Nota", resto.nota] as [string, string]] : []),
         ],
-        nota: "Valida el comprobante y resuélvela desde Mi equipo → Merch (Reservar bloquea el stock; Entregar cierra la venta).",
+        nota: "Valida el comprobante y resuélvela desde Mi equipo → Merch (Aprobar pago reserva el stock y avisa al comprador; Entregar cierra la venta).",
       });
     } catch {
       // no bloqueamos la solicitud por un fallo de envío

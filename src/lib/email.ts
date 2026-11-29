@@ -268,7 +268,7 @@ export async function avisarNuevaSolicitudMerch(opts: {
       ["Campus", opts.campus],
       ...(opts.nota ? [["Nota", opts.nota] as [string, string]] : []),
     ],
-    nota: "Valida el comprobante y resuélvela desde Mi equipo → Merch (Reservar bloquea el stock; Entregar cierra la venta).",
+    nota: "Valida el comprobante y resuélvela desde Mi equipo → Merch (Aprobar pago reserva el stock y avisa al comprador; Entregar cierra la venta).",
   });
 }
 
@@ -350,7 +350,7 @@ export async function avisarNuevoPedidoMerch(opts: {
       ["Campus", opts.campus],
       ...(opts.nota ? [["Nota", opts.nota] as [string, string]] : []),
     ],
-    nota: "Cada producto queda como una solicitud propia — resuélvelas desde Mi equipo → Merch (Reservar bloquea el stock; Entregar cierra la venta).",
+    nota: "Cada producto queda como una solicitud propia — resuélvelas desde Mi equipo → Merch (Aprobar pago reserva el stock y avisa al comprador; Entregar cierra la venta).",
   });
 }
 
@@ -437,7 +437,7 @@ export async function avisarResultadoSolicitudMerch(opts: {
   const whatsappNumero = opts.contactoTelefono ? telefonoWa(opts.contactoTelefono) : "";
   const titulo =
     opts.estado === "Reservada"
-      ? `Tu compra quedó reservada — ${opts.producto}`
+      ? `Pago validado — ${opts.producto}`
       : opts.estado === "Entregada"
         ? `Compra entregada — ${opts.producto}`
         : opts.estado === "Anulada"

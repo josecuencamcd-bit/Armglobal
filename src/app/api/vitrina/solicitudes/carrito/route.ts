@@ -134,7 +134,7 @@ export async function POST(req: Request) {
           ["Campus", resto.campus],
           ...(resto.nota ? [["Nota", resto.nota] as [string, string]] : []),
         ],
-        nota: "Cada producto queda como una solicitud propia — resuélvelas desde Mi equipo → Merch (Reservar bloquea el stock; Entregar cierra la venta).",
+        nota: "Cada producto queda como una solicitud propia — resuélvelas desde Mi equipo → Merch (Aprobar pago reserva el stock y avisa al comprador; Entregar cierra la venta).",
       });
     } catch {
       // no bloqueamos el pedido por un fallo de envío
