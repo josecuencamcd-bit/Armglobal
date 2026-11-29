@@ -219,6 +219,25 @@ textarea:focus-visible,
   margin-bottom: 12px;
 }
 
+/* Dos ".campo" en una misma fila (ej. Modelo + Color en el inventario de
+ * merch). José (29-nov): en el celular el input de Color se salía de la
+ * tarjeta — un div flex sin "min-width: 0" no deja que sus hijos se achiquen
+ * más allá del ancho natural de su contenido (el input), así que en una
+ * pantalla angosta la fila entera terminaba más ancha que la tarjeta.
+ * "flex-wrap: wrap" es además la red de seguridad: si ni achicándose caben
+ * los dos, cada uno pasa a ocupar su propia línea en vez de desbordar. */
+.campo-fila-2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.campo-fila-2 > .campo {
+  flex: 1 1 160px;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
 /* Barra de búsqueda — mismo rectángulo que el resto de los inputs de la
  * app (sin pastilla), con el ícono de lupa como única diferencia, para los
  * campos donde escribir también busca (ej. "Nombre" al agregar un

@@ -140,12 +140,12 @@ export default function MerchInventario({ campus }: { campus: string }) {
               <input name="cantidad" type="number" min={1} max={10000} defaultValue={1} />
             </div>
           </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <div className="campo" style={{ flex: 1 }}>
+          <div className="campo-fila-2">
+            <div className="campo">
               <label>Modelo / diseño (opcional)</label>
               <input name="modelo" placeholder="Ej: Cuello V, Manga larga" maxLength={120} list="modelos-existentes" />
             </div>
-            <div className="campo" style={{ flex: 1 }}>
+            <div className="campo">
               <label>Color (opcional)</label>
               <input name="color" placeholder="Ej: Negra, Azul marino" maxLength={60} list="colores-existentes" />
             </div>
@@ -184,8 +184,8 @@ export default function MerchInventario({ campus }: { campus: string }) {
               <input name="cantidad" type="number" min={1} max={10000} defaultValue={1} />
             </div>
           </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <div className="campo" style={{ flex: 1 }}>
+          <div className="campo-fila-2">
+            <div className="campo">
               <label>Modelo / diseño (opcional)</label>
               <input name="modelo" placeholder="Ej: Cuello V, Manga larga" maxLength={120} list="modelos-existentes" />
               <datalist id="modelos-existentes">
@@ -194,7 +194,7 @@ export default function MerchInventario({ campus }: { campus: string }) {
                 ))}
               </datalist>
             </div>
-            <div className="campo" style={{ flex: 1 }}>
+            <div className="campo">
               <label>Color (opcional)</label>
               <input name="color" placeholder="Ej: Negra, Azul marino" maxLength={60} list="colores-existentes" />
               <datalist id="colores-existentes">
