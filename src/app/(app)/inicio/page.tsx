@@ -239,7 +239,11 @@ export default function InicioPage() {
       )}
 
         <div className="home-actions">
-          <button type="button" onClick={() => router.push("/merch")} className="home-action-card home-action-gold">
+          <button
+            type="button"
+            onClick={() => router.push("/merch")}
+            className={`home-action-card home-action-gold${productoMerch?.fotos?.[0] ?? productoMerch?.foto_url ? " home-action-card--photo" : ""}`}
+          >
             {productoMerch?.fotos?.[0] ?? productoMerch?.foto_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={productoMerch!.fotos?.[0] ?? productoMerch!.foto_url!} alt="" className="home-action-img" />

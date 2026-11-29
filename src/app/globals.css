@@ -1045,6 +1045,19 @@ button.reu-chip { cursor: pointer; }
 .home-action-card small { font-size: 0.74rem; opacity: 0.85; }
 .home-action-emoji { font-size: 1.5rem; margin-bottom: 4px; }
 .home-action-img { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 9px; object-fit: cover; }
+/* José (29-nov): la foto del producto se veía muy chica — ahora ocupa toda
+ * la tarjeta como fondo, con un degradado oscuro abajo para que el nombre
+ * y el precio se sigan leyendo encima. */
+.home-action-card--photo { min-height: 140px; }
+.home-action-card--photo .home-action-img {
+  position: absolute; inset: 0; top: 0; right: 0; width: 100%; height: 100%;
+  border-radius: 0; object-fit: cover; z-index: 0;
+}
+.home-action-card--photo::after {
+  content: ""; position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.85) 100%);
+}
+.home-action-card--photo b, .home-action-card--photo small { position: relative; z-index: 2; color: #fff; }
 /* José (28-nov): "lo anaranjado está sobrecargado" — el banner de arriba
  * ya es dorado fuerte, así que las dos tarjetas de acción bajan a un tono
  * neutro (solo un borde/ícono dorado), en vez de repetir el gradiente. */
