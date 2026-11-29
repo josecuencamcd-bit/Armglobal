@@ -1117,6 +1117,8 @@ export type Database = {
           resuelto_en: string | null
           resuelto_por: string | null
           solicitante: string
+          telefono_solicitante: string | null
+          vence_en: string | null
         }
         Insert: {
           campus: Database["public"]["Enums"]["campus_t"]
@@ -1132,6 +1134,8 @@ export type Database = {
           resuelto_en?: string | null
           resuelto_por?: string | null
           solicitante: string
+          telefono_solicitante?: string | null
+          vence_en?: string | null
         }
         Update: {
           campus?: Database["public"]["Enums"]["campus_t"]
@@ -1147,6 +1151,8 @@ export type Database = {
           resuelto_en?: string | null
           resuelto_por?: string | null
           solicitante?: string
+          telefono_solicitante?: string | null
+          vence_en?: string | null
         }
         Relationships: [
           {

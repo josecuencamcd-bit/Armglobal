@@ -44,7 +44,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
 
   const { data: solicitud, error: errGet } = await supabase
     .from("merch_producto_solicitudes")
-    .select("producto_id, cantidad, estado, solicitante, correo_solicitante, producto:merch_productos(nombre)")
+    .select("producto_id, cantidad, estado, solicitante, correo_solicitante, metodo_pago, producto:merch_productos(nombre)")
     .eq("id", Number(params.id))
     .maybeSingle();
   if (errGet) return fromSupabaseError(errGet);
@@ -88,10 +88,21 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
     if (errMov) return fromSupabaseError(errMov);
   }
 
+  // Al Reservar se fija el vencimiento automático a 7 días (29-nov, José:
+  // "tienes 7 días para retirar tu producto... si en 7 días tu reserva no
+  // quedará anulada") — el cron de /api/cron/merch-vencer-reservas la anula
+  // sola pasada esa fecha, sin importar el método de pago.
+  const venceEn = reservaStockAhora ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : undefined;
+
   const { data, error, count } = await supabase
     .from("merch_producto_solicitudes")
     .update(
-      { ...parsedBody.data, resuelto_por: identidad.perfil.correo, resuelto_en: new Date().toISOString() },
+      {
+        ...parsedBody.data,
+        ...(venceEn ? { vence_en: venceEn } : {}),
+        resuelto_por: identidad.perfil.correo,
+        resuelto_en: new Date().toISOString(),
+      },
       { count: "exact" }
     )
     .eq("id", Number(params.id))
@@ -109,6 +120,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
           producto: (solicitud.producto as { nombre: string } | null)?.nombre ?? "tu producto",
           estado: nuevoEstado,
           nota: parsedBody.data.nota,
+          venceEn,
         });
       } catch {
         // no bloqueamos la respuesta por un fallo de envío

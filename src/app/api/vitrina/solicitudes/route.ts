@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ok, fail, parseBody } from "@/lib/api-helpers";
 import { subirFotoJpeg } from "@/lib/fotos";
-import { avisarAdmins } from "@/lib/email";
+import { avisarAdmins, avisarSolicitudRecibidaMerch } from "@/lib/email";
 import { CAMPUS } from "@/lib/sesiones";
 import { z } from "zod";
 
@@ -11,7 +11,12 @@ const SolicitudPublicaSchema = z.object({
   producto_id: z.number().int().positive(),
   cantidad: z.number().int().min(1).max(50).default(1),
   nombre: z.string().trim().min(1, "Falta tu nombre.").max(120),
-  contacto: z.string().trim().min(1, "Deja un teléfono o correo para avisarte.").max(120),
+  // 29-nov, José: antes era un solo campo "teléfono o correo" — ahora se
+  // piden los dos por separado (el correo es obligatorio porque ahí llega
+  // la confirmación y el aviso de cuándo retirar; el teléfono queda como
+  // contacto alternativo para coordinar).
+  telefono: z.string().trim().min(1, "Deja un teléfono de contacto.").max(60),
+  correo: z.string().trim().email("Ese correo no parece válido.").max(160),
   metodo_pago: z.enum(["Transferencia", "Presencial"], { error: () => "Elige cómo vas a pagar." }),
   // Mismo patrón que /api/merch/solicitudes: llega como data URL jpeg y se
   // sube server-side al bucket privado "fotos" — quien llena el formulario
@@ -61,7 +66,8 @@ export async function POST(req: Request) {
       producto_id: resto.producto_id,
       cantidad: resto.cantidad,
       solicitante: resto.nombre,
-      correo_solicitante: resto.contacto,
+      correo_solicitante: resto.correo,
+      telefono_solicitante: resto.telefono,
       metodo_pago: resto.metodo_pago,
       comprobante_url,
       nota: resto.nota,
@@ -87,12 +93,30 @@ export async function POST(req: Request) {
         datos: [
           ["Producto", `${producto.nombre} × ${resto.cantidad}`],
           ["Quién pide", resto.nombre],
-          ["Contacto", resto.contacto],
+          ["Teléfono", resto.telefono],
+          ["Correo", resto.correo],
           ["Pago", resto.metodo_pago],
           ["Campus", resto.campus],
           ...(resto.nota ? [["Nota", resto.nota] as [string, string]] : []),
         ],
         nota: "Valida el comprobante y resuélvela desde Mi equipo → Merch (Reservar bloquea el stock; Entregar cierra la venta).",
+      });
+    } catch {
+      // no bloqueamos la solicitud por un fallo de envío
+    }
+  });
+
+  // Copia de confirmación a quien compró — antes solo se avisaba a Merch y
+  // el comprador se quedaba sin nada hasta que alguien resolvía su pedido.
+  after(async () => {
+    try {
+      await avisarSolicitudRecibidaMerch({
+        correo: resto.correo,
+        nombre: resto.nombre,
+        producto: producto.nombre,
+        cantidad: resto.cantidad,
+        metodoPago: resto.metodo_pago,
+        nota: resto.nota,
       });
     } catch {
       // no bloqueamos la solicitud por un fallo de envío

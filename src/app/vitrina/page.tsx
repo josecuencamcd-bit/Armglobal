@@ -51,7 +51,8 @@ function VitrinaPublica() {
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
   const [cantidad, setCantidad] = useState(1);
   const [nombre, setNombre] = useState("");
-  const [contacto, setContacto] = useState("");
+  const [telefono, setTelefono] = useState("");
+  const [correo, setCorreo] = useState("");
   const [metodoPago, setMetodoPago] = useState<"Transferencia" | "Presencial">("Transferencia");
   const [comprobante, setComprobante] = useState<string | undefined>(undefined);
   const [nota, setNota] = useState("");
@@ -74,7 +75,8 @@ function VitrinaPublica() {
     setSeleccionado(p);
     setCantidad(1);
     setNombre("");
-    setContacto("");
+    setTelefono("");
+    setCorreo("");
     setMetodoPago("Transferencia");
     setComprobante(undefined);
     setNota("");
@@ -84,14 +86,17 @@ function VitrinaPublica() {
 
   async function enviar() {
     if (!seleccionado || !campus) return;
-    if (!nombre.trim() || !contacto.trim()) { setError("Deja tu nombre y un contacto."); return; }
+    if (!nombre.trim() || !telefono.trim() || !correo.trim()) {
+      setError("Deja tu nombre, teléfono y correo.");
+      return;
+    }
     setEnviando(true);
     setError(null);
     const res = await fetch("/api/vitrina/solicitudes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        campus, producto_id: seleccionado.id, cantidad, nombre, contacto,
+        campus, producto_id: seleccionado.id, cantidad, nombre, telefono, correo,
         metodo_pago: metodoPago, comprobante, nota: nota || undefined,
       }),
     });
@@ -156,7 +161,7 @@ function VitrinaPublica() {
               <>
                 <b>¡Listo, {nombre.split(" ")[0]}!</b>
                 <p className="muted" style={{ margin: 0 }}>
-                  Tu solicitud de <b>{seleccionado.nombre}</b> × {cantidad} quedó registrada. Te van a contactar a {contacto} para coordinar la entrega.
+                  Tu solicitud de <b>{seleccionado.nombre}</b> × {cantidad} quedó registrada. Te llegó una copia a {correo} y te vamos a avisar ahí apenas quede aprobada.
                 </p>
                 <button className="boton" onClick={() => setSeleccionado(null)}>Volver al catálogo</button>
               </>
@@ -178,8 +183,12 @@ function VitrinaPublica() {
                   <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre y apellido" />
                 </div>
                 <div className="campo">
-                  <label>Teléfono o correo</label>
-                  <input value={contacto} onChange={(e) => setContacto(e.target.value)} placeholder="Para avisarte cuando esté listo" />
+                  <label>Teléfono</label>
+                  <input value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="Para coordinar contigo" />
+                </div>
+                <div className="campo">
+                  <label>Correo electrónico</label>
+                  <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="Ahí te llega la confirmación y el aviso de retiro" />
                 </div>
                 <div className="campo">
                   <label>Cantidad</label>

@@ -271,17 +271,59 @@ export async function avisarNuevaSolicitudMerch(opts: {
   });
 }
 
+/** Confirma al comprador, apenas pide por el link de la vitrina (o desde el
+ * catálogo dentro de la app), que su solicitud quedó registrada — antes
+ * solo se avisaba a quien gestiona Merch; el comprador no recibía nada
+ * hasta que alguien la resolvía (29-nov, José: "que le llegue a la persona
+ * una notificación... de esa manera se le llega una copia a su correo"). */
+export async function avisarSolicitudRecibidaMerch(opts: {
+  correo: string;
+  nombre: string;
+  producto: string;
+  cantidad: number;
+  metodoPago: string;
+  nota?: string | null;
+}) {
+  const titulo = `Recibimos tu solicitud — ${opts.producto}`;
+  return enviar({
+    from: FROM,
+    to: opts.correo,
+    subject: titulo,
+    html: layout({
+      etiqueta: "MERCH",
+      titulo,
+      parrafos: [
+        `¡Hola ${opts.nombre}! Recibimos tu solicitud de "${opts.producto}" × ${opts.cantidad}.`,
+        opts.metodoPago === "Transferencia"
+          ? "En cuanto validemos tu pago te avisamos por este mismo correo con el día y horario para retirarlo."
+          : "Te vamos a avisar por este mismo correo apenas quede aprobada, con los detalles para retirarlo.",
+        ...(opts.nota ? [`Tu nota: ${opts.nota}`] : []),
+      ],
+    }),
+  });
+}
+
 /** Avisa al comprador el resultado de su solicitud de compra de Merch:
  * Reservada (con la nota de cuándo/dónde retirar), Entregada (venta
- * cerrada, ya retiró), Rechazada (no se pudo validar el pago) o Anulada
- * (28-nov: se deshizo una venta que ya estaba Entregada, por error). */
+ * cerrada, ya retiró), Rechazada (no se pudo validar el pago, o — con
+ * `vencida: true` — la reserva se anuló sola por no retirarse a tiempo) o
+ * Anulada (28-nov: se deshizo una venta que ya estaba Entregada, por
+ * error). Al Reservar (29-nov, José: "tienes 7 días para retirar, si no tu
+ * reserva quedaría anulada") siempre se agrega el aviso de vigencia según
+ * `venceEn`, además de la nota libre que haya dejado quien resolvió (p.ej.
+ * el día/horario puntual de retiro cuando el pago fue por transferencia). */
 export async function avisarResultadoSolicitudMerch(opts: {
   correo: string;
   nombre: string;
   producto: string;
   estado: "Reservada" | "Entregada" | "Rechazada" | "Anulada";
   nota?: string | null;
+  venceEn?: string | null;
+  vencida?: boolean;
 }) {
+  const fechaVence = opts.venceEn
+    ? new Date(opts.venceEn).toLocaleDateString("es-CL", { day: "numeric", month: "long" })
+    : null;
   const titulo =
     opts.estado === "Reservada"
       ? `Tu compra quedó reservada — ${opts.producto}`
@@ -289,10 +331,16 @@ export async function avisarResultadoSolicitudMerch(opts: {
         ? `Compra entregada — ${opts.producto}`
         : opts.estado === "Anulada"
           ? `Tu compra fue anulada — ${opts.producto}`
-          : `Sobre tu compra de ${opts.producto}`;
+          : opts.vencida
+            ? `Tu reserva se anuló — ${opts.producto}`
+            : `Sobre tu compra de ${opts.producto}`;
   const parrafos =
     opts.estado === "Reservada"
-      ? [`¡Hola ${opts.nombre}! Validamos tu pago de "${opts.producto}" y quedó reservado a tu nombre.`, ...(opts.nota ? [opts.nota] : [])]
+      ? [
+          `¡Hola ${opts.nombre}! Validamos tu pago de "${opts.producto}" y quedó reservado a tu nombre.`,
+          ...(opts.nota ? [opts.nota] : []),
+          ...(fechaVence ? [`Tienes hasta el ${fechaVence} (7 días) para retirarlo. Si no lo retiras antes, la reserva se anula automáticamente.`] : []),
+        ]
       : opts.estado === "Entregada"
         ? [`¡Hola ${opts.nombre}! Quedó registrado que retiraste "${opts.producto}". Gracias por tu compra.`]
         : opts.estado === "Anulada"
@@ -300,10 +348,15 @@ export async function avisarResultadoSolicitudMerch(opts: {
               `¡Hola ${opts.nombre}! Tu compra de "${opts.producto}", que ya figuraba como entregada, fue anulada.`,
               ...(opts.nota ? [opts.nota] : ["Si tienes dudas, habla con el encargado de Merch."]),
             ]
-          : [
-              `¡Hola ${opts.nombre}! No pudimos validar tu solicitud de compra de "${opts.producto}".`,
-              ...(opts.nota ? [opts.nota] : ["Si crees que es un error, habla con el encargado de Merch."]),
-            ];
+          : opts.vencida
+            ? [
+                `¡Hola ${opts.nombre}! Tu reserva de "${opts.producto}" tenía 7 días de vigencia y no alcanzó a retirarse, así que quedó anulada automáticamente.`,
+                "Si todavía te interesa, puedes volver a solicitarlo.",
+              ]
+            : [
+                `¡Hola ${opts.nombre}! No pudimos validar tu solicitud de compra de "${opts.producto}".`,
+                ...(opts.nota ? [opts.nota] : ["Si crees que es un error, habla con el encargado de Merch."]),
+              ];
   return enviar({
     from: FROM,
     to: opts.correo,

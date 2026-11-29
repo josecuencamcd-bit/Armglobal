@@ -41,6 +41,7 @@ type SolicitudProducto = {
   producto_id: number;
   solicitante: string;
   correo_solicitante: string | null;
+  telefono_solicitante: string | null;
   cantidad: number;
   estado: string;
   nota: string | null;
@@ -48,6 +49,7 @@ type SolicitudProducto = {
   comprobante_url: string | null;
   creado_en: string;
   resuelto_en: string | null;
+  vence_en: string | null;
 };
 type VentaMovimiento = {
   id: number;
@@ -291,14 +293,15 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   }
 
   async function reservarProducto(
-    productoId: number, cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial", nota?: string
+    productoId: number, cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial",
+    nota?: string, telefono?: string, correo?: string
   ) {
     setOcupado(`reserva-${productoId}`);
     setError(null);
     const res = await fetch(`/api/merch/productos/${productoId}/reservar`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cantidad, solicitante, metodo_pago: metodoPago, nota }),
+      body: JSON.stringify({ cantidad, solicitante, metodo_pago: metodoPago, nota, telefono, correo }),
     });
     const json = await res.json();
     setOcupado(null);
@@ -501,8 +504,9 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                     </span>
                   )}
                   <small>
-                    {s.solicitante}{s.correo_solicitante ? ` · ${s.correo_solicitante}` : ""}
+                    {s.solicitante}{s.telefono_solicitante ? ` · ${s.telefono_solicitante}` : ""}{s.correo_solicitante ? ` · ${s.correo_solicitante}` : ""}
                     {s.metodo_pago ? ` · ${s.metodo_pago}` : ""}{s.nota ? ` · ${s.nota}` : ""}
+                    {reservada && s.vence_en && ` · Vence: ${new Date(s.vence_en).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}`}
                   </small>
                   {s.comprobante_url && (
                     <button type="button" className="muted" style={{ background: "none", border: "none", padding: 0, fontSize: "0.76rem", textDecoration: "underline", cursor: "pointer" }} onClick={() => verComprobante(s.id)}>
@@ -629,7 +633,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             onQuitarFoto={(i) => quitarFotoProducto(p.id, fotosDe(p), i)}
             onActivo={(v) => cambiarActivo(p.id, v)}
             onMovimiento={(tipo, cant, metodo, nota) => registrarMovimiento(p.id, tipo, cant, metodo, nota)}
-            onReservar={(cant, solicitante, metodo, nota) => reservarProducto(p.id, cant, solicitante, metodo, nota)}
+            onReservar={(cant, solicitante, metodo, nota, telefono, correo) => reservarProducto(p.id, cant, solicitante, metodo, nota, telefono, correo)}
           />
         ))}
         {productos?.length === 0 && <p className="muted">Todavía no hay productos en el catálogo.</p>}
@@ -717,7 +721,10 @@ function ProductoFila({
   onQuitarFoto: (index: number) => void;
   onActivo: (v: boolean) => void;
   onMovimiento: (tipo: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string) => void;
-  onReservar: (cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial", nota?: string) => void;
+  onReservar: (
+    cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial",
+    nota?: string, telefono?: string, correo?: string
+  ) => void;
 }) {
   // number | "": permite dejar el campo vacío mientras se escribe (p.ej.
   // borrar "1" para tipear otra cantidad) — forzar a 1 en cada tecla
@@ -737,6 +744,8 @@ function ProductoFila({
   const [reservando, setReservando] = useState(false);
   const [nombreReserva, setNombreReserva] = useState("");
   const [metodoPagoReserva, setMetodoPagoReserva] = useState<"Transferencia" | "Presencial">("Presencial");
+  const [telefonoReserva, setTelefonoReserva] = useState("");
+  const [correoReserva, setCorreoReserva] = useState("");
   const subiendoFoto = ocupado === `foto-${producto.id}`;
   const cambiandoActivo = ocupado === `activo-${producto.id}`;
   const moviendo = ocupado === `mov-${producto.id}`;
@@ -850,12 +859,25 @@ function ProductoFila({
             <option value="Presencial">Paga al retirar</option>
             <option value="Transferencia">Ya transfirió</option>
           </select>
+          <input
+            type="text" value={telefonoReserva} onChange={(e) => setTelefonoReserva(e.target.value)}
+            placeholder="Teléfono (opcional)" maxLength={60}
+            className="input-suelto" style={{ width: 140, fontSize: "0.76rem" }}
+          />
+          <input
+            type="email" value={correoReserva} onChange={(e) => setCorreoReserva(e.target.value)}
+            placeholder="Correo (opcional, para avisarle)" maxLength={160}
+            className="input-suelto" style={{ flex: 1, minWidth: 160, fontSize: "0.76rem" }}
+          />
           <button
             type="button" className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
             disabled={reservandoAhora || !nombreReserva.trim()}
             onClick={() => {
-              onReservar(cantidadValida, nombreReserva.trim(), metodoPagoReserva, nota.trim() || undefined);
-              setNombreReserva(""); setNota(""); setReservando(false);
+              onReservar(
+                cantidadValida, nombreReserva.trim(), metodoPagoReserva,
+                nota.trim() || undefined, telefonoReserva.trim() || undefined, correoReserva.trim() || undefined
+              );
+              setNombreReserva(""); setNota(""); setTelefonoReserva(""); setCorreoReserva(""); setReservando(false);
             }}
           >
             {reservandoAhora ? "…" : "Reservar"}
