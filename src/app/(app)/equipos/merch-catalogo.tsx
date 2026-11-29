@@ -177,7 +177,11 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   }, [cargar]);
 
   const cargarSolicitudesPolera = useCallback(async () => {
-    const res = await fetch(`/api/merch/solicitudes?campus=${encodeURIComponent(campus)}`);
+    // Solo Pendiente/Aprobada — una vez Rechazada o Entregada ya no hay nada
+    // que hacer con ella, así que no tiene por qué seguir en la vista (29-nov,
+    // José: "cuando se rechace se elimine la vista" — antes se traían todas,
+    // sin filtrar por estado, a diferencia del panel de compras de la vitrina).
+    const res = await fetch(`/api/merch/solicitudes?campus=${encodeURIComponent(campus)}&estado=Pendiente,Aprobada`);
     const json = await res.json();
     if (json.ok) setSolicitudesPolera(json.data);
   }, [campus]);

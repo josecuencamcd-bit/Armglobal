@@ -17,13 +17,16 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const campus = CAMPUS.find((c) => c === searchParams.get("campus"));
   const area = AREAS.find((a) => a === searchParams.get("area"));
-  const estado = searchParams.get("estado");
+  // Admite uno o varios estados separados por coma (p.ej. "Pendiente,Aprobada"
+  // para ocultar de la vista lo ya Rechazado/Entregado — mismo patrón que
+  // /api/merch/producto-solicitudes).
+  const estados = searchParams.get("estado")?.split(",").map((e) => e.trim()).filter(Boolean);
 
   const supabase = await createClient();
   let query = supabase.from("merch_solicitudes").select("*").order("creado_en", { ascending: false });
   if (campus) query = query.eq("campus", campus);
   if (area) query = query.eq("area", area);
-  if (estado) query = query.eq("estado", estado);
+  if (estados?.length) query = query.in("estado", estados);
 
   const { data, error } = await query;
   if (error) return fromSupabaseError(error);
