@@ -39,21 +39,6 @@ type Integrante = {
 /** Solicitud de polera/polerón para un integrante — cualquier líder la
  * arma desde su equipo, el líder de Merch (o Admin app) la resuelve —
  * un Pastor la ve (mismo acceso que Jennifer) pero no puede resolverla. */
-type SolicitudMerch = {
-  id: number;
-  campus: string;
-  area: string;
-  integrante_id: number | null;
-  solicitante: string;
-  tipo: string;
-  talla: string;
-  cantidad: number;
-  metodo_pago: string;
-  comprobante_url: string | null;
-  estado: string;
-  nota: string | null;
-  creado_en: string;
-};
 
 /** Días que faltan para el próximo cumpleaños (0 = hoy), igual criterio
  * que /api/cumpleanos pero acotado a la lista ya cargada de esta área. */
@@ -242,9 +227,6 @@ export default function EquiposPage() {
   const [pidiendoMerch, setPidiendoMerch] = useState<number | null>(null);
   const [enviandoMerch, setEnviandoMerch] = useState(false);
   const [errorMerch, setErrorMerch] = useState<string | null>(null);
-  const [solicitudesMerch, setSolicitudesMerch] = useState<SolicitudMerch[] | null>(null);
-  const [resolviendoId, setResolviendoId] = useState<number | null>(null);
-  const [comprobanteVisto, setComprobanteVisto] = useState<{ id: number; url: string } | null>(null);
 
   // Pestaña "Reportes de equipo": agrupa, según el área que se está
   // viendo, los informes que le corresponden a ese líder — Fondo (solo
@@ -385,26 +367,10 @@ export default function EquiposPage() {
     setResumen(json.data);
   }, []);
 
-  /** Panel de revisión del líder de Merch: todas las solicitudes pendientes
-   * de cualquier equipo — merch_solicitudes_select ya deja ver todo a
-   * quien tiene área "Merch" (o es Pastor); un líder de otra área solo verá
-   * las propias, así que esto no tiene sentido fuera de area === "Merch". */
-  const cargarSolicitudesMerch = useCallback(async (c: string) => {
-    const res = await fetch(`/api/merch/solicitudes?campus=${encodeURIComponent(c)}`);
-    const json = await res.json();
-    if (!json.ok) return;
-    setSolicitudesMerch(json.data);
-  }, []);
-
   useEffect(() => {
     cargar(campus, area);
     cargarResumen(campus, area);
   }, [campus, area, cargar, cargarResumen]);
-
-  useEffect(() => {
-    if (area === "Merch") cargarSolicitudesMerch(campus);
-    else setSolicitudesMerch(null);
-  }, [campus, area, cargarSolicitudesMerch]);
 
   const cargarActividades = useCallback(async (c: string, a: string) => {
     const res = await fetch(`/api/actividades?campus=${encodeURIComponent(c)}&area=${encodeURIComponent(a)}`);
@@ -499,26 +465,6 @@ export default function EquiposPage() {
     } finally {
       setEnviandoMerch(false);
     }
-  }
-
-  async function resolverSolicitud(id: number, estado: "Aprobada" | "Rechazada" | "Entregada") {
-    setResolviendoId(id);
-    const res = await fetch(`/api/merch/solicitudes/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ estado }),
-    });
-    const json = await res.json();
-    setResolviendoId(null);
-    if (!json.ok) { setErrorMerch(json.error); return; }
-    await cargarSolicitudesMerch(campus);
-  }
-
-  async function verComprobante(id: number) {
-    const res = await fetch(`/api/merch/solicitudes/${id}/foto`);
-    const json = await res.json();
-    if (!json.ok) { setErrorMerch(json.error); return; }
-    setComprobanteVisto({ id, url: json.data.url });
   }
 
   useEffect(() => {
@@ -1063,72 +1009,6 @@ export default function EquiposPage() {
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {area === "Merch" && (
-        <div className="tarjeta stack" style={{ marginBottom: 16 }}>
-          <span className="label">Solicitudes de polera / polerón</span>
-          {errorMerch && <p className="aviso">{errorMerch}</p>}
-          {!solicitudesMerch && <p className="muted">Cargando…</p>}
-          {solicitudesMerch && solicitudesMerch.length === 0 && (
-            <p className="muted">No hay solicitudes.</p>
-          )}
-          {solicitudesMerch?.map((s) => (
-            <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div className="eco-row">
-                <div>
-                  <b>{s.tipo} {s.talla} × {s.cantidad}</b>
-                  <small>{s.area} · pidió {s.solicitante} · {s.metodo_pago}</small>
-                  {s.nota && <small>Nota: {s.nota}</small>}
-                </div>
-                <span className={`eco-badge ${s.estado === "Aprobada" || s.estado === "Entregada" ? "ok" : s.estado === "Rechazada" ? "bad" : "warn"}`}>
-                  {s.estado}
-                </span>
-              </div>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {s.comprobante_url && (
-                  <button type="button" className="boton-secundario" onClick={() => verComprobante(s.id)}>
-                    Ver comprobante
-                  </button>
-                )}
-                {s.estado === "Pendiente" && (
-                  <>
-                    <button
-                      type="button"
-                      className="boton-secundario"
-                      disabled={resolviendoId === s.id}
-                      onClick={() => resolverSolicitud(s.id, "Rechazada")}
-                    >
-                      Rechazar
-                    </button>
-                    <button
-                      type="button"
-                      className="boton"
-                      disabled={resolviendoId === s.id}
-                      onClick={() => resolverSolicitud(s.id, "Aprobada")}
-                    >
-                      {resolviendoId === s.id ? "…" : "Aprobar"}
-                    </button>
-                  </>
-                )}
-                {s.estado === "Aprobada" && (
-                  <button
-                    type="button"
-                    className="boton"
-                    disabled={resolviendoId === s.id}
-                    onClick={() => resolverSolicitud(s.id, "Entregada")}
-                  >
-                    {resolviendoId === s.id ? "…" : "Marcar entregada"}
-                  </button>
-                )}
-              </div>
-              {comprobanteVisto?.id === s.id && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={comprobanteVisto.url} alt="Comprobante de pago" style={{ maxWidth: "100%", borderRadius: 8 }} />
-              )}
-            </div>
-          ))}
         </div>
       )}
 

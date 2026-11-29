@@ -21,6 +21,21 @@ function fotosDe(p: Producto): string[] {
   if (p.fotos && p.fotos.length > 0) return p.fotos;
   return p.foto_url ? [p.foto_url] : [];
 }
+type SolicitudMerch = {
+  id: number;
+  campus: string;
+  area: string;
+  integrante_id: number | null;
+  solicitante: string;
+  tipo: string;
+  talla: string;
+  cantidad: number;
+  metodo_pago: string;
+  comprobante_url: string | null;
+  estado: string;
+  nota: string | null;
+  creado_en: string;
+};
 type SolicitudProducto = {
   id: number;
   producto_id: number;
@@ -93,6 +108,14 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<number | string | null>(null);
 
+  // Solicitudes de polera/polerón (merch_solicitudes): pedido de uniforme
+  // de un integrante de CUALQUIER equipo — se crea desde "Mi equipo" (botón
+  // "Pedir polera" en la ficha del integrante) y se resuelve acá, junto al
+  // resto de la gestión de Merch, en vez de como un bloque suelto en la
+  // página de Equipos (José, 29-nov: "esto no debería salir en equipo").
+  const [solicitudesPolera, setSolicitudesPolera] = useState<SolicitudMerch[] | null>(null);
+  const [errorPolera, setErrorPolera] = useState<string | null>(null);
+
   const [creando, setCreando] = useState(false);
   const [fotosNuevas, setFotosNuevas] = useState<string[]>([]);
 
@@ -136,6 +159,16 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  const cargarSolicitudesPolera = useCallback(async () => {
+    const res = await fetch(`/api/merch/solicitudes?campus=${encodeURIComponent(campus)}`);
+    const json = await res.json();
+    if (json.ok) setSolicitudesPolera(json.data);
+  }, [campus]);
+
+  useEffect(() => {
+    cargarSolicitudesPolera();
+  }, [cargarSolicitudesPolera]);
 
   const generarInforme = useCallback(async () => {
     setCargandoInforme(true);
@@ -260,6 +293,27 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     if (informe) await generarInforme();
   }
 
+  async function resolverSolicitudPolera(id: number, estado: "Aprobada" | "Rechazada" | "Entregada") {
+    setOcupado(`polera-${id}`);
+    setErrorPolera(null);
+    const res = await fetch(`/api/merch/solicitudes/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ estado }),
+    });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setErrorPolera(json.error); return; }
+    await cargarSolicitudesPolera();
+  }
+
+  async function verComprobantePolera(id: number) {
+    const res = await fetch(`/api/merch/solicitudes/${id}/foto`);
+    const json = await res.json();
+    if (!json.ok) { setErrorPolera(json.error); return; }
+    window.open(json.data.url, "_blank");
+  }
+
   async function guardarConfig() {
     setGuardandoConfig(true);
     setError(null);
@@ -292,7 +346,65 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   }
 
   return (
-    <div className="tarjeta stack" style={{ marginBottom: 16 }}>
+    <>
+      {solicitudesPolera && solicitudesPolera.length > 0 && (
+        <div className="tarjeta stack" style={{ marginBottom: 16 }}>
+          <span className="label">Solicitudes de polera / polerón</span>
+          {errorPolera && <p className="aviso">{errorPolera}</p>}
+          {solicitudesPolera.map((s) => (
+            <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="eco-row">
+                <div>
+                  <b>{s.tipo} {s.talla} × {s.cantidad}</b>
+                  <small>{s.area} · pidió {s.solicitante} · {s.metodo_pago}</small>
+                  {s.nota && <small>Nota: {s.nota}</small>}
+                </div>
+                <span className={`eco-badge ${s.estado === "Aprobada" || s.estado === "Entregada" ? "ok" : s.estado === "Rechazada" ? "bad" : "warn"}`}>
+                  {s.estado}
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {s.comprobante_url && (
+                  <button type="button" className="boton-secundario" onClick={() => verComprobantePolera(s.id)}>
+                    Ver comprobante
+                  </button>
+                )}
+                {s.estado === "Pendiente" && (
+                  <>
+                    <button
+                      type="button"
+                      className="boton-secundario"
+                      disabled={ocupado === `polera-${s.id}`}
+                      onClick={() => resolverSolicitudPolera(s.id, "Rechazada")}
+                    >
+                      Rechazar
+                    </button>
+                    <button
+                      type="button"
+                      className="boton"
+                      disabled={ocupado === `polera-${s.id}`}
+                      onClick={() => resolverSolicitudPolera(s.id, "Aprobada")}
+                    >
+                      {ocupado === `polera-${s.id}` ? "…" : "Aprobar"}
+                    </button>
+                  </>
+                )}
+                {s.estado === "Aprobada" && (
+                  <button
+                    type="button"
+                    className="boton"
+                    disabled={ocupado === `polera-${s.id}`}
+                    onClick={() => resolverSolicitudPolera(s.id, "Entregada")}
+                  >
+                    {ocupado === `polera-${s.id}` ? "…" : "Marcar entregada"}
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="tarjeta stack" style={{ marginBottom: 16 }}>
       <span className="label">Catálogo (vitrina)</span>
       {error && <p className="aviso">{error}</p>}
 
@@ -505,6 +617,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
         )}
       </div>
     </div>
+    </>
   );
 }
 
