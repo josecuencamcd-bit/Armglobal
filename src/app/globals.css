@@ -131,8 +131,11 @@ textarea:focus-visible,
    * el alto completo (top:0) en vez de empezar bajo un header de 61px.
    * El header (.brandbar) ya no es una franja de ancho completo encima de
    * la barra: queda angosto, corrido a la derecha de la barra lateral,
-   * mostrando solo el selector de campus/ayuda — igual que el contenido. */
-  .brandbar { padding-left: 196px; }
+   * mostrando solo el selector de campus/ayuda — igual que el contenido.
+   * El padding-left real de .brandbar se declara MÁS ABAJO, después de su
+   * regla base (".brandbar { padding: 10px 16px; ... }") — puesto acá
+   * perdería el empate de especificidad por orden de aparición, el mismo
+   * bug de cascada ya documentado junto a .bottom-nav. */
   body:has(nav.bottom-nav) .app-main { padding-left: 196px; padding-top: 10px; padding-bottom: 0 !important; }
   /* Igual que el header: la franja "Vista de X" (suplantación) y la de
    * "En línea: ..." son de ancho completo y quedaban tapadas detrás de la
@@ -663,6 +666,13 @@ button.reu-chip { cursor: pointer; }
   backdrop-filter: blur(16px) saturate(140%);
   border-bottom: 1px solid var(--hud-line);
   box-shadow: 0 1px 0 rgba(245, 166, 35, 0.08), 0 12px 30px -20px rgba(0, 0, 0, 0.8);
+}
+/* Escritorio ancho: después de la regla base de arriba para ganar el
+ * empate de especificidad (ver nota junto al override de 1180px, arriba
+ * del archivo). Sin esto el padding-left:16px de la base sigue ganando y
+ * el selector de campus/Ayuda queda tapado tras la barra lateral. */
+@media (min-width: 1180px) {
+  .brandbar { padding-left: 196px; }
 }
 .brandbar::after {
   content: "";
