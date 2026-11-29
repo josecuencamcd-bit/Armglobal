@@ -312,6 +312,10 @@ export async function avisarSolicitudRecibidaMerch(opts: {
         opts.metodoPago === "Transferencia"
           ? "En cuanto validemos tu pago te avisamos por este mismo correo con el día y horario para retirarlo."
           : "Te vamos a avisar por este mismo correo apenas quede aprobada, con los detalles para retirarlo.",
+        // 29-nov, José: "el dato de WhatsApp es por si acaso alguien quiere
+        // de alguna forma escribirle por interno... para mayor información
+        // comunícate a este número" — deja clara la razón del botón.
+        ...(whatsappNumero ? ["Para más información, comunícate a este número:"] : []),
       ],
       datos: [
         ["Producto", opts.producto],
@@ -391,6 +395,7 @@ export async function avisarPedidoRecibidoMerch(opts: {
         opts.metodoPago === "Transferencia"
           ? "En cuanto validemos tu pago te avisamos por este mismo correo con el día y horario para retirarlo."
           : "Te vamos a avisar por este mismo correo apenas quede aprobado, con los detalles para retirarlo.",
+        ...(whatsappNumero ? ["Para más información, comunícate a este número:"] : []),
       ],
       datos: [
         ...opts.items.map((it): [string, string] => [
