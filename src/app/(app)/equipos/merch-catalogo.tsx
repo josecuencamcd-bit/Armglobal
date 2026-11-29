@@ -1046,7 +1046,7 @@ function ProductoFila({
             <input type="number" min={0} step={1} value={precioEdit} onChange={(e) => setPrecioEdit(Math.max(0, Number(e.target.value) || 0))} />
           </div>
 
-          {producto.variantes.length > 0 && (
+          {categoriaEdit === "Vestuario" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>Prendas, tallas y colores</p>
               {producto.variantes.map((v) => {
@@ -1093,6 +1093,24 @@ function ProductoFila({
                   </div>
                 );
               })}
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <select value={tipoVarianteNueva} onChange={(e) => setTipoVarianteNueva(e.target.value)} className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}>
+                  {TIPOS_PRENDA.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <select value={tallaVarianteNueva} onChange={(e) => setTallaVarianteNueva(e.target.value)} className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}>
+                  {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <input
+                  type="text" value={colorVarianteNueva} onChange={(e) => setColorVarianteNueva(e.target.value)}
+                  placeholder="Color" maxLength={40} list="colores-merch" className="input-suelto" style={{ width: 110, fontSize: "0.76rem" }}
+                />
+                <button
+                  type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
+                  onClick={() => { onAgregarVariante(tipoVarianteNueva, tallaVarianteNueva, colorVarianteNueva.trim(), 0); setColorVarianteNueva(""); }}
+                >
+                  + Agregar talla/color
+                </button>
+              </div>
             </div>
           )}
 

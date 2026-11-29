@@ -32,7 +32,10 @@ export const TIPOS_PRENDA = ["Polera", "Polerón", "Gorra"] as const;
  * "los colores seria negro, blanco, azul, amarillo, gris, verde, celeste.
  * en caso sea otro lo deje escribir") — es solo una lista de referencia
  * para un <datalist>, no un enum: cualquier texto sigue siendo válido. */
-export const COLORES_SUGERIDOS = ["Negro", "Blanco", "Azul", "Amarillo", "Gris", "Verde", "Celeste"] as const;
+export const COLORES_SUGERIDOS = [
+  "Negro", "Blanco", "Azul", "Amarillo", "Gris", "Verde", "Celeste",
+  "Rojo", "Rosado", "Morado", "Café", "Beige", "Dorado", "Plateado", "Naranjo",
+] as const;
 export const ENCUENTROS: Record<string, string[]> = {
   "Punta Arenas": ["Jueves PM", "Domingo AM", "Domingo PM", "Evento Especial"],
   "Puerto Natales": ["Domingo AM"],
