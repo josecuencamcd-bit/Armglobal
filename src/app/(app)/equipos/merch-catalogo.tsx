@@ -971,6 +971,7 @@ function ProductoFila({
   const [tipoVarianteNueva, setTipoVarianteNueva] = useState<string>(TIPOS_PRENDA[0]);
   const [tallaVarianteNueva, setTallaVarianteNueva] = useState<string>(TALLAS[0]);
   const [colorVarianteNueva, setColorVarianteNueva] = useState("");
+  const [stockVarianteNueva, setStockVarianteNueva] = useState(0);
 
   // Editar nombre/descripción/precio/categoría y corregir las tallas/
   // colores ya cargadas (José, 29-nov: "subí las poleras pero tengo que
@@ -1104,9 +1105,17 @@ function ProductoFila({
                   type="text" value={colorVarianteNueva} onChange={(e) => setColorVarianteNueva(e.target.value)}
                   placeholder="Color" maxLength={40} list="colores-merch" className="input-suelto" style={{ width: 110, fontSize: "0.76rem" }}
                 />
+                <input
+                  type="number" min={0} value={stockVarianteNueva} placeholder="Stock"
+                  className="input-suelto" style={{ width: 64, fontSize: "0.76rem" }}
+                  onChange={(e) => setStockVarianteNueva(Math.max(0, Number(e.target.value) || 0))}
+                />
                 <button
                   type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-                  onClick={() => { onAgregarVariante(tipoVarianteNueva, tallaVarianteNueva, colorVarianteNueva.trim(), 0); setColorVarianteNueva(""); }}
+                  onClick={() => {
+                    onAgregarVariante(tipoVarianteNueva, tallaVarianteNueva, colorVarianteNueva.trim(), stockVarianteNueva);
+                    setColorVarianteNueva(""); setStockVarianteNueva(0);
+                  }}
                 >
                   + Agregar talla/color
                 </button>
@@ -1191,9 +1200,17 @@ function ProductoFila({
             type="text" value={colorVarianteNueva} onChange={(e) => setColorVarianteNueva(e.target.value)}
             placeholder="Color" maxLength={40} list="colores-merch" className="input-suelto" style={{ width: 110, fontSize: "0.76rem" }}
           />
+          <input
+            type="number" min={0} value={stockVarianteNueva} placeholder="Stock"
+            className="input-suelto" style={{ width: 64, fontSize: "0.76rem" }}
+            onChange={(e) => setStockVarianteNueva(Math.max(0, Number(e.target.value) || 0))}
+          />
           <button
             type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-            onClick={() => { onAgregarVariante(tipoVarianteNueva, tallaVarianteNueva, colorVarianteNueva.trim(), 0); setColorVarianteNueva(""); setAgregandoVariante(false); }}
+            onClick={() => {
+              onAgregarVariante(tipoVarianteNueva, tallaVarianteNueva, colorVarianteNueva.trim(), stockVarianteNueva);
+              setColorVarianteNueva(""); setStockVarianteNueva(0); setAgregandoVariante(false);
+            }}
           >
             Agregar
           </button>
