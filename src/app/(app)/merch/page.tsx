@@ -25,7 +25,7 @@ type SolicitudPropia = {
   id: number;
   producto_id: number;
   cantidad: number;
-  estado: "Pendiente" | "Entregada" | "Rechazada";
+  estado: "Pendiente" | "Reservada" | "Entregada" | "Rechazada" | "Anulada";
   creado_en: string;
 };
 
@@ -81,7 +81,11 @@ export default function MerchCatalogoPage() {
   const cargar = useCallback(async () => {
     const [rProd, rMias, rPerfil, rConfig] = await Promise.all([
       fetch(`/api/merch/productos?campus=${encodeURIComponent(campusActivo)}&activos=1`),
-      fetch(`/api/merch/producto-solicitudes?campus=${encodeURIComponent(campusActivo)}&propias=1`),
+      // Solo Pendiente/Entregada: una vez Rechazada ya no hay nada por
+      // hacer con ella, así que no tiene por qué seguir en "Mis solicitudes"
+      // (José, 29-nov: "aún sale rechazada" — mismo criterio ya aplicado al
+      // panel de polera/polerón).
+      fetch(`/api/merch/producto-solicitudes?campus=${encodeURIComponent(campusActivo)}&propias=1&estado=Pendiente,Reservada,Entregada`),
       fetch("/api/perfil"),
       fetch(`/api/merch/config?campus=${encodeURIComponent(campusActivo)}`),
     ]);
