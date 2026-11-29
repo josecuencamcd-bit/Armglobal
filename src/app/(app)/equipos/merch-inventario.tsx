@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { TALLAS } from "@/lib/sesiones";
 
-type Articulo = { id: number; campus: string; tipo: string; talla: string; stock: number };
+type Articulo = { id: number; campus: string; tipo: string; talla: string; modelo: string; stock: number };
 type Informe = {
   stock: Articulo[];
-  ventas: { tipo: string; talla: string; cantidad: number; movimientos: number }[];
+  ventas: { tipo: string; talla: string; modelo: string; cantidad: number; movimientos: number }[];
   totalVendido: number;
   desde: string | null;
   hasta: string | null;
@@ -59,6 +59,7 @@ export default function MerchInventario({ campus }: { campus: string }) {
         campus,
         tipo: fd.get("tipo"),
         talla: fd.get("talla"),
+        modelo: fd.get("modelo") || undefined,
         cantidad: Number(fd.get("cantidad") || 1),
         tipo_mov,
         nota: fd.get("nota") || undefined,
@@ -84,8 +85,15 @@ export default function MerchInventario({ campus }: { campus: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [campus, desde, hasta]);
 
-  const stockDe = (tipo: string, talla: string) =>
-    articulos?.find((a) => a.tipo === tipo && a.talla === talla)?.stock ?? 0;
+  // Antes era un loop fijo tipo×TALLAS con un solo stock por celda — con
+  // "modelo" como tercera dimensión (José, 29-nov: "colocar como la
+  // descripción de la polera para poder identificar los modelos") puede
+  // haber varios renglones de stock para el mismo tipo+talla (uno por
+  // diseño), así que se listan los artículos tal cual vienen, agrupados
+  // por tipo/talla y con el modelo a la vista en cada chip.
+  const articulosOrdenados = [...(articulos ?? [])].sort(
+    (a, b) => a.tipo.localeCompare(b.tipo) || a.talla.localeCompare(b.talla) || a.modelo.localeCompare(b.modelo)
+  );
 
   return (
     <div className="tarjeta stack" style={{ marginBottom: 16 }}>
@@ -93,17 +101,16 @@ export default function MerchInventario({ campus }: { campus: string }) {
       {error && <p className="aviso">{error}</p>}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-        {(["Polera", "Polerón"] as const).map((tipo) =>
-          TALLAS.map((talla) => (
-            <span
-              key={`${tipo}-${talla}`}
-              className="chip"
-              style={{ fontSize: "0.75rem", padding: "4px 9px", minHeight: "auto" }}
-            >
-              {tipo} {talla}: <b>{stockDe(tipo, talla)}</b>
-            </span>
-          ))
-        )}
+        {articulosOrdenados.length === 0 && <span className="muted" style={{ fontSize: "0.82rem" }}>Sin stock cargado todavía.</span>}
+        {articulosOrdenados.map((a) => (
+          <span
+            key={a.id}
+            className="chip"
+            style={{ fontSize: "0.75rem", padding: "4px 9px", minHeight: "auto" }}
+          >
+            {a.tipo} {a.talla}{a.modelo ? ` · ${a.modelo}` : ""}: <b>{a.stock}</b>
+          </span>
+        ))}
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
@@ -131,6 +138,10 @@ export default function MerchInventario({ campus }: { campus: string }) {
               <label>Cantidad</label>
               <input name="cantidad" type="number" min={1} max={10000} defaultValue={1} />
             </div>
+          </div>
+          <div className="campo">
+            <label>Modelo / diseño (opcional)</label>
+            <input name="modelo" placeholder="Ej: Negra cuello V, Azul manga larga" maxLength={120} list="modelos-existentes" />
           </div>
           <div className="campo">
             <label>Nota (opcional)</label>
@@ -165,6 +176,15 @@ export default function MerchInventario({ campus }: { campus: string }) {
               <label>Cantidad</label>
               <input name="cantidad" type="number" min={1} max={10000} defaultValue={1} />
             </div>
+          </div>
+          <div className="campo">
+            <label>Modelo / diseño (opcional)</label>
+            <input name="modelo" placeholder="Ej: Negra cuello V, Azul manga larga" maxLength={120} list="modelos-existentes" />
+            <datalist id="modelos-existentes">
+              {[...new Set((articulos ?? []).map((a) => a.modelo).filter(Boolean))].map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
           </div>
           <div className="campo">
             <label>Nota (opcional)</label>
@@ -205,9 +225,9 @@ export default function MerchInventario({ campus }: { campus: string }) {
             </p>
             {informe.ventas.length === 0 && <p className="muted">Sin movimientos en ese rango.</p>}
             {informe.ventas.map((v) => (
-              <div key={`${v.tipo}-${v.talla}`} className="eco-row">
+              <div key={`${v.tipo}-${v.talla}-${v.modelo}`} className="eco-row">
                 <div>
-                  <b>{v.tipo} {v.talla}</b>
+                  <b>{v.tipo} {v.talla}{v.modelo ? ` · ${v.modelo}` : ""}</b>
                   <small>{v.movimientos} {v.movimientos === 1 ? "movimiento" : "movimientos"}</small>
                 </div>
                 <span className="eco-badge ok">{v.cantidad} un.</span>

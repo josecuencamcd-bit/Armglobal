@@ -954,6 +954,7 @@ export type Database = {
           campus: Database["public"]["Enums"]["campus_t"]
           creado_en: string
           id: number
+          modelo: string
           stock: number
           talla: Database["public"]["Enums"]["merch_talla_t"]
           tipo: string
@@ -963,6 +964,7 @@ export type Database = {
           campus: Database["public"]["Enums"]["campus_t"]
           creado_en?: string
           id?: never
+          modelo?: string
           stock?: number
           talla: Database["public"]["Enums"]["merch_talla_t"]
           tipo: string
@@ -972,6 +974,7 @@ export type Database = {
           campus?: Database["public"]["Enums"]["campus_t"]
           creado_en?: string
           id?: never
+          modelo?: string
           stock?: number
           talla?: Database["public"]["Enums"]["merch_talla_t"]
           tipo?: string
@@ -1957,34 +1960,64 @@ export type Database = {
               isSetofReturn: false
             }
           }
-      merch_registrar_movimiento: {
-        Args: {
-          p_campus: Database["public"]["Enums"]["campus_t"]
-          p_cantidad: number
-          p_nota: string
-          p_por: string
-          p_talla: Database["public"]["Enums"]["merch_talla_t"]
-          p_tipo: string
-          p_tipo_mov: string
-        }
-        Returns: {
-          articulo_id: number
-          campus: Database["public"]["Enums"]["campus_t"]
-          cantidad: number
-          creado_en: string
-          fecha: string
-          id: number
-          nota: string | null
-          por: string | null
-          tipo_mov: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "merch_movimientos"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
+      merch_registrar_movimiento:
+        | {
+            Args: {
+              p_campus: Database["public"]["Enums"]["campus_t"]
+              p_cantidad: number
+              p_nota: string
+              p_por: string
+              p_talla: Database["public"]["Enums"]["merch_talla_t"]
+              p_tipo: string
+              p_tipo_mov: string
+            }
+            Returns: {
+              articulo_id: number
+              campus: Database["public"]["Enums"]["campus_t"]
+              cantidad: number
+              creado_en: string
+              fecha: string
+              id: number
+              nota: string | null
+              por: string | null
+              tipo_mov: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "merch_movimientos"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_campus: Database["public"]["Enums"]["campus_t"]
+              p_cantidad: number
+              p_modelo?: string
+              p_nota: string
+              p_por: string
+              p_talla: Database["public"]["Enums"]["merch_talla_t"]
+              p_tipo: string
+              p_tipo_mov: string
+            }
+            Returns: {
+              articulo_id: number
+              campus: Database["public"]["Enums"]["campus_t"]
+              cantidad: number
+              creado_en: string
+              fecha: string
+              id: number
+              nota: string | null
+              por: string | null
+              tipo_mov: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "merch_movimientos"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       reunion_me_invitan: { Args: { p_invitados: Json }; Returns: boolean }
     }
     Enums: {
