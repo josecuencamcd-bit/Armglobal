@@ -38,10 +38,14 @@ export async function GET(req: Request) {
   const { data: ventas, error: errMov } = await movQuery;
   if (errMov) return fromSupabaseError(errMov);
 
+  // Una venta anulada (ver /api/merch/productos/movimientos/[id]/anular)
+  // sigue en la lista de "detalle" para poder verla (marcada), pero deja
+  // de contar en los totales y en el ranking de más vendidos.
   const porProducto = new Map<number, { producto_id: number; nombre: string; unidades: number; ingresos: number; ventas: number }>();
   let ingresosTotales = 0;
   let unidadesTotales = 0;
   for (const v of ventas ?? []) {
+    if (v.anulado) continue;
     ingresosTotales += v.monto ?? 0;
     unidadesTotales += v.cantidad;
     const actual = porProducto.get(v.producto_id) ?? {

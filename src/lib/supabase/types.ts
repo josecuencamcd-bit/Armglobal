@@ -1042,6 +1042,9 @@ export type Database = {
       }
       merch_producto_movimientos: {
         Row: {
+          anulado: boolean
+          anulado_en: string | null
+          anulado_por: string | null
           campus: Database["public"]["Enums"]["campus_t"]
           cantidad: number
           creado_en: string
@@ -1056,6 +1059,9 @@ export type Database = {
           tipo_mov: string
         }
         Insert: {
+          anulado?: boolean
+          anulado_en?: string | null
+          anulado_por?: string | null
           campus: Database["public"]["Enums"]["campus_t"]
           cantidad: number
           creado_en?: string
@@ -1070,6 +1076,9 @@ export type Database = {
           tipo_mov: string
         }
         Update: {
+          anulado?: boolean
+          anulado_en?: string | null
+          anulado_por?: string | null
           campus?: Database["public"]["Enums"]["campus_t"]
           cantidad?: number
           creado_en?: string
@@ -1850,6 +1859,32 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      merch_producto_anular_venta: {
+        Args: { p_movimiento_id: number; p_por: string }
+        Returns: {
+          anulado: boolean
+          anulado_en: string | null
+          anulado_por: string | null
+          campus: Database["public"]["Enums"]["campus_t"]
+          cantidad: number
+          creado_en: string
+          fecha: string
+          id: number
+          metodo_pago: string | null
+          monto: number | null
+          nota: string | null
+          por: string | null
+          precio_unitario: number | null
+          producto_id: number
+          tipo_mov: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "merch_producto_movimientos"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       merch_producto_registrar_movimiento:
         | {
             Args: {
@@ -1860,6 +1895,9 @@ export type Database = {
               p_tipo_mov: string
             }
             Returns: {
+              anulado: boolean
+              anulado_en: string | null
+              anulado_por: string | null
               campus: Database["public"]["Enums"]["campus_t"]
               cantidad: number
               creado_en: string
@@ -1890,6 +1928,9 @@ export type Database = {
               p_tipo_mov: string
             }
             Returns: {
+              anulado: boolean
+              anulado_en: string | null
+              anulado_por: string | null
               campus: Database["public"]["Enums"]["campus_t"]
               cantidad: number
               creado_en: string

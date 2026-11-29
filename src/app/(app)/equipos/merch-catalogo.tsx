@@ -49,11 +49,25 @@ type SolicitudProducto = {
   creado_en: string;
   resuelto_en: string | null;
 };
+type VentaMovimiento = {
+  id: number;
+  producto_id: number;
+  nombre: string;
+  cantidad: number;
+  monto: number | null;
+  metodo_pago: string | null;
+  nota: string | null;
+  por: string | null;
+  fecha: string;
+  anulado: boolean;
+  anulado_en: string | null;
+};
 type Informe = {
   stock: Producto[];
   masVendidos: { producto_id: number; nombre: string; unidades: number; ingresos: number; ventas: number }[];
   ingresosTotales: number;
   unidadesTotales: number;
+  movimientos: VentaMovimiento[];
   desde: string | null;
   hasta: string | null;
 };
@@ -312,6 +326,20 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     const json = await res.json();
     if (!json.ok) { setErrorPolera(json.error); return; }
     window.open(json.data.url, "_blank");
+  }
+
+  // Anular una venta ya registrada (directa o de una solicitud resuelta
+  // "Entregada"), buscada por fecha en el informe — sin límite de tiempo,
+  // a diferencia del "Anular venta" de las solicitudes recientes.
+  async function anularVenta(id: number) {
+    setOcupado(`venta-${id}`);
+    setError(null);
+    const res = await fetch(`/api/merch/productos/movimientos/${id}/anular`, { method: "POST" });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setError(json.error); return; }
+    await cargar();
+    await generarInforme();
   }
 
   async function guardarConfig() {
@@ -613,6 +641,37 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                 <span className="eco-badge ok">{v.unidades} un. · {clp(v.ingresos)}</span>
               </div>
             ))}
+
+            {informe.movimientos.length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.8rem" }}>
+                  Ventas del rango — para anular una por error (cambia el stock y deja de contar en el informe)
+                </p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {informe.movimientos.map((v) => (
+                    <div key={v.id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 6, opacity: v.anulado ? 0.55 : 1 }}>
+                      <div>
+                        <b>{v.nombre}</b> × {v.cantidad}
+                        <small>
+                          {v.fecha}{v.metodo_pago ? ` · ${v.metodo_pago}` : ""}{v.monto != null ? ` · ${clp(v.monto)}` : ""}
+                          {v.nota ? ` · ${v.nota}` : ""}
+                        </small>
+                      </div>
+                      {v.anulado ? (
+                        <span className="eco-badge bad">Anulada</span>
+                      ) : (
+                        <button
+                          type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                          disabled={ocupado === `venta-${v.id}`} onClick={() => anularVenta(v.id)}
+                        >
+                          {ocupado === `venta-${v.id}` ? "…" : "Anular"}
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
