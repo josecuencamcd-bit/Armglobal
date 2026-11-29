@@ -318,6 +318,80 @@ export async function avisarSolicitudRecibidaMerch(opts: {
   });
 }
 
+/** Igual que avisarNuevaSolicitudMerch pero para un pedido de varios
+ * productos a la vez (carrito) — una sola fila por ítem en vez de un correo
+ * por producto (José, 29-nov: "la persona selecciona y luego en el carrito
+ * llega el momento de pago hay llena todos los datos"). */
+export async function avisarNuevoPedidoMerch(opts: {
+  destinatarios: string[];
+  items: { producto: string; cantidad: number; varianteLabel?: string | null }[];
+  total: number;
+  solicitante: string;
+  contacto: string;
+  metodoPago: string | null;
+  campus: string;
+  nota?: string | null;
+}) {
+  const destinatarios = opts.destinatarios.filter(Boolean);
+  if (!destinatarios.length) return;
+  return avisarAdmins({
+    destinatarios,
+    asunto: `Nuevo pedido (${opts.items.length} productos): ${opts.solicitante}`,
+    titulo: "Alguien pidió comprar varios productos de Merch",
+    datos: [
+      ...opts.items.map((it): [string, string] => [
+        it.varianteLabel ? `${it.producto} (${it.varianteLabel})` : it.producto,
+        `× ${it.cantidad}`,
+      ]),
+      ["Total", clp(opts.total)],
+      ["Quién pide", opts.solicitante],
+      ["Contacto", opts.contacto],
+      ["Pago", opts.metodoPago ?? "—"],
+      ["Campus", opts.campus],
+      ...(opts.nota ? [["Nota", opts.nota] as [string, string]] : []),
+    ],
+    nota: "Cada producto queda como una solicitud propia — resuélvelas desde Mi equipo → Merch (Reservar bloquea el stock; Entregar cierra la venta).",
+  });
+}
+
+/** Igual que avisarSolicitudRecibidaMerch pero para un pedido de varios
+ * productos a la vez (carrito): un solo correo de confirmación con el
+ * detalle de todo lo pedido y el total, en vez de uno por producto. */
+export async function avisarPedidoRecibidoMerch(opts: {
+  correo: string;
+  nombre: string;
+  items: { producto: string; cantidad: number; varianteLabel?: string | null }[];
+  total: number;
+  metodoPago: string;
+  nota?: string | null;
+}) {
+  const titulo = `Recibimos tu pedido — ${opts.items.length} producto${opts.items.length === 1 ? "" : "s"}`;
+  return enviar({
+    from: FROM,
+    to: opts.correo,
+    subject: titulo,
+    html: layout({
+      etiqueta: "MERCH",
+      titulo,
+      parrafos: [
+        `¡Hola ${opts.nombre}! Recibimos tu pedido y quedó registrado.`,
+        opts.metodoPago === "Transferencia"
+          ? "En cuanto validemos tu pago te avisamos por este mismo correo con el día y horario para retirarlo."
+          : "Te vamos a avisar por este mismo correo apenas quede aprobado, con los detalles para retirarlo.",
+      ],
+      datos: [
+        ...opts.items.map((it): [string, string] => [
+          it.varianteLabel ? `${it.producto} (${it.varianteLabel})` : it.producto,
+          `× ${it.cantidad}`,
+        ]),
+        ["Total", clp(opts.total)],
+        ["Pago", opts.metodoPago],
+        ...(opts.nota ? [["Tu nota", opts.nota] as [string, string]] : []),
+      ],
+    }),
+  });
+}
+
 /** Avisa al comprador el resultado de su solicitud de compra de Merch:
  * Reservada (con la nota de cuándo/dónde retirar), Entregada (venta
  * cerrada, ya retiró), Rechazada (no se pudo validar el pago, o — con

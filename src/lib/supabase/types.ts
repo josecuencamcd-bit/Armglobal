@@ -1129,6 +1129,7 @@ export type Database = {
           id: number
           metodo_pago: string | null
           nota: string | null
+          pedido_id: string | null
           producto_id: number
           resuelto_en: string | null
           resuelto_por: string | null
@@ -1147,6 +1148,7 @@ export type Database = {
           id?: never
           metodo_pago?: string | null
           nota?: string | null
+          pedido_id?: string | null
           producto_id: number
           resuelto_en?: string | null
           resuelto_por?: string | null
@@ -1165,6 +1167,7 @@ export type Database = {
           id?: never
           metodo_pago?: string | null
           nota?: string | null
+          pedido_id?: string | null
           producto_id?: number
           resuelto_en?: string | null
           resuelto_por?: string | null
