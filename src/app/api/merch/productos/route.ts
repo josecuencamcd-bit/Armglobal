@@ -1,12 +1,15 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
-import { CAMPUS, CATEGORIAS_MERCH } from "@/lib/sesiones";
+import { CAMPUS, CATEGORIAS_MERCH, TALLAS } from "@/lib/sesiones";
 import { z } from "zod";
 
 /**
  * Catálogo general de Merch (vitrina): cualquier persona del campus puede
  * listarlo (RLS merch_productos_select) — solo área "Merch" o Finanzas
- * puede crear/editar (RLS merch_productos_write).
+ * puede crear/editar (RLS merch_productos_write). Incluye las variantes
+ * (talla/color/stock) de cada producto — José, 29-nov: "una sola tarjeta
+ * para cargar productos" — Vestuario las usa, el resto queda con el
+ * arreglo vacío y sigue funcionando con el stock plano de siempre.
  */
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -15,7 +18,11 @@ export async function GET(req: Request) {
   const soloActivos = searchParams.get("activos") === "1";
 
   const supabase = await createClient();
-  let query = supabase.from("merch_productos").select("*").eq("campus", campus).order("nombre");
+  let query = supabase
+    .from("merch_productos")
+    .select("*, variantes:merch_producto_variantes(id, talla, color, stock)")
+    .eq("campus", campus)
+    .order("nombre");
   if (soloActivos) query = query.eq("activo", true);
 
   const { data, error } = await query;
@@ -24,6 +31,12 @@ export async function GET(req: Request) {
 }
 
 const FOTO_REGEX = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+const VarianteSchema = z.object({
+  talla: z.enum(TALLAS, { error: () => "Talla no válida." }),
+  color: z.string().trim().max(40).default(""),
+  stock: z.number().int().min(0).max(1_000_000).default(0),
+});
 
 const ProductoSchema = z.object({
   campus: z.enum(CAMPUS, { error: () => "Campus no válido." }),
@@ -36,19 +49,36 @@ const ProductoSchema = z.object({
   // que integrantes.foto_url y perfiles.foto_url. foto_url (legado, una sola
   // foto) se mantiene sincronizado con fotos[0] para lo que todavía lo lea.
   fotos: z.array(z.string().regex(FOTO_REGEX).max(45_000)).max(6).optional(),
+  // Solo para categoría "Vestuario" (José, 29-nov: "un precio por prenda,
+  // stock, los colores... y las tallas disponibles") — cada combinación
+  // talla+color con su propio stock; cuando viene con filas, manda sobre
+  // "stock" (el total del producto se recalcula como la suma).
+  variantes: z.array(VarianteSchema).max(60).optional(),
 });
 
 export async function POST(req: Request) {
   const parsedBody = await parseBody(req, ProductoSchema);
   if ("error" in parsedBody) return parsedBody.error;
 
-  const { fotos, ...resto } = parsedBody.data;
+  const { fotos, variantes, stock, ...resto } = parsedBody.data;
+  const stockInicial = variantes && variantes.length > 0
+    ? variantes.reduce((suma, v) => suma + v.stock, 0)
+    : stock;
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("merch_productos")
-    .insert({ ...resto, fotos: fotos ?? [], foto_url: fotos?.[0] ?? null })
+    .insert({ ...resto, stock: stockInicial, fotos: fotos ?? [], foto_url: fotos?.[0] ?? null })
     .select()
     .single();
   if (error) return fromSupabaseError(error);
+
+  if (variantes && variantes.length > 0) {
+    const { error: errVar } = await supabase
+      .from("merch_producto_variantes")
+      .insert(variantes.map((v) => ({ producto_id: data.id, talla: v.talla, color: v.color, stock: v.stock })));
+    if (errVar) return fromSupabaseError(errVar);
+  }
+
   return ok(data, 201);
 }

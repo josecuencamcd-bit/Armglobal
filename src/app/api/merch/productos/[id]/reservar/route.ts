@@ -25,6 +25,8 @@ const ReservarSchema = z.object({
   telefono: z.string().trim().max(60).optional(),
   correo: z.string().trim().email("Ese correo no parece válido.").max(160).optional().or(z.literal("")),
   nota: z.string().trim().max(300).optional(),
+  // Talla/color reservada — solo para productos con variantes (Vestuario).
+  variante_id: z.number().int().positive().optional(),
 });
 
 export async function POST(req: Request, context: { params: Promise<{ id: string }> }) {
@@ -55,6 +57,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     p_nota: `Reserva manual${parsedBody.data.nota ? ` — ${parsedBody.data.nota}` : ""}`,
     p_por: identidad.perfil.correo,
     p_metodo_pago: null,
+    p_variante_id: parsedBody.data.variante_id ?? null,
   });
   if (errMov) return fromSupabaseError(errMov);
 
@@ -69,6 +72,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     .insert({
       campus: producto.campus,
       producto_id: productoId,
+      variante_id: parsedBody.data.variante_id ?? null,
       cantidad: parsedBody.data.cantidad,
       metodo_pago: parsedBody.data.metodo_pago,
       nota: parsedBody.data.nota || null,

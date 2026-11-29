@@ -45,7 +45,7 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   const { data: solicitud, error: errGet } = await supabase
     .from("merch_producto_solicitudes")
     .select(
-      "producto_id, cantidad, estado, solicitante, correo_solicitante, metodo_pago, producto:merch_productos(nombre, descripcion, precio)"
+      "producto_id, variante_id, cantidad, estado, solicitante, correo_solicitante, metodo_pago, producto:merch_productos(nombre, descripcion, precio)"
     )
     .eq("id", Number(params.id))
     .maybeSingle();
@@ -77,6 +77,8 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       p_tipo_mov: "Venta",
       p_nota: `Solicitud #${params.id}${nuevoEstado === "Reservada" ? " (reservado)" : ""}`,
       p_por: identidad.perfil.correo,
+      p_metodo_pago: null,
+      p_variante_id: solicitud.variante_id,
     });
     if (errMov) return fromSupabaseError(errMov);
   } else if (devuelveStock) {
@@ -86,6 +88,8 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       p_tipo_mov: "Entrada",
       p_nota: `Solicitud #${params.id} rechazada tras reserva — vuelve a stock`,
       p_por: identidad.perfil.correo,
+      p_metodo_pago: null,
+      p_variante_id: solicitud.variante_id,
     });
     if (errMov) return fromSupabaseError(errMov);
   }

@@ -17,12 +17,16 @@ const MovimientoSchema = z.discriminatedUnion("tipo_mov", [
     tipo_mov: z.literal("Entrada"),
     cantidad: z.number().int().min(1).max(1_000_000),
     nota: z.string().trim().max(300).optional(),
+    // Qué talla/color se repone — solo aplica a productos con variantes
+    // (Vestuario); el resto no manda esto.
+    variante_id: z.number().int().positive().optional(),
   }),
   z.object({
     tipo_mov: z.literal("Venta"),
     cantidad: z.number().int().min(1).max(1_000_000),
     metodo_pago: z.enum(["Efectivo", "Transferencia", "Tarjeta"], { error: () => "Elige cómo pagó." }),
     nota: z.string().trim().max(300).optional(),
+    variante_id: z.number().int().positive().optional(),
   }),
 ]);
 
@@ -42,6 +46,7 @@ export async function POST(req: Request, context: { params: Promise<{ id: string
     p_nota: parsedBody.data.nota ?? "",
     p_por: identidad.perfil.correo,
     p_metodo_pago: parsedBody.data.tipo_mov === "Venta" ? parsedBody.data.metodo_pago : null,
+    p_variante_id: parsedBody.data.variante_id ?? null,
   });
   if (error) return fromSupabaseError(error);
   return ok(data, 201);

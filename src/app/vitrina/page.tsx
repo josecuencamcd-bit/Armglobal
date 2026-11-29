@@ -3,6 +3,8 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
+type Variante = { id: number; talla: string; color: string; stock: number };
+
 type Producto = {
   id: number;
   nombre: string;
@@ -11,6 +13,7 @@ type Producto = {
   foto_url: string | null;
   fotos: string[] | null;
   stock: number;
+  variantes: Variante[];
 };
 
 /** Compatibilidad: productos creados antes de "fotos" solo tienen foto_url. */
@@ -49,6 +52,7 @@ function VitrinaPublica() {
   const [error, setError] = useState<string | null>(null);
 
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null);
+  const [varianteId, setVarianteId] = useState<number | "">("");
   const [cantidad, setCantidad] = useState(1);
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
@@ -73,6 +77,7 @@ function VitrinaPublica() {
 
   function abrir(p: Producto) {
     setSeleccionado(p);
+    setVarianteId(p.variantes.find((v) => v.stock > 0)?.id ?? "");
     setCantidad(1);
     setNombre("");
     setTelefono("");
@@ -90,13 +95,17 @@ function VitrinaPublica() {
       setError("Deja tu nombre, teléfono y correo.");
       return;
     }
+    if (seleccionado.variantes.length > 0 && !varianteId) {
+      setError("Elige una talla y color.");
+      return;
+    }
     setEnviando(true);
     setError(null);
     const res = await fetch("/api/vitrina/solicitudes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        campus, producto_id: seleccionado.id, cantidad, nombre, telefono, correo,
+        campus, producto_id: seleccionado.id, variante_id: varianteId || undefined, cantidad, nombre, telefono, correo,
         metodo_pago: metodoPago, comprobante, nota: nota || undefined,
       }),
     });
@@ -176,8 +185,23 @@ function VitrinaPublica() {
                     ))}
                   </div>
                 )}
-                <p className="muted" style={{ margin: 0 }}>{clp(seleccionado.precio)} · quedan {seleccionado.stock}</p>
+                <p className="muted" style={{ margin: 0 }}>
+                  {clp(seleccionado.precio)}
+                  {seleccionado.variantes.length === 0 && ` · quedan ${seleccionado.stock}`}
+                </p>
                 {error && <p className="aviso">{error}</p>}
+                {seleccionado.variantes.length > 0 && (
+                  <div className="campo">
+                    <label>Talla / color</label>
+                    <select value={varianteId} onChange={(e) => setVarianteId(Number(e.target.value))}>
+                      {seleccionado.variantes.map((v) => (
+                        <option key={v.id} value={v.id} disabled={v.stock <= 0}>
+                          {v.talla}{v.color ? ` · ${v.color}` : ""} — {v.stock <= 0 ? "agotado" : `quedan ${v.stock}`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div className="campo">
                   <label>Tu nombre</label>
                   <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre y apellido" />
@@ -192,7 +216,14 @@ function VitrinaPublica() {
                 </div>
                 <div className="campo">
                   <label>Cantidad</label>
-                  <input type="number" min={1} max={seleccionado.stock} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Math.min(seleccionado.stock, Number(e.target.value) || 1)))} />
+                  {(() => {
+                    const tope = seleccionado.variantes.length > 0
+                      ? (seleccionado.variantes.find((v) => v.id === varianteId)?.stock ?? 1)
+                      : seleccionado.stock;
+                    return (
+                      <input type="number" min={1} max={tope} value={cantidad} onChange={(e) => setCantidad(Math.max(1, Math.min(tope, Number(e.target.value) || 1)))} />
+                    );
+                  })()}
                 </div>
                 <div className="campo">
                   <label>Método de pago</label>

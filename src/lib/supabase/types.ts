@@ -1063,6 +1063,7 @@ export type Database = {
           precio_unitario: number | null
           producto_id: number
           tipo_mov: string
+          variante_id: number | null
         }
         Insert: {
           anulado?: boolean
@@ -1080,6 +1081,7 @@ export type Database = {
           precio_unitario?: number | null
           producto_id: number
           tipo_mov: string
+          variante_id?: number | null
         }
         Update: {
           anulado?: boolean
@@ -1097,6 +1099,7 @@ export type Database = {
           precio_unitario?: number | null
           producto_id?: number
           tipo_mov?: string
+          variante_id?: number | null
         }
         Relationships: [
           {
@@ -1104,6 +1107,13 @@ export type Database = {
             columns: ["producto_id"]
             isOneToOne: false
             referencedRelation: "merch_productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merch_producto_movimientos_variante_id_fkey"
+            columns: ["variante_id"]
+            isOneToOne: false
+            referencedRelation: "merch_producto_variantes"
             referencedColumns: ["id"]
           },
         ]
@@ -1124,6 +1134,7 @@ export type Database = {
           resuelto_por: string | null
           solicitante: string
           telefono_solicitante: string | null
+          variante_id: number | null
           vence_en: string | null
         }
         Insert: {
@@ -1141,6 +1152,7 @@ export type Database = {
           resuelto_por?: string | null
           solicitante: string
           telefono_solicitante?: string | null
+          variante_id?: number | null
           vence_en?: string | null
         }
         Update: {
@@ -1158,11 +1170,57 @@ export type Database = {
           resuelto_por?: string | null
           solicitante?: string
           telefono_solicitante?: string | null
+          variante_id?: number | null
           vence_en?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "merch_producto_solicitudes_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "merch_productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merch_producto_solicitudes_variante_id_fkey"
+            columns: ["variante_id"]
+            isOneToOne: false
+            referencedRelation: "merch_producto_variantes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merch_producto_variantes: {
+        Row: {
+          actualizado_en: string
+          color: string
+          creado_en: string
+          id: number
+          producto_id: number
+          stock: number
+          talla: Database["public"]["Enums"]["merch_talla_t"]
+        }
+        Insert: {
+          actualizado_en?: string
+          color?: string
+          creado_en?: string
+          id?: never
+          producto_id: number
+          stock?: number
+          talla: Database["public"]["Enums"]["merch_talla_t"]
+        }
+        Update: {
+          actualizado_en?: string
+          color?: string
+          creado_en?: string
+          id?: never
+          producto_id?: number
+          stock?: number
+          talla?: Database["public"]["Enums"]["merch_talla_t"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merch_producto_variantes_producto_id_fkey"
             columns: ["producto_id"]
             isOneToOne: false
             referencedRelation: "merch_productos"
@@ -1892,6 +1950,7 @@ export type Database = {
           precio_unitario: number | null
           producto_id: number
           tipo_mov: string
+          variante_id: number | null
         }
         SetofOptions: {
           from: "*"
@@ -1899,6 +1958,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      merch_producto_recalcular_stock: {
+        Args: { p_producto_id: number }
+        Returns: undefined
       }
       merch_producto_registrar_movimiento:
         | {
@@ -1925,6 +1988,7 @@ export type Database = {
               precio_unitario: number | null
               producto_id: number
               tipo_mov: string
+              variante_id: number | null
             }
             SetofOptions: {
               from: "*"
@@ -1958,6 +2022,76 @@ export type Database = {
               precio_unitario: number | null
               producto_id: number
               tipo_mov: string
+              variante_id: number | null
+            }
+            SetofOptions: {
+              from: "*"
+              to: "merch_producto_movimientos"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_cantidad: number
+              p_metodo_pago?: string
+              p_nota: string
+              p_por: string
+              p_producto_id: number
+              p_tipo_mov: string
+              p_variante_id?: number
+            }
+            Returns: {
+              anulado: boolean
+              anulado_en: string | null
+              anulado_por: string | null
+              campus: Database["public"]["Enums"]["campus_t"]
+              cantidad: number
+              creado_en: string
+              fecha: string
+              id: number
+              metodo_pago: string | null
+              monto: number | null
+              nota: string | null
+              por: string | null
+              precio_unitario: number | null
+              producto_id: number
+              tipo_mov: string
+              variante_id: number | null
+            }
+            SetofOptions: {
+              from: "*"
+              to: "merch_producto_movimientos"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_cantidad: number
+              p_nota: string
+              p_por: string
+              p_producto_id: number
+              p_tipo_mov: string
+              p_variante_id_sin_permiso?: number
+            }
+            Returns: {
+              anulado: boolean
+              anulado_en: string | null
+              anulado_por: string | null
+              campus: Database["public"]["Enums"]["campus_t"]
+              cantidad: number
+              creado_en: string
+              fecha: string
+              id: number
+              metodo_pago: string | null
+              monto: number | null
+              nota: string | null
+              por: string | null
+              precio_unitario: number | null
+              producto_id: number
+              tipo_mov: string
+              variante_id: number | null
             }
             SetofOptions: {
               from: "*"

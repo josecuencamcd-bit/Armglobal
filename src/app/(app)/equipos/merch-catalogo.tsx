@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CATEGORIAS_MERCH } from "@/lib/sesiones";
+import { CATEGORIAS_MERCH, TALLAS } from "@/lib/sesiones";
+
+type Variante = { id: number; talla: string; color: string; stock: number };
 
 type Producto = {
   id: number;
@@ -13,6 +15,7 @@ type Producto = {
   stock: number;
   activo: boolean;
   categoria: string;
+  variantes: Variante[];
 };
 
 const MAX_FOTOS = 6;
@@ -41,6 +44,7 @@ type SolicitudMerch = {
 type SolicitudProducto = {
   id: number;
   producto_id: number;
+  variante_id: number | null;
   solicitante: string;
   correo_solicitante: string | null;
   telefono_solicitante: string | null;
@@ -138,6 +142,14 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
 
   const [creando, setCreando] = useState(false);
   const [fotosNuevas, setFotosNuevas] = useState<string[]>([]);
+  // Categoría elegida en "Nuevo producto" — controlada (en vez de un select
+  // sin controlar) porque Vestuario cambia los campos que se muestran
+  // (José, 29-nov: "que sea dinámico, depende del producto que se vaya").
+  const [categoriaNueva, setCategoriaNueva] = useState("Otros");
+  const [variantesNuevas, setVariantesNuevas] = useState<{ talla: string; color: string; stock: number }[]>([]);
+  const [tallaNueva, setTallaNueva] = useState<string>(TALLAS[0]);
+  const [colorNuevo, setColorNuevo] = useState("");
+  const [stockVarianteNueva, setStockVarianteNueva] = useState(0);
 
   const [desde, setDesde] = useState(hace30DiasISO());
   const [hasta, setHasta] = useState(hoyISO());
@@ -223,13 +235,41 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
         precio: Number(fd.get("precio") || 0),
         stock: Number(fd.get("stock") || 0),
         fotos: fotosNuevas,
+        variantes: categoriaNueva === "Vestuario" && variantesNuevas.length > 0 ? variantesNuevas : undefined,
       }),
     });
     const json = await res.json();
     setCreando(false);
     if (!json.ok) { setError(json.error); return; }
     setFotosNuevas([]);
+    setVariantesNuevas([]);
+    setCategoriaNueva("Otros");
     (document.getElementById("form-nuevo-producto") as HTMLFormElement | null)?.reset();
+    await cargar();
+  }
+
+  function agregarVarianteNueva() {
+    if (variantesNuevas.some((v) => v.talla === tallaNueva && v.color.trim() === colorNuevo.trim())) {
+      setError("Esa talla y color ya están agregados.");
+      return;
+    }
+    setVariantesNuevas((prev) => [...prev, { talla: tallaNueva, color: colorNuevo.trim(), stock: Math.max(0, stockVarianteNueva) }]);
+    setColorNuevo("");
+    setStockVarianteNueva(0);
+  }
+
+  // Sumar una talla/color nueva a un producto Vestuario que ya existe.
+  async function agregarVarianteExistente(productoId: number, talla: string, color: string, stock: number) {
+    setOcupado(`variante-${productoId}`);
+    setError(null);
+    const res = await fetch(`/api/merch/productos/${productoId}/variantes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ talla, color, stock }),
+    });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setError(json.error); return; }
     await cargar();
   }
 
@@ -287,7 +327,9 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     await cargar();
   }
 
-  async function registrarMovimiento(id: number, tipo_mov: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string) {
+  async function registrarMovimiento(
+    id: number, tipo_mov: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string, varianteId?: number
+  ) {
     if (cantidad < 1) return;
     setOcupado(`mov-${id}`);
     setError(null);
@@ -295,7 +337,9 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(
-        tipo_mov === "Venta" ? { tipo_mov, cantidad, metodo_pago: metodoPago, nota } : { tipo_mov, cantidad, nota }
+        tipo_mov === "Venta"
+          ? { tipo_mov, cantidad, metodo_pago: metodoPago, nota, variante_id: varianteId }
+          : { tipo_mov, cantidad, nota, variante_id: varianteId }
       ),
     });
     const json = await res.json();
@@ -307,14 +351,14 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
 
   async function reservarProducto(
     productoId: number, cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial",
-    nota?: string, telefono?: string, correo?: string
+    nota?: string, telefono?: string, correo?: string, varianteId?: number
   ) {
     setOcupado(`reserva-${productoId}`);
     setError(null);
     const res = await fetch(`/api/merch/productos/${productoId}/reservar`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cantidad, solicitante, metodo_pago: metodoPago, nota, telefono, correo }),
+      body: JSON.stringify({ cantidad, solicitante, metodo_pago: metodoPago, nota, telefono, correo, variante_id: varianteId }),
     });
     const json = await res.json();
     setOcupado(null);
@@ -505,12 +549,14 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
           <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>Solicitudes de compra pendientes</p>
           {solicitudes.filter((s) => s.estado !== "Entregada" || entregadaAnulable(s)).map((s) => {
             const prod = productos?.find((p) => p.id === s.producto_id);
+            const variante = prod?.variantes.find((v) => v.id === s.variante_id);
             const reservada = s.estado === "Reservada";
             const entregada = s.estado === "Entregada";
             return (
               <div key={s.id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 8 }}>
                 <div>
                   <b>{prod?.nombre ?? "Producto"}</b> × {s.cantidad}
+                  {variante && <span className="muted"> ({variante.talla}{variante.color ? ` · ${variante.color}` : ""})</span>}
                   {(reservada || entregada) && (
                     <span style={{ marginLeft: 6, fontSize: "0.68rem", padding: "2px 6px", borderRadius: 6, background: "var(--surface-2)" }}>
                       {reservada ? "Reservada" : "Entregada"}
@@ -621,7 +667,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
         </div>
         <div className="campo">
           <label>Categoría</label>
-          <select name="categoria" defaultValue="Otros">
+          <select name="categoria" value={categoriaNueva} onChange={(e) => setCategoriaNueva(e.target.value)}>
             {CATEGORIAS_MERCH.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
         </div>
@@ -634,11 +680,54 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             <label>Precio</label>
             <input name="precio" type="number" min={0} step={1} defaultValue={0} required />
           </div>
-          <div className="campo" style={{ flex: 1 }}>
-            <label>Stock inicial</label>
-            <input name="stock" type="number" min={0} step={1} defaultValue={0} />
-          </div>
+          {categoriaNueva !== "Vestuario" && (
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Stock inicial</label>
+              <input name="stock" type="number" min={0} step={1} defaultValue={0} />
+            </div>
+          )}
         </div>
+
+        {/* Vestuario: un precio único arriba, pero el stock se carga por
+         * talla+color (José, 29-nov: "un precio por prenda, stock, los
+         * colores disponibles... y las tallas disponibles"). */}
+        {categoriaNueva === "Vestuario" && (
+          <div className="tarjeta" style={{ display: "flex", flexDirection: "column", gap: 8, padding: 10 }}>
+            <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>Tallas y colores disponibles</p>
+            {variantesNuevas.map((v, i) => (
+              <div key={i} className="eco-row">
+                <span style={{ fontSize: "0.82rem" }}>{v.talla}{v.color ? ` · ${v.color}` : ""}</span>
+                <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <span className="eco-badge ok">{v.stock} un.</span>
+                  <button
+                    type="button" className="muted" style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "0.9rem" }}
+                    onClick={() => setVariantesNuevas((prev) => prev.filter((_, j) => j !== i))}
+                  >
+                    ×
+                  </button>
+                </span>
+              </div>
+            ))}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <select value={tallaNueva} onChange={(e) => setTallaNueva(e.target.value)} className="input-suelto" style={{ width: "auto", fontSize: "0.8rem" }}>
+                {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+              <input
+                type="text" value={colorNuevo} onChange={(e) => setColorNuevo(e.target.value)}
+                placeholder="Color (ej: Negro)" maxLength={40}
+                className="input-suelto" style={{ width: 120, fontSize: "0.8rem" }}
+              />
+              <input
+                type="number" min={0} value={stockVarianteNueva}
+                onChange={(e) => setStockVarianteNueva(Math.max(0, Number(e.target.value) || 0))}
+                className="input-suelto" style={{ width: 70, fontSize: "0.8rem" }}
+              />
+              <button type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }} onClick={agregarVarianteNueva}>
+                + Agregar
+              </button>
+            </div>
+          </div>
+        )}
         <button className="boton" type="submit" disabled={creando}>{creando ? "Guardando…" : "Agregar al catálogo"}</button>
       </form>
 
@@ -651,8 +740,10 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             onAgregarFoto={(f) => agregarFotoProducto(p.id, fotosDe(p), f)}
             onQuitarFoto={(i) => quitarFotoProducto(p.id, fotosDe(p), i)}
             onActivo={(v) => cambiarActivo(p.id, v)}
-            onMovimiento={(tipo, cant, metodo, nota) => registrarMovimiento(p.id, tipo, cant, metodo, nota)}
-            onReservar={(cant, solicitante, metodo, nota, telefono, correo) => reservarProducto(p.id, cant, solicitante, metodo, nota, telefono, correo)}
+            onMovimiento={(tipo, cant, metodo, nota, varianteId) => registrarMovimiento(p.id, tipo, cant, metodo, nota, varianteId)}
+            onReservar={(cant, solicitante, metodo, nota, telefono, correo, varianteId) =>
+              reservarProducto(p.id, cant, solicitante, metodo, nota, telefono, correo, varianteId)}
+            onAgregarVariante={(talla, color, stock) => agregarVarianteExistente(p.id, talla, color, stock)}
           />
         ))}
         {productos?.length === 0 && <p className="muted">Todavía no hay productos en el catálogo.</p>}
@@ -758,18 +849,19 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
 }
 
 function ProductoFila({
-  producto, ocupado, onAgregarFoto, onQuitarFoto, onActivo, onMovimiento, onReservar,
+  producto, ocupado, onAgregarFoto, onQuitarFoto, onActivo, onMovimiento, onReservar, onAgregarVariante,
 }: {
   producto: Producto;
   ocupado: number | string | null;
   onAgregarFoto: (file: File) => void;
   onQuitarFoto: (index: number) => void;
   onActivo: (v: boolean) => void;
-  onMovimiento: (tipo: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string) => void;
+  onMovimiento: (tipo: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string, varianteId?: number) => void;
   onReservar: (
     cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial",
-    nota?: string, telefono?: string, correo?: string
+    nota?: string, telefono?: string, correo?: string, varianteId?: number
   ) => void;
+  onAgregarVariante: (talla: string, color: string, stock: number) => void;
 }) {
   // number | "": permite dejar el campo vacío mientras se escribe (p.ej.
   // borrar "1" para tipear otra cantidad) — forzar a 1 en cada tecla
@@ -797,12 +889,30 @@ function ProductoFila({
   const reservandoAhora = ocupado === `reserva-${producto.id}`;
   const fotos = fotosDe(producto);
 
+  // Vestuario: el stock vive por talla+color, así que Cargar/Vender/Reservar
+  // necesitan saber cuál — José, 29-nov: "se escoge el color, la talla,
+  // entonces así se va disminuyendo".
+  const tieneVariantes = producto.variantes.length > 0;
+  const [varianteId, setVarianteId] = useState<number | "">(producto.variantes[0]?.id ?? "");
+  const [agregandoVariante, setAgregandoVariante] = useState(false);
+  const [tallaVarianteNueva, setTallaVarianteNueva] = useState<string>(TALLAS[0]);
+  const [colorVarianteNueva, setColorVarianteNueva] = useState("");
+
   return (
     <div className="tarjeta" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
         <div style={{ flex: 1 }}>
           <b>{producto.nombre}</b>{!producto.activo && <span className="muted"> · oculto de la vitrina</span>}
           <div className="muted" style={{ fontSize: "0.78rem" }}>{producto.categoria} · {clp(producto.precio)} · stock {producto.stock}</div>
+          {tieneVariantes && (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+              {producto.variantes.map((v) => (
+                <span key={v.id} className="chip" style={{ fontSize: "0.68rem", padding: "2px 8px", minHeight: "auto" }}>
+                  {v.talla}{v.color ? ` · ${v.color}` : ""}: {v.stock}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
@@ -849,6 +959,41 @@ function ProductoFila({
         )}
       </div>
 
+      {tieneVariantes && (
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <select
+            value={varianteId} onChange={(e) => setVarianteId(Number(e.target.value))}
+            className="input-suelto" style={{ width: "auto", fontSize: "0.78rem" }}
+          >
+            {producto.variantes.map((v) => (
+              <option key={v.id} value={v.id}>{v.talla}{v.color ? ` · ${v.color}` : ""} (quedan {v.stock})</option>
+            ))}
+          </select>
+          <button
+            type="button" className="muted" style={{ background: "none", border: "none", padding: 0, fontSize: "0.76rem", textDecoration: "underline", cursor: "pointer" }}
+            onClick={() => setAgregandoVariante((v) => !v)}
+          >
+            {agregandoVariante ? "Cerrar" : "+ Talla/color nueva"}
+          </button>
+        </div>
+      )}
+      {agregandoVariante && (
+        <div className="tarjeta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", padding: 10 }}>
+          <select value={tallaVarianteNueva} onChange={(e) => setTallaVarianteNueva(e.target.value)} className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}>
+            {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+          <input
+            type="text" value={colorVarianteNueva} onChange={(e) => setColorVarianteNueva(e.target.value)}
+            placeholder="Color" maxLength={40} className="input-suelto" style={{ width: 110, fontSize: "0.76rem" }}
+          />
+          <button
+            type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
+            onClick={() => { onAgregarVariante(tallaVarianteNueva, colorVarianteNueva.trim(), 0); setColorVarianteNueva(""); setAgregandoVariante(false); }}
+          >
+            Agregar
+          </button>
+        </div>
+      )}
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <input
           type="number" min={1} value={cantidad}
@@ -858,7 +1003,8 @@ function ProductoFila({
         />
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-          disabled={moviendo} onClick={() => onMovimiento("Entrada", cantidadValida)}
+          disabled={moviendo || (tieneVariantes && !varianteId)}
+          onClick={() => onMovimiento("Entrada", cantidadValida, undefined, undefined, tieneVariantes ? Number(varianteId) : undefined)}
         >
           + Cargar stock
         </button>
@@ -877,8 +1023,11 @@ function ProductoFila({
         />
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-          disabled={moviendo}
-          onClick={() => { onMovimiento("Venta", cantidadValida, metodoPago, nota.trim() || undefined); setNota(""); }}
+          disabled={moviendo || (tieneVariantes && !varianteId)}
+          onClick={() => {
+            onMovimiento("Venta", cantidadValida, metodoPago, nota.trim() || undefined, tieneVariantes ? Number(varianteId) : undefined);
+            setNota("");
+          }}
         >
           Registrar venta
         </button>
@@ -916,11 +1065,12 @@ function ProductoFila({
           />
           <button
             type="button" className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-            disabled={reservandoAhora || !nombreReserva.trim()}
+            disabled={reservandoAhora || !nombreReserva.trim() || (tieneVariantes && !varianteId)}
             onClick={() => {
               onReservar(
                 cantidadValida, nombreReserva.trim(), metodoPagoReserva,
-                nota.trim() || undefined, telefonoReserva.trim() || undefined, correoReserva.trim() || undefined
+                nota.trim() || undefined, telefonoReserva.trim() || undefined, correoReserva.trim() || undefined,
+                tieneVariantes ? Number(varianteId) : undefined
               );
               setNombreReserva(""); setNota(""); setTelefonoReserva(""); setCorreoReserva(""); setReservando(false);
             }}

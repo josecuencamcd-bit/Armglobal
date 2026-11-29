@@ -33,7 +33,7 @@ export async function GET(req: Request) {
 
   const { data: vencidas, error } = await supabase
     .from("merch_producto_solicitudes")
-    .select("id, producto_id, cantidad, solicitante, correo_solicitante, producto:merch_productos(nombre, descripcion, precio)")
+    .select("id, producto_id, variante_id, cantidad, solicitante, correo_solicitante, producto:merch_productos(nombre, descripcion, precio)")
     .eq("estado", "Reservada")
     .lt("vence_en", new Date().toISOString());
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
@@ -46,6 +46,7 @@ export async function GET(req: Request) {
         p_tipo_mov: "Entrada",
         p_nota: `Solicitud #${s.id} vencida (7 días sin retirar) — vuelve a stock`,
         p_por: "Sistema (vencimiento automático)",
+        p_variante_id_sin_permiso: s.variante_id,
       });
       if (errMov) throw errMov;
 

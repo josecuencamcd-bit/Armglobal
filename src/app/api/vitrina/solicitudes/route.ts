@@ -9,6 +9,8 @@ import { z } from "zod";
 const SolicitudPublicaSchema = z.object({
   campus: z.enum(CAMPUS, { error: () => "Campus no válido." }),
   producto_id: z.number().int().positive(),
+  // Talla/color elegidos — solo para productos con variantes (Vestuario).
+  variante_id: z.number().int().positive().optional(),
   cantidad: z.number().int().min(1).max(50).default(1),
   nombre: z.string().trim().min(1, "Falta tu nombre.").max(120),
   // 29-nov, José: antes era un solo campo "teléfono o correo" — ahora se
@@ -43,12 +45,22 @@ export async function POST(req: Request) {
 
   const { data: producto, error: errProd } = await admin
     .from("merch_productos")
-    .select("id, nombre, descripcion, precio, stock, activo, campus")
+    .select("id, nombre, descripcion, precio, stock, activo, campus, variantes:merch_producto_variantes(id, talla, color, stock)")
     .eq("id", resto.producto_id)
     .maybeSingle();
   if (errProd) return fail(errProd.message, 400);
   if (!producto || !producto.activo || producto.campus !== resto.campus) return fail("Ese producto ya no está disponible.", 404);
-  if (resto.cantidad > producto.stock) return fail(`Solo quedan ${producto.stock} unidades.`, 409);
+
+  // Si el producto tiene variantes (Vestuario), el stock disponible es el
+  // de la talla/color elegida, no el total del producto.
+  if (producto.variantes && producto.variantes.length > 0) {
+    if (!resto.variante_id) return fail("Elige una talla y color.", 400);
+    const v = producto.variantes.find((x) => x.id === resto.variante_id);
+    if (!v) return fail("Esa talla/color ya no está disponible.", 404);
+    if (resto.cantidad > v.stock) return fail(`Solo quedan ${v.stock} unidades de esa talla/color.`, 409);
+  } else if (resto.cantidad > producto.stock) {
+    return fail(`Solo quedan ${producto.stock} unidades.`, 409);
+  }
 
   let comprobante_url: string | null = null;
   try {
@@ -64,6 +76,7 @@ export async function POST(req: Request) {
     .insert({
       campus: resto.campus,
       producto_id: resto.producto_id,
+      variante_id: resto.variante_id ?? null,
       cantidad: resto.cantidad,
       solicitante: resto.nombre,
       correo_solicitante: resto.correo,
