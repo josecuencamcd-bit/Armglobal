@@ -132,18 +132,28 @@ textarea:focus-visible,
    * El header (.brandbar) ya no es una franja de ancho completo encima de
    * la barra: queda angosto, corrido a la derecha de la barra lateral,
    * mostrando solo el selector de campus/ayuda — igual que el contenido.
-   * El padding-left real de .brandbar se declara MÁS ABAJO, después de su
-   * regla base (".brandbar { padding: 10px 16px; ... }") — puesto acá
-   * perdería el empate de especificidad por orden de aparición, el mismo
-   * bug de cascada ya documentado junto a .bottom-nav. */
+   *
+   * Nota sobre especificidad (tras pisar el MISMO bug de cascada tres
+   * veces en esta sesión — .bottom-nav, .brandbar, y el avatar mobile de
+   * acá abajo): en vez de seguir dependiendo del orden de aparición en el
+   * archivo para ganarle a una regla base de igual especificidad (una
+   * clase), estas reglas usan selectores compuestos (":has()", o el
+   * propio contenedor ".brandbar"/".sidebar-profile" como ancestro) para
+   * tener MÁS especificidad que la regla base que deben pisar, sin
+   * importar en qué orden queden escritas. */
   body:has(nav.bottom-nav) .app-main { padding-left: 196px; padding-top: 10px; padding-bottom: 0 !important; }
+  body:has(nav.bottom-nav) .brandbar { padding-left: 196px; }
   /* Igual que el header: la franja "Vista de X" (suplantación) y la de
    * "En línea: ..." son de ancho completo y quedaban tapadas detrás de la
    * barra lateral — mismo corrimiento. */
   .shell-topcontent { padding-left: 196px; }
   /* Sus duplicados viven ahora en la barra lateral (.sidebar-brand/
-   * .sidebar-profile) — éstos, los del header mobile, se ocultan acá. */
-  .shell-brand-mobile, .shell-profile-mobile, .shell-profile-dropdown-mobile { display: none; }
+   * .sidebar-profile) — éstos, los del header mobile, se ocultan acá.
+   * ".brandbar .shell-profile-mobile" (dos clases) le gana siempre a la
+   * regla base ".avatar" (una clase), esté donde esté en el archivo. */
+  .brandbar .shell-brand-mobile,
+  .brandbar .shell-profile-mobile,
+  .brandbar .shell-profile-dropdown-mobile { display: none; }
 }
 
 .selector-campus {
@@ -667,13 +677,6 @@ button.reu-chip { cursor: pointer; }
   border-bottom: 1px solid var(--hud-line);
   box-shadow: 0 1px 0 rgba(245, 166, 35, 0.08), 0 12px 30px -20px rgba(0, 0, 0, 0.8);
 }
-/* Escritorio ancho: después de la regla base de arriba para ganar el
- * empate de especificidad (ver nota junto al override de 1180px, arriba
- * del archivo). Sin esto el padding-left:16px de la base sigue ganando y
- * el selector de campus/Ayuda queda tapado tras la barra lateral. */
-@media (min-width: 1180px) {
-  .brandbar { padding-left: 196px; }
-}
 .brandbar::after {
   content: "";
   position: absolute;
@@ -847,11 +850,10 @@ button.reu-chip { cursor: pointer; }
   .sidebar-profile-info b { font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sidebar-profile-info small { display: flex; align-items: center; gap: 5px; font-size: 0.7rem; color: var(--muted); }
   .sidebar-profile-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; flex: 0 0 auto; }
-  /* El reposicionamiento del dropdown del perfil de escritorio
-   * (.perfil-dropdown-sidebar) va DESPUÉS de la regla base .perfil-dropdown
-   * más abajo en el archivo — misma especificidad (una clase), así que si
-   * quedara acá (antes) perdería el empate por orden de aparición, igual
-   * que el bug ya documentado de .bottom-nav. */
+  /* ".sidebar-profile .perfil-dropdown" (dos clases) le gana siempre a la
+   * regla base ".perfil-dropdown" (una clase) sin importar el orden en el
+   * archivo — mismo motivo que las notas de especificidad de más arriba. */
+  .sidebar-profile .perfil-dropdown { position: absolute; bottom: calc(100% + 8px); top: auto; left: 0; right: auto; }
 }
 
 .avatar {
@@ -976,10 +978,6 @@ button.reu-chip { cursor: pointer; }
   flex-direction: column;
   gap: 2px;
 }
-@media (min-width: 1180px) {
-  .perfil-dropdown-sidebar { position: absolute; bottom: calc(100% + 8px); left: 0; right: auto; top: auto; }
-}
-
 .nav-sheet-head { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 12px; }
 .nav-sheet-head b { font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .nav-sheet-head button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: 28px; height: 28px; border-radius: 50%; font-size: 0.8rem; cursor: pointer; flex: 0 0 auto; }

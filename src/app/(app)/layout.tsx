@@ -256,7 +256,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
       {menuPerfilAbierto && (
         <>
           <div onClick={() => setMenuPerfilAbierto(false)} style={{ position: "fixed", inset: 0, zIndex: 49 }} />
-          <div className="perfil-dropdown perfil-dropdown-sidebar">
+          <div className="perfil-dropdown">
             <div className="nav-sheet-head">
               <b>{perfil.nombre}</b>
               <button type="button" onClick={() => setMenuPerfilAbierto(false)}>✕</button>
