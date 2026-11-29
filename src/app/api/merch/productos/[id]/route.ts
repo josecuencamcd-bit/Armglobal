@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
 import type { Database } from "@/lib/supabase/types";
+import { CATEGORIAS_MERCH } from "@/lib/sesiones";
 import { z } from "zod";
 
 type MerchProductoUpdate = Database["public"]["Tables"]["merch_productos"]["Update"];
@@ -11,6 +12,7 @@ const EdicionSchema = z.object({
   nombre: z.string().trim().min(1, "Falta el nombre.").max(80).optional(),
   descripcion: z.string().trim().max(200).nullable().optional(),
   precio: z.number().int().min(0).max(100_000_000).optional(),
+  categoria: z.enum(CATEGORIAS_MERCH, { error: () => "Categoría no válida." }).optional(),
   activo: z.boolean().optional(),
   // Reemplaza la lista completa de fotos (agregar/quitar una se arma del
   // lado del cliente sobre la lista actual y se manda entera acá).

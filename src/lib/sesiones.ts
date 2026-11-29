@@ -19,6 +19,11 @@ export const AREAS = [
 /** Mismo enum `merch_talla_t` que en Postgres — talla de polera/polerón en
  * el perfil de cada integrante, sin importar su área (no solo Merch). */
 export const TALLAS = ["XS", "S", "M", "L", "XL", "XXL"] as const;
+/** Mismo enum `merch_categoria_t` que en Postgres — categoría de cada
+ * producto del catálogo general de Merch (José, 29-nov: "libros, vestuario,
+ * accesorios, tazas, termo"). No confundir con Polera/Polerón (tipo de
+ * prenda, sin categoría propia). */
+export const CATEGORIAS_MERCH = ["Vestuario", "Libros", "Accesorios", "Tazas", "Termos", "Otros"] as const;
 export const ENCUENTROS: Record<string, string[]> = {
   "Punta Arenas": ["Jueves PM", "Domingo AM", "Domingo PM", "Evento Especial"],
   "Puerto Natales": ["Domingo AM"],

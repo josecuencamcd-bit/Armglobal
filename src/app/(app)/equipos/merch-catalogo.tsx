@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CATEGORIAS_MERCH } from "@/lib/sesiones";
 
 type Producto = {
   id: number;
@@ -11,6 +12,7 @@ type Producto = {
   fotos: string[] | null;
   stock: number;
   activo: boolean;
+  categoria: string;
 };
 
 const MAX_FOTOS = 6;
@@ -67,9 +69,11 @@ type VentaMovimiento = {
 type Informe = {
   stock: Producto[];
   masVendidos: { producto_id: number; nombre: string; unidades: number; ingresos: number; ventas: number }[];
+  porCategoria: { categoria: string; unidades: number; ingresos: number; ventas: number }[];
   ingresosTotales: number;
   unidadesTotales: number;
   movimientos: VentaMovimiento[];
+  categoria: string | null;
   desde: string | null;
   hasta: string | null;
 };
@@ -137,6 +141,9 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
 
   const [desde, setDesde] = useState(hace30DiasISO());
   const [hasta, setHasta] = useState(hoyISO());
+  // "" = Todas las categorías (José, 29-nov: "ver el informe si es general
+  // o por categoría").
+  const [categoriaInforme, setCategoriaInforme] = useState("");
   const [informe, setInforme] = useState<Informe | null>(null);
   const [cargandoInforme, setCargandoInforme] = useState(false);
 
@@ -193,13 +200,14 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   const generarInforme = useCallback(async () => {
     setCargandoInforme(true);
     setError(null);
-    const res = await fetch(`/api/merch/productos/informe?campus=${encodeURIComponent(campus)}&desde=${desde}&hasta=${hasta}`);
+    const catQS = categoriaInforme ? `&categoria=${encodeURIComponent(categoriaInforme)}` : "";
+    const res = await fetch(`/api/merch/productos/informe?campus=${encodeURIComponent(campus)}&desde=${desde}&hasta=${hasta}${catQS}`);
     const json = await res.json();
     setCargandoInforme(false);
     if (!json.ok) { setError(json.error); return; }
     setInforme(json.data);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campus, desde, hasta]);
+  }, [campus, desde, hasta, categoriaInforme]);
 
   async function crearProducto(fd: FormData) {
     setCreando(true);
@@ -210,6 +218,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
       body: JSON.stringify({
         campus,
         nombre: fd.get("nombre"),
+        categoria: fd.get("categoria"),
         descripcion: (fd.get("descripcion") as string)?.trim() || undefined,
         precio: Number(fd.get("precio") || 0),
         stock: Number(fd.get("stock") || 0),
@@ -611,6 +620,12 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
           <input name="nombre" placeholder="Ej: Libro Un Nuevo Tú" required maxLength={80} />
         </div>
         <div className="campo">
+          <label>Categoría</label>
+          <select name="categoria" defaultValue="Otros">
+            {CATEGORIAS_MERCH.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="campo">
           <label>Descripción (opcional)</label>
           <input name="descripcion" placeholder="Ej: Tapa blanda, 180 páginas" maxLength={200} />
         </div>
@@ -654,6 +669,13 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             <label>Hasta</label>
             <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
           </div>
+          <div className="campo" style={{ flex: 1, minWidth: 130 }}>
+            <label>Categoría</label>
+            <select value={categoriaInforme} onChange={(e) => setCategoriaInforme(e.target.value)}>
+              <option value="">Todas</option>
+              {CATEGORIAS_MERCH.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
           <button
             type="button" className="boton-secundario" style={{ width: "auto", padding: "0 14px", height: 44 }}
             onClick={generarInforme} disabled={cargandoInforme}
@@ -666,7 +688,26 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
           <div style={{ marginTop: 12 }}>
             <p style={{ margin: "0 0 8px", fontSize: "0.85rem" }}>
               <b>{clp(informe.ingresosTotales)}</b> en ingresos · <b>{informe.unidadesTotales}</b> unidades vendidas entre {informe.desde} y {informe.hasta}
+              {informe.categoria && <> · categoría <b>{informe.categoria}</b></>}
             </p>
+            {/* Desglose por categoría: siempre viene calculado sobre TODAS las
+             * ventas del rango (sin filtrar), así que solo tiene sentido
+             * mostrarlo cuando se está viendo "Todas" — filtrado por una
+             * categoría ya se ve ese detalle en "más vendidos" de abajo. */}
+            {!informe.categoria && informe.porCategoria.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <p className="muted" style={{ margin: "0 0 6px", fontSize: "0.8rem" }}>Por categoría</p>
+                {informe.porCategoria.map((c) => (
+                  <div key={c.categoria} className="eco-row">
+                    <div>
+                      <b>{c.categoria}</b>
+                      <small>{c.ventas} {c.ventas === 1 ? "venta" : "ventas"}</small>
+                    </div>
+                    <span className="eco-badge ok">{c.unidades} un. · {clp(c.ingresos)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
             {informe.masVendidos.length === 0 && <p className="muted">Sin ventas en ese rango.</p>}
             {informe.masVendidos.map((v) => (
               <div key={v.producto_id} className="eco-row">
@@ -761,7 +802,7 @@ function ProductoFila({
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
         <div style={{ flex: 1 }}>
           <b>{producto.nombre}</b>{!producto.activo && <span className="muted"> · oculto de la vitrina</span>}
-          <div className="muted" style={{ fontSize: "0.78rem" }}>{clp(producto.precio)} · stock {producto.stock}</div>
+          <div className="muted" style={{ fontSize: "0.78rem" }}>{producto.categoria} · {clp(producto.precio)} · stock {producto.stock}</div>
         </div>
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}

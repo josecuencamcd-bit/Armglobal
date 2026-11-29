@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
-import { CAMPUS } from "@/lib/sesiones";
+import { CAMPUS, CATEGORIAS_MERCH } from "@/lib/sesiones";
 import { z } from "zod";
 
 /**
@@ -31,6 +31,7 @@ const ProductoSchema = z.object({
   descripcion: z.string().trim().max(200).optional(),
   precio: z.number().int().min(0).max(100_000_000),
   stock: z.number().int().min(0).max(1_000_000).default(0),
+  categoria: z.enum(CATEGORIAS_MERCH, { error: () => "Categoría no válida." }).default("Otros"),
   // Varias fotos por producto (hasta 6); cada una con el mismo formato/tope
   // que integrantes.foto_url y perfiles.foto_url. foto_url (legado, una sola
   // foto) se mantiene sincronizado con fotos[0] para lo que todavía lo lea.

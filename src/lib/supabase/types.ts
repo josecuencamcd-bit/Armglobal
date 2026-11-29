@@ -1175,6 +1175,7 @@ export type Database = {
           activo: boolean
           actualizado_en: string
           campus: Database["public"]["Enums"]["campus_t"]
+          categoria: Database["public"]["Enums"]["merch_categoria_t"]
           creado_en: string
           descripcion: string | null
           foto_url: string | null
@@ -1188,6 +1189,7 @@ export type Database = {
           activo?: boolean
           actualizado_en?: string
           campus: Database["public"]["Enums"]["campus_t"]
+          categoria?: Database["public"]["Enums"]["merch_categoria_t"]
           creado_en?: string
           descripcion?: string | null
           foto_url?: string | null
@@ -1201,6 +1203,7 @@ export type Database = {
           activo?: boolean
           actualizado_en?: string
           campus?: Database["public"]["Enums"]["campus_t"]
+          categoria?: Database["public"]["Enums"]["merch_categoria_t"]
           creado_en?: string
           descripcion?: string | null
           foto_url?: string | null
@@ -2078,6 +2081,13 @@ export type Database = {
         | "Agendado"
         | "Reunido"
         | "Sin respuesta"
+      merch_categoria_t:
+        | "Vestuario"
+        | "Libros"
+        | "Accesorios"
+        | "Tazas"
+        | "Termos"
+        | "Otros"
       merch_talla_t: "XS" | "S" | "M" | "L" | "XL" | "XXL"
       metodo_pago_t: "Tarjeta" | "Efectivo" | "Transferencia"
       modalidad_t: "Presencial" | "Virtual"
@@ -2244,6 +2254,14 @@ export const Constants = {
         "Agendado",
         "Reunido",
         "Sin respuesta",
+      ],
+      merch_categoria_t: [
+        "Vestuario",
+        "Libros",
+        "Accesorios",
+        "Tazas",
+        "Termos",
+        "Otros",
       ],
       merch_talla_t: ["XS", "S", "M", "L", "XL", "XXL"],
       metodo_pago_t: ["Tarjeta", "Efectivo", "Transferencia"],
