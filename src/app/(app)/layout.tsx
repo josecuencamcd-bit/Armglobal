@@ -323,7 +323,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
         </div>
       )}
 
-      <main style={{ flex: 1, paddingBottom: navOculta ? 0 : 76 }}>{children}</main>
+      <main className="app-main" style={{ flex: 1, paddingBottom: navOculta ? 0 : 76 }}>{children}</main>
 
       {!navOculta && enAdministracion && (
         <nav className="bottom-nav">

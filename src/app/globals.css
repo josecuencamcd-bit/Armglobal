@@ -116,9 +116,76 @@ textarea:focus-visible,
 /* Escritorio: la columna mobile se mantiene legible pero el fondo de la
  * página aprovecha el ancho — evita el look "app angosta perdida en
  * medio de la pantalla" sin tener que rehacer cada página. */
-@media (min-width: 900px) {
+@media (min-width: 900px) and (max-width: 1179px) {
   .contenedor { max-width: 720px; padding: 24px 16px; }
   .bottom-nav { width: 720px; max-width: 720px; left: 50%; right: auto; transform: translateX(-50%); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+}
+
+/* Escritorio ancho (José, 29-nov: "necesitamos una versión escritorio
+ * donde los menús se integren mejor" — la pastilla flotante abajo, aunque
+ * centrada, seguía sintiéndose como un menú de celular pegado a una
+ * pantalla grande). De 1180px para arriba la misma barra (mismo <nav
+ * className="bottom-nav">, mismos botones — no se duplica markup) se
+ * reacomoda como panel lateral fijo bajo el brandbar: ítems en fila
+ * (ícono + texto) en vez de apilados, borde/resplandor dorado a la
+ * derecha en lugar de arriba, y el contenido principal le cede el ancho
+ * con padding-left. ":has()" evita pisar el padding-bottom inline de
+ * <main> en pantallas donde la barra está oculta (navOculta, ej. detalle
+ * de encuentro) — ahí nunca existe un <nav class="bottom-nav"> en el DOM. */
+@media (min-width: 1180px) {
+  .contenedor { max-width: 760px; padding: 28px 20px; }
+
+  body:has(nav.bottom-nav) .app-main { padding-left: 236px; padding-bottom: 0 !important; }
+
+  .bottom-nav {
+    top: 61px;
+    left: 0;
+    right: auto;
+    bottom: 0;
+    height: auto;
+    width: 220px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 18px 12px;
+    overflow-y: auto;
+    overflow-x: visible;
+    border-top: 0;
+    border-right: 1px solid var(--hud-line);
+    box-shadow: none;
+  }
+  .bottom-nav::after {
+    content: "";
+    position: fixed;
+    top: 61px;
+    bottom: 0;
+    left: 220px;
+    width: 1px;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, var(--accent) 18%, var(--accent-2) 50%, var(--accent) 82%, transparent);
+    opacity: 0.55;
+  }
+  .bottom-nav button {
+    flex: 0 0 auto;
+    min-width: 0;
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    text-align: left;
+  }
+  .bottom-nav button span {
+    font-size: 0.86rem;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+  .bottom-nav button[aria-current="true"] {
+    box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px rgba(245, 166, 35, 0.18);
+  }
 }
 
 .selector-campus {
@@ -762,6 +829,15 @@ button.reu-chip { cursor: pointer; }
   border-radius: 4px;
   background: var(--line);
   margin: 2px auto 6px;
+}
+
+/* Escritorio ancho: "Más opciones"/Administración dejan de verse como
+ * hoja de celular (tirador + pegada abajo) y pasan a tarjeta centrada,
+ * a tono con la barra lateral de al lado. */
+@media (min-width: 1180px) {
+  .nav-sheet { align-items: center; }
+  .nav-sheet-card { border-radius: var(--r-lg); max-height: 70vh; max-height: 70dvh; }
+  .nav-sheet-card::before { display: none; }
 }
 
 /* Fondo y cuerpo para cualquier otra hoja desde abajo que no es
