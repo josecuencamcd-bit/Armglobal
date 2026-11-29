@@ -156,7 +156,7 @@ export default function MerchCatalogoPage() {
             textDecoration: "none", marginBottom: 20,
           }}
         >
-          Cargar productos, fotos y stock ›
+          Gestionar: cargar productos y resolver solicitudes ›
         </Link>
       )}
 
