@@ -46,17 +46,27 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
 
   const nuevoEstado = parsedBody.data.estado;
 
-  // Valida TODAS las transiciones antes de tocar nada — si un ítem del
-  // pedido ya no puede pasar a ese estado, no se mueve stock a medias.
+  // Un producto del pedido puede haber sido resuelto antes por separado
+  // (flujo individual viejo, o una corrección manual) y quedar en un estado
+  // final (Rechazada/Anulada) o ya en el estado pedido. Eso no debe bloquear
+  // el resto del pedido: se excluye de la validación, del movimiento de
+  // stock y del update — solo se actúa sobre lo que de verdad sigue pendiente.
+  const ESTADOS_CERRADOS = new Set(["Rechazada", "Anulada"]);
+  const accionables: typeof solicitudes = [];
   for (const s of solicitudes) {
+    if (s.estado === nuevoEstado || ESTADOS_CERRADOS.has(s.estado)) continue;
     if (!(TRANSICIONES_VALIDAS[s.estado] ?? []).includes(nuevoEstado)) {
-      return fail(`Este pedido tiene productos en "${s.estado}" y no se puede pasar a "${nuevoEstado}".`, 409);
+      return fail(`Este pedido tiene un producto en "${s.estado}" que no puede pasar a "${nuevoEstado}".`, 409);
     }
+    accionables.push(s);
+  }
+  if (accionables.length === 0) {
+    return fail("Todos los productos de este pedido ya estaban resueltos.", 409);
   }
 
   const venceEn = nuevoEstado === "Reservada" ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() : undefined;
 
-  for (const s of solicitudes) {
+  for (const s of accionables) {
     const reservaStockAhora = nuevoEstado === "Reservada" && s.estado === "Pendiente";
     const entregaDirecta = nuevoEstado === "Entregada" && s.estado === "Pendiente";
     const devuelveStock =
@@ -99,23 +109,26 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
       },
       { count: "exact" }
     )
-    .eq("pedido_id", params.id)
+    .in(
+      "id",
+      accionables.map((s) => s.id)
+    )
     .select();
   if (error) return fromSupabaseError(error);
   if (count === 0) return fail("No tienes permiso, o el pedido no existe.", 403);
 
-  const primera = solicitudes[0];
+  const primera = accionables[0];
   if (primera.correo_solicitante) {
     after(async () => {
       try {
-        const total = solicitudes.reduce((acc, s) => {
+        const total = accionables.reduce((acc, s) => {
           const producto = s.producto as { precio: number } | null;
           return acc + (producto?.precio ?? 0) * s.cantidad;
         }, 0);
         await avisarResultadoPedidoMerch({
           correo: primera.correo_solicitante!,
           nombre: primera.solicitante,
-          items: solicitudes.map((s) => ({
+          items: accionables.map((s) => ({
             producto: (s.producto as { nombre: string } | null)?.nombre ?? "Producto",
             cantidad: s.cantidad,
           })),
