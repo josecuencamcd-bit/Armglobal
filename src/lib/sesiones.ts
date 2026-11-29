@@ -24,6 +24,15 @@ export const TALLAS = ["XS", "S", "M", "L", "XL", "XXL"] as const;
  * accesorios, tazas, termo"). No confundir con Polera/Polerón (tipo de
  * prenda, sin categoría propia). */
 export const CATEGORIAS_MERCH = ["Vestuario", "Libros", "Accesorios", "Tazas", "Termos", "Otros"] as const;
+/** Mismo enum `merch_tipo_prenda_t` que en Postgres — qué prenda es cada
+ * variante de un producto Vestuario (José, 29-nov: "debe tener la opcion
+ * si es polera, poleron, o gorra"). */
+export const TIPOS_PRENDA = ["Polera", "Polerón", "Gorra"] as const;
+/** Sugerencias para el buscador de color de cada variante (José, 29-nov:
+ * "los colores seria negro, blanco, azul, amarillo, gris, verde, celeste.
+ * en caso sea otro lo deje escribir") — es solo una lista de referencia
+ * para un <datalist>, no un enum: cualquier texto sigue siendo válido. */
+export const COLORES_SUGERIDOS = ["Negro", "Blanco", "Azul", "Amarillo", "Gris", "Verde", "Celeste"] as const;
 export const ENCUENTROS: Record<string, string[]> = {
   "Punta Arenas": ["Jueves PM", "Domingo AM", "Domingo PM", "Evento Especial"],
   "Puerto Natales": ["Domingo AM"],

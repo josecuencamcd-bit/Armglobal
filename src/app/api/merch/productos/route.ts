@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
-import { CAMPUS, CATEGORIAS_MERCH, TALLAS } from "@/lib/sesiones";
+import { CAMPUS, CATEGORIAS_MERCH, TALLAS, TIPOS_PRENDA } from "@/lib/sesiones";
 import { z } from "zod";
 
 /**
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const supabase = await createClient();
   let query = supabase
     .from("merch_productos")
-    .select("*, variantes:merch_producto_variantes(id, talla, color, stock)")
+    .select("*, variantes:merch_producto_variantes(id, tipo, talla, color, stock)")
     .eq("campus", campus)
     .order("nombre");
   if (soloActivos) query = query.eq("activo", true);
@@ -33,6 +33,7 @@ export async function GET(req: Request) {
 const FOTO_REGEX = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 
 const VarianteSchema = z.object({
+  tipo: z.enum(TIPOS_PRENDA, { error: () => "Elige si es polera, polerón o gorra." }),
   talla: z.enum(TALLAS, { error: () => "Talla no válida." }),
   color: z.string().trim().max(40).default(""),
   stock: z.number().int().min(0).max(1_000_000).default(0),
@@ -76,7 +77,7 @@ export async function POST(req: Request) {
   if (variantes && variantes.length > 0) {
     const { error: errVar } = await supabase
       .from("merch_producto_variantes")
-      .insert(variantes.map((v) => ({ producto_id: data.id, talla: v.talla, color: v.color, stock: v.stock })));
+      .insert(variantes.map((v) => ({ producto_id: data.id, tipo: v.tipo, talla: v.talla, color: v.color, stock: v.stock })));
     if (errVar) return fromSupabaseError(errVar);
   }
 

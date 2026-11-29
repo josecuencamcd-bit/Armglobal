@@ -3,7 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
-type Variante = { id: number; talla: string; color: string; stock: number };
+type Variante = { id: number; tipo: string; talla: string; color: string; stock: number };
 
 type Producto = {
   id: number;
@@ -196,7 +196,7 @@ function VitrinaPublica() {
                     <select value={varianteId} onChange={(e) => setVarianteId(Number(e.target.value))}>
                       {seleccionado.variantes.map((v) => (
                         <option key={v.id} value={v.id} disabled={v.stock <= 0}>
-                          {v.talla}{v.color ? ` · ${v.color}` : ""} — {v.stock <= 0 ? "agotado" : `quedan ${v.stock}`}
+                          {v.tipo} · {v.talla}{v.color ? ` · ${v.color}` : ""} — {v.stock <= 0 ? "agotado" : `quedan ${v.stock}`}
                         </option>
                       ))}
                     </select>

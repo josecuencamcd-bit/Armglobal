@@ -1,17 +1,18 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
-import { TALLAS } from "@/lib/sesiones";
+import { TALLAS, TIPOS_PRENDA } from "@/lib/sesiones";
 import { z } from "zod";
 
 /**
  * Corregir una talla/color ya cargada (José, 29-nov: "tengo que editar" —
- * se equivocó al cargar las poleras). Edita el stock/talla/color directo,
- * sin pasar por el ledger de movimientos (eso es para ventas/entradas
- * reales, no para corregir un error de carga). RLS de
+ * se equivocó al cargar las poleras). Edita el stock/tipo/talla/color
+ * directo, sin pasar por el ledger de movimientos (eso es para ventas/
+ * entradas reales, no para corregir un error de carga). RLS de
  * merch_producto_variantes ya exige área Merch o Admin app del campus del
  * producto dueño.
  */
 const EdicionVarianteSchema = z.object({
+  tipo: z.enum(TIPOS_PRENDA, { error: () => "Elige si es polera, polerón o gorra." }).optional(),
   talla: z.enum(TALLAS, { error: () => "Talla no válida." }).optional(),
   color: z.string().trim().max(40).optional(),
   stock: z.number().int().min(0).max(1_000_000).optional(),

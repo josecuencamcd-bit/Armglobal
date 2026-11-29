@@ -1199,6 +1199,7 @@ export type Database = {
           producto_id: number
           stock: number
           talla: Database["public"]["Enums"]["merch_talla_t"]
+          tipo: Database["public"]["Enums"]["merch_tipo_prenda_t"]
         }
         Insert: {
           actualizado_en?: string
@@ -1208,6 +1209,7 @@ export type Database = {
           producto_id: number
           stock?: number
           talla: Database["public"]["Enums"]["merch_talla_t"]
+          tipo?: Database["public"]["Enums"]["merch_tipo_prenda_t"]
         }
         Update: {
           actualizado_en?: string
@@ -1217,6 +1219,7 @@ export type Database = {
           producto_id?: number
           stock?: number
           talla?: Database["public"]["Enums"]["merch_talla_t"]
+          tipo?: Database["public"]["Enums"]["merch_tipo_prenda_t"]
         }
         Relationships: [
           {
@@ -2223,6 +2226,7 @@ export type Database = {
         | "Termos"
         | "Otros"
       merch_talla_t: "XS" | "S" | "M" | "L" | "XL" | "XXL"
+      merch_tipo_prenda_t: "Polera" | "Polerón" | "Gorra"
       metodo_pago_t: "Tarjeta" | "Efectivo" | "Transferencia"
       modalidad_t: "Presencial" | "Virtual"
       rol_t:
@@ -2398,6 +2402,7 @@ export const Constants = {
         "Otros",
       ],
       merch_talla_t: ["XS", "S", "M", "L", "XL", "XXL"],
+      merch_tipo_prenda_t: ["Polera", "Polerón", "Gorra"],
       metodo_pago_t: ["Tarjeta", "Efectivo", "Transferencia"],
       modalidad_t: ["Presencial", "Virtual"],
       rol_t: [

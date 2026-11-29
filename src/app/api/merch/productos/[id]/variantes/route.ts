@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
-import { TALLAS } from "@/lib/sesiones";
+import { TALLAS, TIPOS_PRENDA } from "@/lib/sesiones";
 import { z } from "zod";
 
 /**
@@ -11,6 +11,7 @@ import { z } from "zod";
  * acá solo se valida que el producto exista y se recalcula el stock total.
  */
 const NuevaVarianteSchema = z.object({
+  tipo: z.enum(TIPOS_PRENDA, { error: () => "Elige si es polera, polerón o gorra." }),
   talla: z.enum(TALLAS, { error: () => "Talla no válida." }),
   color: z.string().trim().max(40).default(""),
   stock: z.number().int().min(0).max(1_000_000).default(0),

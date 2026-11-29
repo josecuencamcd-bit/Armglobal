@@ -1,9 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CATEGORIAS_MERCH, TALLAS } from "@/lib/sesiones";
+import { CATEGORIAS_MERCH, TALLAS, TIPOS_PRENDA, COLORES_SUGERIDOS } from "@/lib/sesiones";
 
-type Variante = { id: number; talla: string; color: string; stock: number };
+type Variante = { id: number; tipo: string; talla: string; color: string; stock: number };
+
+/** Texto de referencia de "Descripción" según la categoría elegida (José,
+ * 29-nov: "los escritos opcionales hay que mejorarlo de acuerdo a lo que se
+ * debe colocar realmente") — antes era siempre el ejemplo de un libro. */
+function placeholderDescripcion(categoria: string): string {
+  switch (categoria) {
+    case "Vestuario": return "Ej: Algodón peinado 180 grs, corte unisex";
+    case "Libros": return "Ej: Tapa blanda, 180 páginas";
+    case "Accesorios": return "Ej: Llavero metálico, 5 cm";
+    case "Tazas": return "Ej: Cerámica, 350 ml";
+    case "Termos": return "Ej: Acero inoxidable, 500 ml";
+    default: return "Detalles del producto (opcional)";
+  }
+}
 
 type Producto = {
   id: number;
@@ -146,7 +160,8 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   // sin controlar) porque Vestuario cambia los campos que se muestran
   // (José, 29-nov: "que sea dinámico, depende del producto que se vaya").
   const [categoriaNueva, setCategoriaNueva] = useState("Otros");
-  const [variantesNuevas, setVariantesNuevas] = useState<{ talla: string; color: string; stock: number }[]>([]);
+  const [variantesNuevas, setVariantesNuevas] = useState<{ tipo: string; talla: string; color: string; stock: number }[]>([]);
+  const [tipoNuevo, setTipoNuevo] = useState<string>(TIPOS_PRENDA[0]);
   const [tallaNueva, setTallaNueva] = useState<string>(TALLAS[0]);
   const [colorNuevo, setColorNuevo] = useState("");
   const [stockVarianteNueva, setStockVarianteNueva] = useState(0);
@@ -249,23 +264,23 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   }
 
   function agregarVarianteNueva() {
-    if (variantesNuevas.some((v) => v.talla === tallaNueva && v.color.trim() === colorNuevo.trim())) {
-      setError("Esa talla y color ya están agregados.");
+    if (variantesNuevas.some((v) => v.tipo === tipoNuevo && v.talla === tallaNueva && v.color.trim() === colorNuevo.trim())) {
+      setError("Esa prenda, talla y color ya están agregados.");
       return;
     }
-    setVariantesNuevas((prev) => [...prev, { talla: tallaNueva, color: colorNuevo.trim(), stock: Math.max(0, stockVarianteNueva) }]);
+    setVariantesNuevas((prev) => [...prev, { tipo: tipoNuevo, talla: tallaNueva, color: colorNuevo.trim(), stock: Math.max(0, stockVarianteNueva) }]);
     setColorNuevo("");
     setStockVarianteNueva(0);
   }
 
   // Sumar una talla/color nueva a un producto Vestuario que ya existe.
-  async function agregarVarianteExistente(productoId: number, talla: string, color: string, stock: number) {
+  async function agregarVarianteExistente(productoId: number, tipo: string, talla: string, color: string, stock: number) {
     setOcupado(`variante-${productoId}`);
     setError(null);
     const res = await fetch(`/api/merch/productos/${productoId}/variantes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ talla, color, stock }),
+      body: JSON.stringify({ tipo, talla, color, stock }),
     });
     const json = await res.json();
     setOcupado(null);
@@ -494,6 +509,12 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
 
   return (
     <>
+      {/* Sugerencias de color para todos los campos "Color" de este panel
+       * (José, 29-nov: "colores... en caso sea otro lo deje escribir") —
+       * un <datalist> deja escribir cualquier texto y sugiere estos. */}
+      <datalist id="colores-merch">
+        {COLORES_SUGERIDOS.map((c) => <option key={c} value={c} />)}
+      </datalist>
       {solicitudesPolera && solicitudesPolera.length > 0 && (
         <div className="tarjeta stack" style={{ marginBottom: 16 }}>
           <span className="label">Solicitudes de polera / polerón</span>
@@ -598,7 +619,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
               <div key={s.id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 8 }}>
                 <div>
                   <b>{prod?.nombre ?? "Producto"}</b> × {s.cantidad}
-                  {variante && <span className="muted"> ({variante.talla}{variante.color ? ` · ${variante.color}` : ""})</span>}
+                  {variante && <span className="muted"> ({variante.tipo} · {variante.talla}{variante.color ? ` · ${variante.color}` : ""})</span>}
                   {(reservada || entregada) && (
                     <span style={{ marginLeft: 6, fontSize: "0.68rem", padding: "2px 6px", borderRadius: 6, background: "var(--surface-2)" }}>
                       {reservada ? "Reservada" : "Entregada"}
@@ -715,7 +736,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
         </div>
         <div className="campo">
           <label>Descripción (opcional)</label>
-          <input name="descripcion" placeholder="Ej: Tapa blanda, 180 páginas" maxLength={200} />
+          <input name="descripcion" placeholder={placeholderDescripcion(categoriaNueva)} maxLength={200} />
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <div className="campo" style={{ flex: 1 }}>
@@ -735,10 +756,10 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
          * colores disponibles... y las tallas disponibles"). */}
         {categoriaNueva === "Vestuario" && (
           <div className="tarjeta" style={{ display: "flex", flexDirection: "column", gap: 8, padding: 10 }}>
-            <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>Tallas y colores disponibles</p>
+            <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>Prendas, tallas y colores disponibles</p>
             {variantesNuevas.map((v, i) => (
               <div key={i} className="eco-row">
-                <span style={{ fontSize: "0.82rem" }}>{v.talla}{v.color ? ` · ${v.color}` : ""}</span>
+                <span style={{ fontSize: "0.82rem" }}>{v.tipo} · {v.talla}{v.color ? ` · ${v.color}` : ""}</span>
                 <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
                   <span className="eco-badge ok">{v.stock} un.</span>
                   <button
@@ -751,12 +772,15 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
               </div>
             ))}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <select value={tipoNuevo} onChange={(e) => setTipoNuevo(e.target.value)} className="input-suelto" style={{ width: "auto", fontSize: "0.8rem" }}>
+                {TIPOS_PRENDA.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
               <select value={tallaNueva} onChange={(e) => setTallaNueva(e.target.value)} className="input-suelto" style={{ width: "auto", fontSize: "0.8rem" }}>
                 {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
               <input
                 type="text" value={colorNuevo} onChange={(e) => setColorNuevo(e.target.value)}
-                placeholder="Color (ej: Negro)" maxLength={40}
+                placeholder="Color (ej: Negro)" maxLength={40} list="colores-merch"
                 className="input-suelto" style={{ width: 120, fontSize: "0.8rem" }}
               />
               <input
@@ -785,7 +809,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             onMovimiento={(tipo, cant, metodo, nota, varianteId) => registrarMovimiento(p.id, tipo, cant, metodo, nota, varianteId)}
             onReservar={(cant, solicitante, metodo, nota, telefono, correo, varianteId) =>
               reservarProducto(p.id, cant, solicitante, metodo, nota, telefono, correo, varianteId)}
-            onAgregarVariante={(talla, color, stock) => agregarVarianteExistente(p.id, talla, color, stock)}
+            onAgregarVariante={(tipo, talla, color, stock) => agregarVarianteExistente(p.id, tipo, talla, color, stock)}
             onEditarProducto={(cambios) => editarProducto(p.id, cambios)}
             onEditarVariante={(varianteId, cambios) => editarVariante(p.id, varianteId, cambios)}
             onEliminarVariante={(varianteId) => eliminarVariante(p.id, varianteId)}
@@ -907,9 +931,9 @@ function ProductoFila({
     cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial",
     nota?: string, telefono?: string, correo?: string, varianteId?: number
   ) => void;
-  onAgregarVariante: (talla: string, color: string, stock: number) => void;
+  onAgregarVariante: (tipo: string, talla: string, color: string, stock: number) => void;
   onEditarProducto: (cambios: { nombre: string; descripcion?: string; precio: number; categoria: string }) => void;
-  onEditarVariante: (varianteId: number, cambios: { talla?: string; color?: string; stock?: number }) => void;
+  onEditarVariante: (varianteId: number, cambios: { tipo?: string; talla?: string; color?: string; stock?: number }) => void;
   onEliminarVariante: (varianteId: number) => void;
 }) {
   // number | "": permite dejar el campo vacío mientras se escribe (p.ej.
@@ -944,6 +968,7 @@ function ProductoFila({
   const tieneVariantes = producto.variantes.length > 0;
   const [varianteId, setVarianteId] = useState<number | "">(producto.variantes[0]?.id ?? "");
   const [agregandoVariante, setAgregandoVariante] = useState(false);
+  const [tipoVarianteNueva, setTipoVarianteNueva] = useState<string>(TIPOS_PRENDA[0]);
   const [tallaVarianteNueva, setTallaVarianteNueva] = useState<string>(TALLAS[0]);
   const [colorVarianteNueva, setColorVarianteNueva] = useState("");
 
@@ -956,7 +981,7 @@ function ProductoFila({
   const [descripcionEdit, setDescripcionEdit] = useState(producto.descripcion ?? "");
   const [precioEdit, setPrecioEdit] = useState(producto.precio);
   const [categoriaEdit, setCategoriaEdit] = useState(producto.categoria);
-  const [variantesEdit, setVariantesEdit] = useState<Record<number, { talla: string; color: string; stock: number }>>({});
+  const [variantesEdit, setVariantesEdit] = useState<Record<number, { tipo: string; talla: string; color: string; stock: number }>>({});
   const editandoId = ocupado === `editar-${producto.id}`;
 
   function abrirEdicion() {
@@ -964,7 +989,7 @@ function ProductoFila({
     setDescripcionEdit(producto.descripcion ?? "");
     setPrecioEdit(producto.precio);
     setCategoriaEdit(producto.categoria);
-    setVariantesEdit(Object.fromEntries(producto.variantes.map((v) => [v.id, { talla: v.talla, color: v.color, stock: v.stock }])));
+    setVariantesEdit(Object.fromEntries(producto.variantes.map((v) => [v.id, { tipo: v.tipo, talla: v.talla, color: v.color, stock: v.stock }])));
     setEditando(true);
   }
 
@@ -978,7 +1003,7 @@ function ProductoFila({
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }}>
               {producto.variantes.map((v) => (
                 <span key={v.id} className="chip" style={{ fontSize: "0.68rem", padding: "2px 8px", minHeight: "auto" }}>
-                  {v.talla}{v.color ? ` · ${v.color}` : ""}: {v.stock}
+                  {v.tipo} · {v.talla}{v.color ? ` · ${v.color}` : ""}: {v.stock}
                 </span>
               ))}
             </div>
@@ -1014,7 +1039,7 @@ function ProductoFila({
           </div>
           <div className="campo">
             <label>Descripción</label>
-            <input value={descripcionEdit} onChange={(e) => setDescripcionEdit(e.target.value)} maxLength={200} />
+            <input value={descripcionEdit} onChange={(e) => setDescripcionEdit(e.target.value)} placeholder={placeholderDescripcion(categoriaEdit)} maxLength={200} />
           </div>
           <div className="campo">
             <label>Precio</label>
@@ -1023,12 +1048,18 @@ function ProductoFila({
 
           {producto.variantes.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>Tallas y colores</p>
+              <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>Prendas, tallas y colores</p>
               {producto.variantes.map((v) => {
-                const edit = variantesEdit[v.id] ?? { talla: v.talla, color: v.color, stock: v.stock };
+                const edit = variantesEdit[v.id] ?? { tipo: v.tipo, talla: v.talla, color: v.color, stock: v.stock };
                 const ocupadaVariante = ocupado === `variante-${v.id}`;
                 return (
                   <div key={v.id} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    <select
+                      value={edit.tipo} className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}
+                      onChange={(e) => setVariantesEdit((prev) => ({ ...prev, [v.id]: { ...edit, tipo: e.target.value } }))}
+                    >
+                      {TIPOS_PRENDA.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
                     <select
                       value={edit.talla} className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}
                       onChange={(e) => setVariantesEdit((prev) => ({ ...prev, [v.id]: { ...edit, talla: e.target.value } }))}
@@ -1036,7 +1067,7 @@ function ProductoFila({
                       {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
                     </select>
                     <input
-                      type="text" value={edit.color} placeholder="Color" maxLength={40}
+                      type="text" value={edit.color} placeholder="Color" maxLength={40} list="colores-merch"
                       className="input-suelto" style={{ width: 100, fontSize: "0.76rem" }}
                       onChange={(e) => setVariantesEdit((prev) => ({ ...prev, [v.id]: { ...edit, color: e.target.value } }))}
                     />
@@ -1119,7 +1150,7 @@ function ProductoFila({
             className="input-suelto" style={{ width: "auto", fontSize: "0.78rem" }}
           >
             {producto.variantes.map((v) => (
-              <option key={v.id} value={v.id}>{v.talla}{v.color ? ` · ${v.color}` : ""} (quedan {v.stock})</option>
+              <option key={v.id} value={v.id}>{v.tipo} · {v.talla}{v.color ? ` · ${v.color}` : ""} (quedan {v.stock})</option>
             ))}
           </select>
           <button
@@ -1132,16 +1163,19 @@ function ProductoFila({
       )}
       {agregandoVariante && (
         <div className="tarjeta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", padding: 10 }}>
+          <select value={tipoVarianteNueva} onChange={(e) => setTipoVarianteNueva(e.target.value)} className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}>
+            {TIPOS_PRENDA.map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
           <select value={tallaVarianteNueva} onChange={(e) => setTallaVarianteNueva(e.target.value)} className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}>
             {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
           <input
             type="text" value={colorVarianteNueva} onChange={(e) => setColorVarianteNueva(e.target.value)}
-            placeholder="Color" maxLength={40} className="input-suelto" style={{ width: 110, fontSize: "0.76rem" }}
+            placeholder="Color" maxLength={40} list="colores-merch" className="input-suelto" style={{ width: 110, fontSize: "0.76rem" }}
           />
           <button
             type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-            onClick={() => { onAgregarVariante(tallaVarianteNueva, colorVarianteNueva.trim(), 0); setColorVarianteNueva(""); setAgregandoVariante(false); }}
+            onClick={() => { onAgregarVariante(tipoVarianteNueva, tallaVarianteNueva, colorVarianteNueva.trim(), 0); setColorVarianteNueva(""); setAgregandoVariante(false); }}
           >
             Agregar
           </button>

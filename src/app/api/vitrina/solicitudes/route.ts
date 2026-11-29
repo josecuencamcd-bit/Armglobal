@@ -45,7 +45,7 @@ export async function POST(req: Request) {
 
   const { data: producto, error: errProd } = await admin
     .from("merch_productos")
-    .select("id, nombre, descripcion, precio, stock, activo, campus, variantes:merch_producto_variantes(id, talla, color, stock)")
+    .select("id, nombre, descripcion, precio, stock, activo, campus, variantes:merch_producto_variantes(id, tipo, talla, color, stock)")
     .eq("id", resto.producto_id)
     .maybeSingle();
   if (errProd) return fail(errProd.message, 400);
