@@ -923,13 +923,15 @@ export default function EquiposPage() {
               <span className="muted">Ver →</span>
             </Link>
           )}
-          <Link href="/estadisticas" className="eco-row" style={{ textDecoration: "none", color: "inherit" }}>
-            <div>
-              <b>Asistencia del equipo</b>
-              <small>Cuántas veces sirvió o faltó cada integrante (7/15/30 días).</small>
-            </div>
-            <span className="muted">Ver →</span>
-          </Link>
+          {area !== "Merch" && (
+            <Link href="/estadisticas" className="eco-row" style={{ textDecoration: "none", color: "inherit" }}>
+              <div>
+                <b>Asistencia del equipo</b>
+                <small>Cuántas veces sirvió o faltó cada integrante (7/15/30 días).</small>
+              </div>
+              <span className="muted">Ver →</span>
+            </Link>
+          )}
           {area === "Merch" && (
             <a href="#merch-inventario" className="eco-row" style={{ textDecoration: "none", color: "inherit" }}>
               <div>
@@ -1137,6 +1139,14 @@ export default function EquiposPage() {
         </div>
       )}
 
+      {/* Lo de abajo (integrantes, cumpleaños, ficha de servicio con
+       * disponibilidad por horario de culto) es para equipos que sirven en
+       * un horario de servicio — Worship, Kids, Técnica, etc. Merch no
+       * tiene "turnos de servicio", se gestiona por área/sirve en Perfiles
+       * nada más, así que mostrar esto acá era mezclar las dos cosas
+       * (José, 29-nov: "se están mezclando..."). */}
+      {area !== "Merch" && (
+      <>
       <div className="eco-cards" style={{ marginBottom: 16 }}>
         <div className="eco-card"><span>Integrantes</span><b>{activos.length}</b></div>
         <div className="eco-card"><span>Años en la iglesia (prom.)</span><b>{promIglesia ?? "—"}</b></div>
@@ -1790,6 +1800,8 @@ export default function EquiposPage() {
           />
         </div>
       ))}
+      </>
+      )}
     </div>
   );
 }
