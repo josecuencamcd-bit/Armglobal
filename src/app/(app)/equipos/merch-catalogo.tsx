@@ -290,6 +290,23 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     if (informe) await generarInforme();
   }
 
+  async function reservarProducto(
+    productoId: number, cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial", nota?: string
+  ) {
+    setOcupado(`reserva-${productoId}`);
+    setError(null);
+    const res = await fetch(`/api/merch/productos/${productoId}/reservar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cantidad, solicitante, metodo_pago: metodoPago, nota }),
+    });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setError(json.error); return; }
+    await cargar();
+    if (informe) await generarInforme();
+  }
+
   async function resolverSolicitud(id: number, estado: "Reservada" | "Entregada" | "Rechazada" | "Anulada") {
     setOcupado(`sol-${id}`);
     setError(null);
@@ -513,7 +530,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                         className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
                         disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Rechazada")}
                       >
-                        {reservada ? "Cancelar reserva" : "Rechazar"}
+                        {reservada ? "Anular reserva" : "Rechazar"}
                       </button>
                       {!reservada && (
                         <button
@@ -612,6 +629,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             onQuitarFoto={(i) => quitarFotoProducto(p.id, fotosDe(p), i)}
             onActivo={(v) => cambiarActivo(p.id, v)}
             onMovimiento={(tipo, cant, metodo, nota) => registrarMovimiento(p.id, tipo, cant, metodo, nota)}
+            onReservar={(cant, solicitante, metodo, nota) => reservarProducto(p.id, cant, solicitante, metodo, nota)}
           />
         ))}
         {productos?.length === 0 && <p className="muted">Todavía no hay productos en el catálogo.</p>}
@@ -691,7 +709,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
 }
 
 function ProductoFila({
-  producto, ocupado, onAgregarFoto, onQuitarFoto, onActivo, onMovimiento,
+  producto, ocupado, onAgregarFoto, onQuitarFoto, onActivo, onMovimiento, onReservar,
 }: {
   producto: Producto;
   ocupado: number | string | null;
@@ -699,6 +717,7 @@ function ProductoFila({
   onQuitarFoto: (index: number) => void;
   onActivo: (v: boolean) => void;
   onMovimiento: (tipo: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string) => void;
+  onReservar: (cantidad: number, solicitante: string, metodoPago: "Transferencia" | "Presencial", nota?: string) => void;
 }) {
   // number | "": permite dejar el campo vacío mientras se escribe (p.ej.
   // borrar "1" para tipear otra cantidad) — forzar a 1 en cada tecla
@@ -711,9 +730,17 @@ function ProductoFila({
   // guardada en el movimiento y se ve en el informe; se limpia después de
   // registrar para no arrastrarla a la próxima venta.
   const [nota, setNota] = useState("");
+  // Reserva manual (José, 29-nov: "Registrar venta" no dejaba separar un
+  // paso de reserva — alguien que se lleva algo sin pagar/retirar todavía).
+  // Crea una solicitud "Reservada" de verdad: aparece en "Solicitudes de
+  // compra pendientes" con los mismos botones "Anular reserva"/"Entregar".
+  const [reservando, setReservando] = useState(false);
+  const [nombreReserva, setNombreReserva] = useState("");
+  const [metodoPagoReserva, setMetodoPagoReserva] = useState<"Transferencia" | "Presencial">("Presencial");
   const subiendoFoto = ocupado === `foto-${producto.id}`;
   const cambiandoActivo = ocupado === `activo-${producto.id}`;
   const moviendo = ocupado === `mov-${producto.id}`;
+  const reservandoAhora = ocupado === `reserva-${producto.id}`;
   const fotos = fotosDe(producto);
 
   return (
@@ -801,7 +828,40 @@ function ProductoFila({
         >
           Registrar venta
         </button>
+        <button
+          type="button" className="muted" style={{ background: "none", border: "none", padding: 0, fontSize: "0.76rem", textDecoration: "underline", cursor: "pointer" }}
+          onClick={() => setReservando((v) => !v)}
+        >
+          {reservando ? "Cerrar" : "Reservar para alguien ›"}
+        </button>
       </div>
+
+      {reservando && (
+        <div className="tarjeta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", padding: 10 }}>
+          <input
+            type="text" value={nombreReserva} onChange={(e) => setNombreReserva(e.target.value)}
+            placeholder="Nombre de quien reserva" maxLength={120}
+            className="input-suelto" style={{ flex: 1, minWidth: 140, fontSize: "0.76rem" }}
+          />
+          <select
+            value={metodoPagoReserva} onChange={(e) => setMetodoPagoReserva(e.target.value as "Transferencia" | "Presencial")}
+            className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}
+          >
+            <option value="Presencial">Paga al retirar</option>
+            <option value="Transferencia">Ya transfirió</option>
+          </select>
+          <button
+            type="button" className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
+            disabled={reservandoAhora || !nombreReserva.trim()}
+            onClick={() => {
+              onReservar(cantidadValida, nombreReserva.trim(), metodoPagoReserva, nota.trim() || undefined);
+              setNombreReserva(""); setNota(""); setReservando(false);
+            }}
+          >
+            {reservandoAhora ? "…" : "Reservar"}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
