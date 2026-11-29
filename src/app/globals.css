@@ -258,6 +258,26 @@ textarea:focus-visible,
 
 .campo select:disabled { opacity: 0.55; cursor: not-allowed; }
 
+/* Para un input/select suelto, fuera de un bloque ".campo" con label (p.ej.
+ * una nota o cantidad metidas en la misma fila de una acción) — mismo
+ * oscuro de arriba, sin el wrapper. Sin esto quedan con el blanco por
+ * defecto del navegador, que desentona fuerte con el resto de la app. */
+.input-suelto {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 6px 8px;
+}
+.input-suelto::placeholder { color: var(--muted); opacity: 0.8; }
+.input-suelto:hover { border-color: var(--hud-line-2); }
+.input-suelto:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.16);
+  background: var(--surface);
+}
+
 .boton {
   background: var(--gold-grad);
   color: var(--accent-ink);

@@ -333,7 +333,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                     type="text" value={notasSolicitud[s.id] ?? ""}
                     onChange={(e) => setNotasSolicitud((prev) => ({ ...prev, [s.id]: e.target.value }))}
                     placeholder={reservada ? "Nota (opcional)" : "Nota (ej: retira el 5/12 de 10 a 12)"} maxLength={300}
-                    style={{ width: 170, fontSize: "0.76rem", padding: "6px 8px" }}
+                    className="input-suelto" style={{ width: 170, fontSize: "0.76rem" }}
                   />
                   <button
                     className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
@@ -565,7 +565,7 @@ function ProductoFila({
           type="number" min={1} value={cantidad}
           onChange={(e) => setCantidad(e.target.value === "" ? "" : Number(e.target.value))}
           onBlur={() => setCantidad(cantidadValida)}
-          style={{ width: 70 }}
+          className="input-suelto" style={{ width: 70 }}
         />
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
@@ -573,7 +573,10 @@ function ProductoFila({
         >
           + Cargar stock
         </button>
-        <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value as MetodoPago)} style={{ width: "auto", fontSize: "0.76rem", padding: "6px 8px" }}>
+        <select
+          value={metodoPago} onChange={(e) => setMetodoPago(e.target.value as MetodoPago)}
+          className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}
+        >
           <option value="Efectivo">Efectivo</option>
           <option value="Transferencia">Transferencia</option>
           <option value="Tarjeta">Tarjeta</option>
@@ -581,7 +584,7 @@ function ProductoFila({
         <input
           type="text" value={nota} onChange={(e) => setNota(e.target.value)}
           placeholder="Nota (ej: reservado, retira el 5/12)" maxLength={300}
-          style={{ flex: 1, minWidth: 160, fontSize: "0.76rem", padding: "6px 8px" }}
+          className="input-suelto" style={{ flex: 1, minWidth: 160, fontSize: "0.76rem" }}
         />
         <button
           type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
