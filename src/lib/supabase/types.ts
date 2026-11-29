@@ -952,6 +952,7 @@ export type Database = {
         Row: {
           actualizado_en: string
           campus: Database["public"]["Enums"]["campus_t"]
+          color: string
           creado_en: string
           id: number
           modelo: string
@@ -962,6 +963,7 @@ export type Database = {
         Insert: {
           actualizado_en?: string
           campus: Database["public"]["Enums"]["campus_t"]
+          color?: string
           creado_en?: string
           id?: never
           modelo?: string
@@ -972,6 +974,7 @@ export type Database = {
         Update: {
           actualizado_en?: string
           campus?: Database["public"]["Enums"]["campus_t"]
+          color?: string
           creado_en?: string
           id?: never
           modelo?: string
@@ -1993,6 +1996,36 @@ export type Database = {
             Args: {
               p_campus: Database["public"]["Enums"]["campus_t"]
               p_cantidad: number
+              p_modelo?: string
+              p_nota: string
+              p_por: string
+              p_talla: Database["public"]["Enums"]["merch_talla_t"]
+              p_tipo: string
+              p_tipo_mov: string
+            }
+            Returns: {
+              articulo_id: number
+              campus: Database["public"]["Enums"]["campus_t"]
+              cantidad: number
+              creado_en: string
+              fecha: string
+              id: number
+              nota: string | null
+              por: string | null
+              tipo_mov: string
+            }
+            SetofOptions: {
+              from: "*"
+              to: "merch_movimientos"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_campus: Database["public"]["Enums"]["campus_t"]
+              p_cantidad: number
+              p_color?: string
               p_modelo?: string
               p_nota: string
               p_por: string

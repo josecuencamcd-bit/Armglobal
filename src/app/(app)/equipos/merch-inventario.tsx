@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { TALLAS } from "@/lib/sesiones";
 
-type Articulo = { id: number; campus: string; tipo: string; talla: string; modelo: string; stock: number };
+type Articulo = { id: number; campus: string; tipo: string; talla: string; modelo: string; color: string; stock: number };
 type Informe = {
   stock: Articulo[];
-  ventas: { tipo: string; talla: string; modelo: string; cantidad: number; movimientos: number }[];
+  ventas: { tipo: string; talla: string; modelo: string; color: string; cantidad: number; movimientos: number }[];
   totalVendido: number;
   desde: string | null;
   hasta: string | null;
@@ -60,6 +60,7 @@ export default function MerchInventario({ campus }: { campus: string }) {
         tipo: fd.get("tipo"),
         talla: fd.get("talla"),
         modelo: fd.get("modelo") || undefined,
+        color: fd.get("color") || undefined,
         cantidad: Number(fd.get("cantidad") || 1),
         tipo_mov,
         nota: fd.get("nota") || undefined,
@@ -92,7 +93,7 @@ export default function MerchInventario({ campus }: { campus: string }) {
   // diseño), así que se listan los artículos tal cual vienen, agrupados
   // por tipo/talla y con el modelo a la vista en cada chip.
   const articulosOrdenados = [...(articulos ?? [])].sort(
-    (a, b) => a.tipo.localeCompare(b.tipo) || a.talla.localeCompare(b.talla) || a.modelo.localeCompare(b.modelo)
+    (a, b) => a.tipo.localeCompare(b.tipo) || a.talla.localeCompare(b.talla) || a.modelo.localeCompare(b.modelo) || a.color.localeCompare(b.color)
   );
 
   return (
@@ -108,7 +109,7 @@ export default function MerchInventario({ campus }: { campus: string }) {
             className="chip"
             style={{ fontSize: "0.75rem", padding: "4px 9px", minHeight: "auto" }}
           >
-            {a.tipo} {a.talla}{a.modelo ? ` · ${a.modelo}` : ""}: <b>{a.stock}</b>
+            {a.tipo} {a.talla}{a.modelo ? ` · ${a.modelo}` : ""}{a.color ? ` · ${a.color}` : ""}: <b>{a.stock}</b>
           </span>
         ))}
       </div>
@@ -139,9 +140,15 @@ export default function MerchInventario({ campus }: { campus: string }) {
               <input name="cantidad" type="number" min={1} max={10000} defaultValue={1} />
             </div>
           </div>
-          <div className="campo">
-            <label>Modelo / diseño (opcional)</label>
-            <input name="modelo" placeholder="Ej: Negra cuello V, Azul manga larga" maxLength={120} list="modelos-existentes" />
+          <div style={{ display: "flex", gap: 10 }}>
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Modelo / diseño (opcional)</label>
+              <input name="modelo" placeholder="Ej: Cuello V, Manga larga" maxLength={120} list="modelos-existentes" />
+            </div>
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Color (opcional)</label>
+              <input name="color" placeholder="Ej: Negra, Azul marino" maxLength={60} list="colores-existentes" />
+            </div>
           </div>
           <div className="campo">
             <label>Nota (opcional)</label>
@@ -177,14 +184,25 @@ export default function MerchInventario({ campus }: { campus: string }) {
               <input name="cantidad" type="number" min={1} max={10000} defaultValue={1} />
             </div>
           </div>
-          <div className="campo">
-            <label>Modelo / diseño (opcional)</label>
-            <input name="modelo" placeholder="Ej: Negra cuello V, Azul manga larga" maxLength={120} list="modelos-existentes" />
-            <datalist id="modelos-existentes">
-              {[...new Set((articulos ?? []).map((a) => a.modelo).filter(Boolean))].map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
+          <div style={{ display: "flex", gap: 10 }}>
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Modelo / diseño (opcional)</label>
+              <input name="modelo" placeholder="Ej: Cuello V, Manga larga" maxLength={120} list="modelos-existentes" />
+              <datalist id="modelos-existentes">
+                {[...new Set((articulos ?? []).map((a) => a.modelo).filter(Boolean))].map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+            </div>
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Color (opcional)</label>
+              <input name="color" placeholder="Ej: Negra, Azul marino" maxLength={60} list="colores-existentes" />
+              <datalist id="colores-existentes">
+                {[...new Set((articulos ?? []).map((a) => a.color).filter(Boolean))].map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
           </div>
           <div className="campo">
             <label>Nota (opcional)</label>
@@ -225,9 +243,9 @@ export default function MerchInventario({ campus }: { campus: string }) {
             </p>
             {informe.ventas.length === 0 && <p className="muted">Sin movimientos en ese rango.</p>}
             {informe.ventas.map((v) => (
-              <div key={`${v.tipo}-${v.talla}-${v.modelo}`} className="eco-row">
+              <div key={`${v.tipo}-${v.talla}-${v.modelo}-${v.color}`} className="eco-row">
                 <div>
-                  <b>{v.tipo} {v.talla}{v.modelo ? ` · ${v.modelo}` : ""}</b>
+                  <b>{v.tipo} {v.talla}{v.modelo ? ` · ${v.modelo}` : ""}{v.color ? ` · ${v.color}` : ""}</b>
                   <small>{v.movimientos} {v.movimientos === 1 ? "movimiento" : "movimientos"}</small>
                 </div>
                 <span className="eco-badge ok">{v.cantidad} un.</span>

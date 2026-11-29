@@ -38,12 +38,12 @@ export async function GET(req: Request) {
   const { data: movimientos, error: errMov } = await movQuery;
   if (errMov) return fromSupabaseError(errMov);
 
-  const resumen = new Map<string, { tipo: string; talla: string; modelo: string; cantidad: number; movimientos: number }>();
+  const resumen = new Map<string, { tipo: string; talla: string; modelo: string; color: string; cantidad: number; movimientos: number }>();
   for (const m of movimientos ?? []) {
     const art = idPorArticulo.get(m.articulo_id);
     if (!art) continue;
-    const clave = `${art.tipo}__${art.talla}__${art.modelo ?? ""}`;
-    const actual = resumen.get(clave) ?? { tipo: art.tipo, talla: art.talla, modelo: art.modelo ?? "", cantidad: 0, movimientos: 0 };
+    const clave = `${art.tipo}__${art.talla}__${art.modelo ?? ""}__${art.color ?? ""}`;
+    const actual = resumen.get(clave) ?? { tipo: art.tipo, talla: art.talla, modelo: art.modelo ?? "", color: art.color ?? "", cantidad: 0, movimientos: 0 };
     actual.cantidad += m.cantidad;
     actual.movimientos += 1;
     resumen.set(clave, actual);
@@ -54,11 +54,12 @@ export async function GET(req: Request) {
     tipo: idPorArticulo.get(m.articulo_id)?.tipo ?? null,
     talla: idPorArticulo.get(m.articulo_id)?.talla ?? null,
     modelo: idPorArticulo.get(m.articulo_id)?.modelo ?? null,
+    color: idPorArticulo.get(m.articulo_id)?.color ?? null,
   }));
 
   return ok({
     stock: articulos ?? [],
-    ventas: [...resumen.values()].sort((a, b) => a.tipo.localeCompare(b.tipo) || a.talla.localeCompare(b.talla) || a.modelo.localeCompare(b.modelo)),
+    ventas: [...resumen.values()].sort((a, b) => a.tipo.localeCompare(b.tipo) || a.talla.localeCompare(b.talla) || a.modelo.localeCompare(b.modelo) || a.color.localeCompare(b.color)),
     totalVendido: (movimientos ?? []).reduce((acc, m) => acc + m.cantidad, 0),
     movimientos: detalle,
     desde: desde ?? null,

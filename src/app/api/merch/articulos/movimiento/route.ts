@@ -20,6 +20,7 @@ const MovimientoSchema = z.object({
   tipo_mov: z.enum(["Entrada", "Venta"], { error: () => "Tipo de movimiento no válido." }),
   nota: z.string().trim().max(300).optional(),
   modelo: z.string().trim().max(120).optional(),
+  color: z.string().trim().max(60).optional(),
 });
 
 export async function POST(req: Request) {
@@ -39,6 +40,7 @@ export async function POST(req: Request) {
     p_nota: parsedBody.data.nota ?? "",
     p_por: identidad.perfil.correo,
     p_modelo: parsedBody.data.modelo ?? "",
+    p_color: parsedBody.data.color ?? "",
   });
   if (error) return fromSupabaseError(error);
   return ok(data, 201);
