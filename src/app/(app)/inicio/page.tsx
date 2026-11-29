@@ -137,11 +137,10 @@ export default function InicioPage() {
         if (!json.ok) return;
         const productos = (json.data as ProductoMerch[]).filter((p) => p.foto_url || p.fotos?.length);
         if (!productos.length) { setProductoMerch(null); return; }
-        // Rotación diaria (no aleatoria por render, para que no "salte" cada
-        // vez que se recarga la pantalla el mismo día) — José: que la
-        // tarjeta vaya promocionando distintos productos con el tiempo.
-        const diaDelAno = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86_400_000);
-        setProductoMerch(productos[diaDelAno % productos.length]);
+        // Rotación por visita (29-nov, José: "cada cierto tiempo") — cada
+        // vez que se abre/recarga Inicio se sortea un producto distinto,
+        // para ir promocionando el catálogo.
+        setProductoMerch(productos[Math.floor(Math.random() * productos.length)]);
       });
   }, [campusActivo]);
 
