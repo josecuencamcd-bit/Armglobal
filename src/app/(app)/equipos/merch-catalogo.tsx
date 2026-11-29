@@ -32,6 +32,7 @@ type SolicitudProducto = {
   metodo_pago: string | null;
   comprobante_url: string | null;
   creado_en: string;
+  resuelto_en: string | null;
 };
 type Informe = {
   stock: Producto[];
@@ -110,7 +111,11 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   const cargar = useCallback(async () => {
     const [rProd, rSol, rConfig] = await Promise.all([
       fetch(`/api/merch/productos?campus=${encodeURIComponent(campus)}`),
-      fetch(`/api/merch/producto-solicitudes?campus=${encodeURIComponent(campus)}&estado=Pendiente,Reservada`),
+      // Entregada entra acá también (no solo Pendiente/Reservada) para
+      // poder anular una venta reciente si se registró por error — se
+      // filtran las viejas más abajo, al mostrarlas, para no arrastrar
+      // años de historial en este panel.
+      fetch(`/api/merch/producto-solicitudes?campus=${encodeURIComponent(campus)}&estado=Pendiente,Reservada,Entregada`),
       fetch(`/api/merch/config?campus=${encodeURIComponent(campus)}`),
     ]);
     const [jProd, jSol, jConfig] = await Promise.all([rProd.json(), rSol.json(), rConfig.json()]);
@@ -118,6 +123,15 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     if (jSol.ok) setSolicitudes(jSol.data);
     if (jConfig.ok) setDatosTransferencia(jConfig.data.datos_transferencia ?? "");
   }, [campus]);
+
+  // Una Entregada solo se puede anular dentro de una ventana corta (3 días)
+  // — pasado eso ya no aparece en este panel, para no juntar años de
+  // ventas cerradas acá (el historial real vive en el informe de ingresos).
+  const ANULABLE_HORAS = 72;
+  function entregadaAnulable(s: SolicitudProducto): boolean {
+    if (s.estado !== "Entregada" || !s.resuelto_en) return false;
+    return Date.now() - new Date(s.resuelto_en).getTime() < ANULABLE_HORAS * 3600 * 1000;
+  }
 
   useEffect(() => {
     cargar();
@@ -229,7 +243,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     if (informe) await generarInforme();
   }
 
-  async function resolverSolicitud(id: number, estado: "Reservada" | "Entregada" | "Rechazada") {
+  async function resolverSolicitud(id: number, estado: "Reservada" | "Entregada" | "Rechazada" | "Anulada") {
     setOcupado(`sol-${id}`);
     setError(null);
     const nota = notasSolicitud[id]?.trim();
@@ -303,19 +317,20 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
         </button>
       </div>
 
-      {solicitudes && solicitudes.length > 0 && (
+      {solicitudes && solicitudes.filter((s) => s.estado !== "Entregada" || entregadaAnulable(s)).length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>Solicitudes de compra pendientes</p>
-          {solicitudes.map((s) => {
+          {solicitudes.filter((s) => s.estado !== "Entregada" || entregadaAnulable(s)).map((s) => {
             const prod = productos?.find((p) => p.id === s.producto_id);
             const reservada = s.estado === "Reservada";
+            const entregada = s.estado === "Entregada";
             return (
               <div key={s.id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 8 }}>
                 <div>
                   <b>{prod?.nombre ?? "Producto"}</b> × {s.cantidad}
-                  {reservada && (
+                  {(reservada || entregada) && (
                     <span style={{ marginLeft: 6, fontSize: "0.68rem", padding: "2px 6px", borderRadius: 6, background: "var(--surface-2)" }}>
-                      Reservada
+                      {reservada ? "Reservada" : "Entregada"}
                     </span>
                   )}
                   <small>
@@ -332,29 +347,40 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
                   <input
                     type="text" value={notasSolicitud[s.id] ?? ""}
                     onChange={(e) => setNotasSolicitud((prev) => ({ ...prev, [s.id]: e.target.value }))}
-                    placeholder={reservada ? "Nota (opcional)" : "Nota (ej: retira el 5/12 de 10 a 12)"} maxLength={300}
+                    placeholder={entregada ? "Nota (ej: por qué se anula)" : reservada ? "Nota (opcional)" : "Nota (ej: retira el 5/12 de 10 a 12)"} maxLength={300}
                     className="input-suelto" style={{ width: 170, fontSize: "0.76rem" }}
                   />
-                  <button
-                    className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
-                    disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Rechazada")}
-                  >
-                    {reservada ? "Cancelar reserva" : "Rechazar"}
-                  </button>
-                  {!reservada && (
+                  {entregada ? (
                     <button
                       className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
-                      disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Reservada")}
+                      disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Anulada")}
                     >
-                      Reservar
+                      {ocupado === `sol-${s.id}` ? "…" : "Anular venta"}
                     </button>
+                  ) : (
+                    <>
+                      <button
+                        className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                        disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Rechazada")}
+                      >
+                        {reservada ? "Cancelar reserva" : "Rechazar"}
+                      </button>
+                      {!reservada && (
+                        <button
+                          className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                          disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Reservada")}
+                        >
+                          Reservar
+                        </button>
+                      )}
+                      <button
+                        className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                        disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Entregada")}
+                      >
+                        {ocupado === `sol-${s.id}` ? "…" : "Entregar"}
+                      </button>
+                    </>
                   )}
-                  <button
-                    className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
-                    disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Entregada")}
-                  >
-                    {ocupado === `sol-${s.id}` ? "…" : "Entregar"}
-                  </button>
                 </span>
               </div>
             );

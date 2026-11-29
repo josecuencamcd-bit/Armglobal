@@ -273,12 +273,13 @@ export async function avisarNuevaSolicitudMerch(opts: {
 
 /** Avisa al comprador el resultado de su solicitud de compra de Merch:
  * Reservada (con la nota de cuándo/dónde retirar), Entregada (venta
- * cerrada, ya retiró) o Rechazada (no se pudo validar el pago). */
+ * cerrada, ya retiró), Rechazada (no se pudo validar el pago) o Anulada
+ * (28-nov: se deshizo una venta que ya estaba Entregada, por error). */
 export async function avisarResultadoSolicitudMerch(opts: {
   correo: string;
   nombre: string;
   producto: string;
-  estado: "Reservada" | "Entregada" | "Rechazada";
+  estado: "Reservada" | "Entregada" | "Rechazada" | "Anulada";
   nota?: string | null;
 }) {
   const titulo =
@@ -286,16 +287,23 @@ export async function avisarResultadoSolicitudMerch(opts: {
       ? `Tu compra quedó reservada — ${opts.producto}`
       : opts.estado === "Entregada"
         ? `Compra entregada — ${opts.producto}`
-        : `Sobre tu compra de ${opts.producto}`;
+        : opts.estado === "Anulada"
+          ? `Tu compra fue anulada — ${opts.producto}`
+          : `Sobre tu compra de ${opts.producto}`;
   const parrafos =
     opts.estado === "Reservada"
       ? [`¡Hola ${opts.nombre}! Validamos tu pago de "${opts.producto}" y quedó reservado a tu nombre.`, ...(opts.nota ? [opts.nota] : [])]
       : opts.estado === "Entregada"
         ? [`¡Hola ${opts.nombre}! Quedó registrado que retiraste "${opts.producto}". Gracias por tu compra.`]
-        : [
-            `¡Hola ${opts.nombre}! No pudimos validar tu solicitud de compra de "${opts.producto}".`,
-            ...(opts.nota ? [opts.nota] : ["Si crees que es un error, habla con el encargado de Merch."]),
-          ];
+        : opts.estado === "Anulada"
+          ? [
+              `¡Hola ${opts.nombre}! Tu compra de "${opts.producto}", que ya figuraba como entregada, fue anulada.`,
+              ...(opts.nota ? [opts.nota] : ["Si tienes dudas, habla con el encargado de Merch."]),
+            ]
+          : [
+              `¡Hola ${opts.nombre}! No pudimos validar tu solicitud de compra de "${opts.producto}".`,
+              ...(opts.nota ? [opts.nota] : ["Si crees que es un error, habla con el encargado de Merch."]),
+            ];
   return enviar({
     from: FROM,
     to: opts.correo,

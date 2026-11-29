@@ -8,23 +8,28 @@ import { z } from "zod";
 /**
  * Resuelve una solicitud de compra. Gate real está en RLS
  * (merch_producto_solicitudes_update: área/sirve "Merch" o Admin app).
- * Tres estados posibles desde Pendiente:
- *  - Reservada: José validó el comprobante y la reserva — el stock se
- *    descuenta YA (28-nov: "si está reservado, queda bloqueado del
- *    stock", para que no se la lleve otra persona) y la nota (p.ej.
+ * Estados posibles:
+ *  - Reservada (desde Pendiente): José validó el comprobante y la reserva —
+ *    el stock se descuenta YA (28-nov: "si está reservado, queda bloqueado
+ *    del stock", para que no se la lleve otra persona) y la nota (p.ej.
  *    "retira el 5/12 entre 10 y 12") se le manda al comprador por correo.
- *  - Entregada: cierra la venta. Si venía de "Reservada" el stock ya se
- *    había descontado ahí, así que no se vuelve a tocar; si venía directo
- *    de "Pendiente" (entrega inmediata, sin paso de reserva) se descuenta
- *    acá, igual que antes.
- *  - Rechazada: si venía de "Reservada" hay que devolver el stock que se
- *    había bloqueado; si venía de "Pendiente" no hay nada que devolver.
+ *  - Entregada (desde Pendiente o Reservada): cierra la venta. Si venía de
+ *    "Reservada" el stock ya se había descontado ahí, así que no se vuelve
+ *    a tocar; si venía directo de "Pendiente" (entrega inmediata, sin paso
+ *    de reserva) se descuenta acá, igual que antes.
+ *  - Rechazada (desde Pendiente o Reservada): si venía de "Reservada" hay
+ *    que devolver el stock que se había bloqueado; si venía de "Pendiente"
+ *    no hay nada que devolver.
+ *  - Anulada (desde Entregada): deshace una venta ya cerrada por error
+ *    (28-nov, José: "rechazar o anular venta" — una vez Entregada no había
+ *    forma de corregirla) — devuelve el stock que se había descontado,
+ *    sea al Reservar o al Entregar directo.
  * Todo movimiento de stock pasa ANTES de tocar la solicitud — si no hay
  * stock suficiente, la solicitud se queda como estaba en vez de mentir
  * sobre un inventario que no existe.
  */
 const ResolverSchema = z.object({
-  estado: z.enum(["Reservada", "Entregada", "Rechazada"], { error: () => "Estado no válido." }),
+  estado: z.enum(["Reservada", "Entregada", "Rechazada", "Anulada"], { error: () => "Estado no válido." }),
   nota: z.string().trim().max(300).optional(),
 });
 
@@ -48,9 +53,20 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
   const nuevoEstado = parsedBody.data.estado;
   const estadoActual = solicitud.estado;
 
+  const TRANSICIONES_VALIDAS: Record<string, string[]> = {
+    Pendiente: ["Reservada", "Entregada", "Rechazada"],
+    Reservada: ["Entregada", "Rechazada"],
+    Entregada: ["Anulada"],
+  };
+  if (!(TRANSICIONES_VALIDAS[estadoActual] ?? []).includes(nuevoEstado)) {
+    return fail(`Esta solicitud está "${estadoActual}" y no se puede pasar a "${nuevoEstado}".`, 409);
+  }
+
   const reservaStockAhora = nuevoEstado === "Reservada" && estadoActual === "Pendiente";
   const entregaDirecta = nuevoEstado === "Entregada" && estadoActual === "Pendiente";
-  const devuelveStock = nuevoEstado === "Rechazada" && estadoActual === "Reservada";
+  const devuelveStock =
+    (nuevoEstado === "Rechazada" && estadoActual === "Reservada") ||
+    (nuevoEstado === "Anulada" && estadoActual === "Entregada");
 
   if (reservaStockAhora || entregaDirecta) {
     const { error: errMov } = await supabase.rpc("merch_producto_registrar_movimiento", {
