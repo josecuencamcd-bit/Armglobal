@@ -95,8 +95,8 @@ async function fotoProductoADataUrl(file: File): Promise<string> {
  * Panel de gestión del catálogo general de Merch (vitrina en /merch): crear
  * productos con foto/precio, cargar stock, registrar ventas directas,
  * resolver solicitudes de compra de la vitrina y ver el informe de
- * ingresos — solo tiene sentido dentro de "Mi equipo" cuando area ===
- * "Merch"; el padre ya se encarga de eso. RLS (28-nov): cargar/editar
+ * ingresos — vive en /merch/gestionar, el padre ya se encarga del acceso.
+ * RLS (28-nov): cargar/editar
  * productos y registrar movimientos queda solo para área Merch o Admin
  * app; un Pastor (principal/de campus) puede VER todo esto (mismo acceso
  * que Jennifer) pero no puede cargar ni registrar nada. Finanzas y

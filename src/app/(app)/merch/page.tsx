@@ -55,7 +55,8 @@ async function comprobanteADataUrl(file: File): Promise<string> {
  * catálogo a todos, la solicitud no rebaja stock sola (la API recién lo
  * hace cuando el líder de Merch la marca "Entregada"). Gestionar el
  * catálogo en sí (crear productos, cargar stock, resolver solicitudes,
- * ver el informe de ingresos) vive en Mi equipo → área Merch.
+ * ver el informe de ingresos) vive en /merch/gestionar, espacio propio
+ * separado de "Mi equipo" (José, 29-nov: mezclaba las dos cosas).
  */
 export default function MerchCatalogoPage() {
   const { campusActivo } = useCampus();
@@ -149,7 +150,7 @@ export default function MerchCatalogoPage() {
 
       {puedeGestionar && (
         <Link
-          href="/equipos?area=Merch"
+          href="/merch/gestionar"
           className="boton"
           style={{
             display: "flex", alignItems: "center", justifyContent: "center", gap: 8,

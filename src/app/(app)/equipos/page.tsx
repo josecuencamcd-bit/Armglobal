@@ -7,8 +7,12 @@ import { useCampus } from "@/lib/campus-context";
 import { VolverAdministracion } from "@/lib/volver-admin";
 import { AREAS_DISPONIBILIDAD, ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
 import { FONDO_AREAS, esFin, esResponsable, esPastorC, esAppAdmin, fondosMios } from "@/lib/visibilidad-modulos";
-import MerchInventario from "./merch-inventario";
-import MerchCatalogo from "./merch-catalogo";
+
+/** Merch no se gestiona desde "Mi equipo" — tiene su propio panel en
+ * /merch/gestionar (José, 29-nov: entrar a "Equipos" para gestionar Merch
+ * mezclaba las dos cosas). Se saca solo del selector de esta página; AREAS
+ * sigue completo para Perfiles, integrantes, etc. */
+const AREAS_EQUIPO = AREAS.filter((a) => a !== "Merch");
 import VistaMiembro, { AporteEquipo } from "./vista-miembro";
 
 type Integrante = {
@@ -222,8 +226,9 @@ export default function EquiposPage() {
   const [generandoImagen, setGenerandoImagen] = useState(false);
   const vistaPreviaRef = useRef<HTMLDivElement>(null);
 
-  // Solicitud de polera/polerón (cualquier líder, para un integrante de su
-  // propio equipo) y, cuando area === "Merch", el panel de revisión.
+  // Solicitud de polera/polerón: cualquier líder la arma para un integrante
+  // de su propio equipo — resolverla (Aprobar/Rechazar/Entregar) vive en
+  // Merch (/merch/gestionar), no acá.
   const [pidiendoMerch, setPidiendoMerch] = useState<number | null>(null);
   const [enviandoMerch, setEnviandoMerch] = useState(false);
   const [errorMerch, setErrorMerch] = useState<string | null>(null);
@@ -304,13 +309,13 @@ export default function EquiposPage() {
         setAreasDeMiembro([]);
       }
       // Área inicial: la propia (si lidera alguna) en vez de la primera de
-      // la lista fija — y el link "Gestionar ›" de /merch puede forzar
-      // ?area=Merch sin que la persona tenga que buscarla en el selector.
+      // la lista fija — un ?area=X en la URL también puede forzarla, salvo
+      // Merch (ya no se gestiona desde acá, ver /merch/gestionar).
       if (!areaInicialFijada.current) {
         areaInicialFijada.current = true;
         const deLaUrl = new URLSearchParams(window.location.search).get("area");
         const propia = (json.data.areas as string[] | undefined)?.[0];
-        const elegida = (AREAS as readonly string[]).includes(deLaUrl ?? "") ? deLaUrl : propia;
+        const elegida = (AREAS_EQUIPO as readonly string[]).includes(deLaUrl ?? "") ? deLaUrl : propia;
         if (elegida) setArea(elegida as (typeof AREAS)[number]);
       }
     });
@@ -784,7 +789,7 @@ export default function EquiposPage() {
         <div className="campo">
           <label>Área</label>
           <select value={area} onChange={(e) => setArea(e.target.value as (typeof AREAS)[number])}>
-            {AREAS.map((a) => (
+            {AREAS_EQUIPO.map((a) => (
               <option key={a} value={a}>{a}</option>
             ))}
           </select>
@@ -842,7 +847,7 @@ export default function EquiposPage() {
       <div className="campo">
         <label>Área</label>
         <select value={area} onChange={(e) => setArea(e.target.value as (typeof AREAS)[number])}>
-          {AREAS.map((a) => (
+          {AREAS_EQUIPO.map((a) => (
             <option key={a} value={a}>{a}</option>
           ))}
         </select>
@@ -869,24 +874,13 @@ export default function EquiposPage() {
               <span className="muted">Ver →</span>
             </Link>
           )}
-          {area !== "Merch" && (
-            <Link href="/estadisticas" className="eco-row" style={{ textDecoration: "none", color: "inherit" }}>
-              <div>
-                <b>Asistencia del equipo</b>
-                <small>Cuántas veces sirvió o faltó cada integrante (7/15/30 días).</small>
-              </div>
-              <span className="muted">Ver →</span>
-            </Link>
-          )}
-          {area === "Merch" && (
-            <a href="#merch-inventario" className="eco-row" style={{ textDecoration: "none", color: "inherit" }}>
-              <div>
-                <b>Ventas e inventario de Merch</b>
-                <small>Stock actual, cargas, ventas e informe por rango de fechas — más abajo en esta página.</small>
-              </div>
-              <span className="muted">Ir ↓</span>
-            </a>
-          )}
+          <Link href="/estadisticas" className="eco-row" style={{ textDecoration: "none", color: "inherit" }}>
+            <div>
+              <b>Asistencia del equipo</b>
+              <small>Cuántas veces sirvió o faltó cada integrante (7/15/30 días).</small>
+            </div>
+            <span className="muted">Ver →</span>
+          </Link>
         </div>
       )}
 
@@ -1009,13 +1003,6 @@ export default function EquiposPage() {
               </div>
             </div>
           )}
-        </div>
-      )}
-
-      {area === "Merch" && (
-        <div id="merch-inventario">
-          <MerchCatalogo campus={campus} />
-          <MerchInventario campus={campus} />
         </div>
       )}
 

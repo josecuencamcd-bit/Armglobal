@@ -22,9 +22,9 @@ function hace30DiasISO(): string {
 }
 
 /** Panel de inventario de Merch (cargar stock, registrar ventas, informe
- * de lo vendido en un rango) — solo tiene sentido dentro de "Mi equipo"
- * cuando area === "Merch"; el padre ya se encarga de eso. RLS (28-nov):
- * cargar/vender queda solo para área Merch o Admin app; un Pastor
+ * de lo vendido en un rango) — vive en /merch/gestionar, el padre ya se
+ * encarga del acceso. RLS (28-nov): cargar/vender queda solo para área
+ * Merch o Admin app; un Pastor
  * (principal/de campus) puede ver el stock pero no cargar ni vender.
  * Finanzas y Ministro quedaron afuera — así que no hace falta repetir el
  * chequeo acá. */
