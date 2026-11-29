@@ -327,6 +327,48 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     await cargar();
   }
 
+  // Corregir nombre/descripción/precio/categoría de un producto ya cargado
+  // (José, 29-nov: "subí las poleras pero tengo que editar").
+  async function editarProducto(id: number, cambios: { nombre: string; descripcion?: string; precio: number; categoria: string }) {
+    setOcupado(`editar-${id}`);
+    setError(null);
+    const res = await fetch(`/api/merch/productos/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cambios),
+    });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setError(json.error); return; }
+    await cargar();
+  }
+
+  // Corregir una talla/color ya cargada (stock, talla o color mal puestos
+  // al crear el producto) — edita directo, no pasa por el ledger de ventas.
+  async function editarVariante(productoId: number, varianteId: number, cambios: { talla?: string; color?: string; stock?: number }) {
+    setOcupado(`variante-${varianteId}`);
+    setError(null);
+    const res = await fetch(`/api/merch/productos/${productoId}/variantes/${varianteId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cambios),
+    });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setError(json.error); return; }
+    await cargar();
+  }
+
+  async function eliminarVariante(productoId: number, varianteId: number) {
+    setOcupado(`variante-${varianteId}`);
+    setError(null);
+    const res = await fetch(`/api/merch/productos/${productoId}/variantes/${varianteId}`, { method: "DELETE" });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setError(json.error); return; }
+    await cargar();
+  }
+
   async function registrarMovimiento(
     id: number, tipo_mov: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string, varianteId?: number
   ) {
@@ -744,6 +786,9 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             onReservar={(cant, solicitante, metodo, nota, telefono, correo, varianteId) =>
               reservarProducto(p.id, cant, solicitante, metodo, nota, telefono, correo, varianteId)}
             onAgregarVariante={(talla, color, stock) => agregarVarianteExistente(p.id, talla, color, stock)}
+            onEditarProducto={(cambios) => editarProducto(p.id, cambios)}
+            onEditarVariante={(varianteId, cambios) => editarVariante(p.id, varianteId, cambios)}
+            onEliminarVariante={(varianteId) => eliminarVariante(p.id, varianteId)}
           />
         ))}
         {productos?.length === 0 && <p className="muted">Todavía no hay productos en el catálogo.</p>}
@@ -850,6 +895,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
 
 function ProductoFila({
   producto, ocupado, onAgregarFoto, onQuitarFoto, onActivo, onMovimiento, onReservar, onAgregarVariante,
+  onEditarProducto, onEditarVariante, onEliminarVariante,
 }: {
   producto: Producto;
   ocupado: number | string | null;
@@ -862,6 +908,9 @@ function ProductoFila({
     nota?: string, telefono?: string, correo?: string, varianteId?: number
   ) => void;
   onAgregarVariante: (talla: string, color: string, stock: number) => void;
+  onEditarProducto: (cambios: { nombre: string; descripcion?: string; precio: number; categoria: string }) => void;
+  onEditarVariante: (varianteId: number, cambios: { talla?: string; color?: string; stock?: number }) => void;
+  onEliminarVariante: (varianteId: number) => void;
 }) {
   // number | "": permite dejar el campo vacío mientras se escribe (p.ej.
   // borrar "1" para tipear otra cantidad) — forzar a 1 en cada tecla
@@ -898,6 +947,27 @@ function ProductoFila({
   const [tallaVarianteNueva, setTallaVarianteNueva] = useState<string>(TALLAS[0]);
   const [colorVarianteNueva, setColorVarianteNueva] = useState("");
 
+  // Editar nombre/descripción/precio/categoría y corregir las tallas/
+  // colores ya cargadas (José, 29-nov: "subí las poleras pero tengo que
+  // editar") — valores partidos del producto solo al abrir el panel, para
+  // no pisar lo que se está escribiendo si llega una recarga mientras tanto.
+  const [editando, setEditando] = useState(false);
+  const [nombreEdit, setNombreEdit] = useState(producto.nombre);
+  const [descripcionEdit, setDescripcionEdit] = useState(producto.descripcion ?? "");
+  const [precioEdit, setPrecioEdit] = useState(producto.precio);
+  const [categoriaEdit, setCategoriaEdit] = useState(producto.categoria);
+  const [variantesEdit, setVariantesEdit] = useState<Record<number, { talla: string; color: string; stock: number }>>({});
+  const editandoId = ocupado === `editar-${producto.id}`;
+
+  function abrirEdicion() {
+    setNombreEdit(producto.nombre);
+    setDescripcionEdit(producto.descripcion ?? "");
+    setPrecioEdit(producto.precio);
+    setCategoriaEdit(producto.categoria);
+    setVariantesEdit(Object.fromEntries(producto.variantes.map((v) => [v.id, { talla: v.talla, color: v.color, stock: v.stock }])));
+    setEditando(true);
+  }
+
   return (
     <div className="tarjeta" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
@@ -914,13 +984,96 @@ function ProductoFila({
             </div>
           )}
         </div>
-        <button
-          type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
-          disabled={cambiandoActivo} onClick={() => onActivo(!producto.activo)}
-        >
-          {producto.activo ? "Ocultar" : "Mostrar"}
-        </button>
+        <span style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+          <button
+            type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
+            onClick={() => (editando ? setEditando(false) : abrirEdicion())}
+          >
+            {editando ? "Cerrar" : "Editar"}
+          </button>
+          <button
+            type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
+            disabled={cambiandoActivo} onClick={() => onActivo(!producto.activo)}
+          >
+            {producto.activo ? "Ocultar" : "Mostrar"}
+          </button>
+        </span>
       </div>
+
+      {editando && (
+        <div className="tarjeta" style={{ display: "flex", flexDirection: "column", gap: 8, padding: 10 }}>
+          <div className="campo">
+            <label>Nombre</label>
+            <input value={nombreEdit} onChange={(e) => setNombreEdit(e.target.value)} maxLength={80} />
+          </div>
+          <div className="campo">
+            <label>Categoría</label>
+            <select value={categoriaEdit} onChange={(e) => setCategoriaEdit(e.target.value)}>
+              {CATEGORIAS_MERCH.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div className="campo">
+            <label>Descripción</label>
+            <input value={descripcionEdit} onChange={(e) => setDescripcionEdit(e.target.value)} maxLength={200} />
+          </div>
+          <div className="campo">
+            <label>Precio</label>
+            <input type="number" min={0} step={1} value={precioEdit} onChange={(e) => setPrecioEdit(Math.max(0, Number(e.target.value) || 0))} />
+          </div>
+
+          {producto.variantes.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <p className="muted" style={{ margin: 0, fontSize: "0.78rem" }}>Tallas y colores</p>
+              {producto.variantes.map((v) => {
+                const edit = variantesEdit[v.id] ?? { talla: v.talla, color: v.color, stock: v.stock };
+                const ocupadaVariante = ocupado === `variante-${v.id}`;
+                return (
+                  <div key={v.id} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    <select
+                      value={edit.talla} className="input-suelto" style={{ width: "auto", fontSize: "0.76rem" }}
+                      onChange={(e) => setVariantesEdit((prev) => ({ ...prev, [v.id]: { ...edit, talla: e.target.value } }))}
+                    >
+                      {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                    <input
+                      type="text" value={edit.color} placeholder="Color" maxLength={40}
+                      className="input-suelto" style={{ width: 100, fontSize: "0.76rem" }}
+                      onChange={(e) => setVariantesEdit((prev) => ({ ...prev, [v.id]: { ...edit, color: e.target.value } }))}
+                    />
+                    <input
+                      type="number" min={0} value={edit.stock}
+                      className="input-suelto" style={{ width: 64, fontSize: "0.76rem" }}
+                      onChange={(e) => setVariantesEdit((prev) => ({ ...prev, [v.id]: { ...edit, stock: Math.max(0, Number(e.target.value) || 0) } }))}
+                    />
+                    <button
+                      type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.74rem" }}
+                      disabled={ocupadaVariante}
+                      onClick={() => onEditarVariante(v.id, edit)}
+                    >
+                      {ocupadaVariante ? "…" : "Guardar"}
+                    </button>
+                    <button
+                      type="button" className="muted" style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "0.9rem" }}
+                      disabled={ocupadaVariante}
+                      onClick={() => onEliminarVariante(v.id)}
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <button
+            type="button" className="boton" style={{ width: "auto", padding: "8px 14px", alignSelf: "flex-start" }}
+            disabled={editandoId || !nombreEdit.trim()}
+            onClick={() => onEditarProducto({ nombre: nombreEdit.trim(), descripcion: descripcionEdit.trim() || undefined, precio: precioEdit, categoria: categoriaEdit })}
+          >
+            {editandoId ? "Guardando…" : "Guardar cambios"}
+          </button>
+        </div>
+      )}
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {fotos.map((foto, i) => (
