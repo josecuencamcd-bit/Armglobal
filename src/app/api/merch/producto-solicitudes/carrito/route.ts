@@ -5,6 +5,7 @@ import { ok, fail, parseBody } from "@/lib/api-helpers";
 import { identidadActuante } from "@/lib/identidad";
 import { subirFotoJpeg } from "@/lib/fotos";
 import { avisarNuevoPedidoMerch, avisarPedidoRecibidoMerch } from "@/lib/email";
+import { contactoMerch } from "@/lib/merch-contacto";
 import { CAMPUS } from "@/lib/sesiones";
 import { z } from "zod";
 
@@ -121,6 +122,7 @@ export async function POST(req: Request) {
         campus: resto.campus,
         nota: resto.nota,
       });
+      const contacto = await contactoMerch(admin, resto.campus);
       await avisarPedidoRecibidoMerch({
         correo: identidad.perfil.correo,
         nombre: identidad.perfil.nombre,
@@ -128,6 +130,8 @@ export async function POST(req: Request) {
         total,
         metodoPago: resto.metodo_pago,
         nota: resto.nota,
+        contactoNombre: contacto?.nombre,
+        contactoTelefono: contacto?.telefono,
       });
     } catch {
       // no bloqueamos el pedido por un fallo de envío

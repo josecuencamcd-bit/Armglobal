@@ -6,6 +6,7 @@ import { CAMPUS } from "@/lib/sesiones";
 import { identidadActuante } from "@/lib/identidad";
 import { subirFotoJpeg } from "@/lib/fotos";
 import { avisarNuevaSolicitudMerch, avisarSolicitudRecibidaMerch } from "@/lib/email";
+import { contactoMerch } from "@/lib/merch-contacto";
 import { z } from "zod";
 
 /**
@@ -105,6 +106,7 @@ export async function POST(req: Request) {
       // quien pide por el link de la vitrina pública (29-nov, José: "cuando
       // la persona reserva a través del link o a través de la app").
       if (producto) {
+        const contacto = await contactoMerch(admin, resto.campus);
         await avisarSolicitudRecibidaMerch({
           correo: identidad.perfil.correo,
           nombre: identidad.perfil.nombre,
@@ -114,6 +116,8 @@ export async function POST(req: Request) {
           monto: producto.precio * resto.cantidad,
           metodoPago: resto.metodo_pago,
           nota: resto.nota,
+          contactoNombre: contacto?.nombre,
+          contactoTelefono: contacto?.telefono,
         });
       }
     } catch {

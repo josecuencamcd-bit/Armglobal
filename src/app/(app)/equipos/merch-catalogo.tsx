@@ -70,6 +70,12 @@ type SolicitudProducto = {
   creado_en: string;
   resuelto_en: string | null;
   vence_en: string | null;
+  // Varios productos pedidos juntos desde el carrito comparten el mismo
+  // pedido_id — se agrupan en una sola tarjeta para aprobar/rechazar todo
+  // junto, en vez de uno por uno (29-nov, José: "viene agrupado en una sola
+  // compra y en la aplicación lo está separando y hay que aprobar uno por
+  // uno").
+  pedido_id: string | null;
 };
 type VentaMovimiento = {
   id: number;
@@ -180,6 +186,9 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
   // Nota opcional por solicitud al resolverla (p.ej. "Retira el 5/12") —
   // se guarda junto a Entregada/Rechazada, keyed por id de la solicitud.
   const [notasSolicitud, setNotasSolicitud] = useState<Record<number, string>>({});
+  // Misma nota pero para un pedido (varios productos agrupados por
+  // pedido_id) — keyed por pedido_id en vez de id de solicitud.
+  const [notasPedido, setNotasPedido] = useState<Record<string, string>>({});
 
   const cargar = useCallback(async () => {
     const [rProd, rSol, rConfig] = await Promise.all([
@@ -441,6 +450,23 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     if (informe) await generarInforme();
   }
 
+  async function resolverPedido(pedidoId: string, estado: "Reservada" | "Entregada" | "Rechazada" | "Anulada") {
+    setOcupado(`pedido-${pedidoId}`);
+    setError(null);
+    const nota = notasPedido[pedidoId]?.trim();
+    const res = await fetch(`/api/merch/producto-solicitudes/pedido/${pedidoId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(nota ? { estado, nota } : { estado }),
+    });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setError(json.error); return; }
+    setNotasPedido((prev) => { const { [pedidoId]: _omit, ...resto } = prev; return resto; });
+    await cargar();
+    if (informe) await generarInforme();
+  }
+
   async function resolverSolicitudPolera(id: number, estado: "Aprobada" | "Rechazada" | "Entregada") {
     setOcupado(`polera-${id}`);
     setErrorPolera(null);
@@ -610,74 +636,169 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
       {solicitudes && solicitudes.filter((s) => s.estado !== "Entregada" || entregadaAnulable(s)).length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>Solicitudes de compra pendientes</p>
-          {solicitudes.filter((s) => s.estado !== "Entregada" || entregadaAnulable(s)).map((s) => {
-            const prod = productos?.find((p) => p.id === s.producto_id);
-            const variante = prod?.variantes.find((v) => v.id === s.variante_id);
-            const reservada = s.estado === "Reservada";
-            const entregada = s.estado === "Entregada";
-            return (
-              <div key={s.id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 8 }}>
-                <div>
-                  <b>{prod?.nombre ?? "Producto"}</b> × {s.cantidad}
-                  {variante && <span className="muted"> ({variante.tipo} · {variante.talla}{variante.color ? ` · ${variante.color}` : ""})</span>}
-                  {(reservada || entregada) && (
-                    <span style={{ marginLeft: 6, fontSize: "0.68rem", padding: "2px 6px", borderRadius: 6, background: "var(--surface-2)" }}>
-                      {reservada ? "Pago validado" : "Entregada"}
-                    </span>
-                  )}
-                  <small>
-                    {s.solicitante}{s.telefono_solicitante ? ` · ${s.telefono_solicitante}` : ""}{s.correo_solicitante ? ` · ${s.correo_solicitante}` : ""}
-                    {s.metodo_pago ? ` · ${s.metodo_pago}` : ""}{s.nota ? ` · ${s.nota}` : ""}
-                    {reservada && s.vence_en && ` · Vence: ${new Date(s.vence_en).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}`}
-                  </small>
-                  {s.comprobante_url && (
-                    <button type="button" className="muted" style={{ background: "none", border: "none", padding: 0, fontSize: "0.76rem", textDecoration: "underline", cursor: "pointer" }} onClick={() => verComprobante(s.id)}>
-                      Ver comprobante
-                    </button>
-                  )}
-                </div>
-                <span style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-                  <input
-                    type="text" value={notasSolicitud[s.id] ?? ""}
-                    onChange={(e) => setNotasSolicitud((prev) => ({ ...prev, [s.id]: e.target.value }))}
-                    placeholder={entregada ? "Nota (ej: por qué se anula)" : reservada ? "Nota (opcional)" : "Nota (ej: retira el 5/12 de 10 a 12)"} maxLength={300}
-                    className="input-suelto" style={{ width: 170, fontSize: "0.76rem" }}
-                  />
-                  {entregada ? (
-                    <button
-                      className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
-                      disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Anulada")}
-                    >
-                      {ocupado === `sol-${s.id}` ? "…" : "Anular venta"}
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
-                        disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Rechazada")}
-                      >
-                        {reservada ? "Anular pago" : "Rechazar"}
-                      </button>
-                      {!reservada && (
-                        <button
-                          className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
-                          disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Reservada")}
-                        >
-                          Aprobar pago
+          {(() => {
+            const filtradas = solicitudes.filter((s) => s.estado !== "Entregada" || entregadaAnulable(s));
+            const vistos = new Set<string>();
+            return filtradas.map((s) => {
+              // Varios productos pedidos juntos desde el carrito comparten
+              // pedido_id — se resuelven como un solo pago, no uno por uno
+              // (29-nov, José: "viene agrupado en una sola compra... hay que
+              // aprobar uno por uno" — era justo lo que no quería).
+              if (s.pedido_id) {
+                if (vistos.has(s.pedido_id)) return null;
+                vistos.add(s.pedido_id);
+                const grupo = filtradas.filter((x) => x.pedido_id === s.pedido_id);
+                const reservada = s.estado === "Reservada";
+                const entregada = s.estado === "Entregada";
+                const total = grupo.reduce((acc, it) => {
+                  const prod = productos?.find((p) => p.id === it.producto_id);
+                  return acc + (prod?.precio ?? 0) * it.cantidad;
+                }, 0);
+                const comprobante = grupo.find((it) => it.comprobante_url);
+                const ocupadoPedido = ocupado === `pedido-${s.pedido_id}`;
+                return (
+                  <div key={s.pedido_id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 8 }}>
+                    <div>
+                      {grupo.map((it) => {
+                        const prod = productos?.find((p) => p.id === it.producto_id);
+                        const variante = prod?.variantes.find((v) => v.id === it.variante_id);
+                        return (
+                          <div key={it.id}>
+                            <b>{prod?.nombre ?? "Producto"}</b> × {it.cantidad}
+                            {variante && <span className="muted"> ({variante.tipo} · {variante.talla}{variante.color ? ` · ${variante.color}` : ""})</span>}
+                          </div>
+                        );
+                      })}
+                      <div style={{ marginTop: 2 }}>
+                        <b>Total: {clp(total)}</b>
+                        {(reservada || entregada) && (
+                          <span style={{ marginLeft: 6, fontSize: "0.68rem", padding: "2px 6px", borderRadius: 6, background: "var(--surface-2)" }}>
+                            {reservada ? "Pago validado" : "Entregada"}
+                          </span>
+                        )}
+                      </div>
+                      <small>
+                        {s.solicitante}{s.telefono_solicitante ? ` · ${s.telefono_solicitante}` : ""}{s.correo_solicitante ? ` · ${s.correo_solicitante}` : ""}
+                        {s.metodo_pago ? ` · ${s.metodo_pago}` : ""}{s.nota ? ` · ${s.nota}` : ""}
+                        {reservada && s.vence_en && ` · Vence: ${new Date(s.vence_en).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}`}
+                      </small>
+                      {comprobante && (
+                        <button type="button" className="muted" style={{ background: "none", border: "none", padding: 0, fontSize: "0.76rem", textDecoration: "underline", cursor: "pointer" }} onClick={() => verComprobante(comprobante.id)}>
+                          Ver comprobante
                         </button>
                       )}
-                      <button
-                        className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
-                        disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Entregada")}
-                      >
-                        {ocupado === `sol-${s.id}` ? "…" : "Entregar"}
+                    </div>
+                    <span style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                      <input
+                        type="text" value={notasPedido[s.pedido_id] ?? ""}
+                        onChange={(e) => setNotasPedido((prev) => ({ ...prev, [s.pedido_id as string]: e.target.value }))}
+                        placeholder={entregada ? "Nota (ej: por qué se anula)" : reservada ? "Nota (opcional)" : "Nota (ej: retira el 5/12 de 10 a 12)"} maxLength={300}
+                        className="input-suelto" style={{ width: 170, fontSize: "0.76rem" }}
+                      />
+                      {entregada ? (
+                        <button
+                          className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                          disabled={ocupadoPedido} onClick={() => resolverPedido(s.pedido_id as string, "Anulada")}
+                        >
+                          {ocupadoPedido ? "…" : "Anular venta"}
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                            disabled={ocupadoPedido} onClick={() => resolverPedido(s.pedido_id as string, "Rechazada")}
+                          >
+                            {reservada ? "Anular pago" : "Rechazar"}
+                          </button>
+                          {!reservada && (
+                            <button
+                              className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                              disabled={ocupadoPedido} onClick={() => resolverPedido(s.pedido_id as string, "Reservada")}
+                            >
+                              Aprobar pago
+                            </button>
+                          )}
+                          <button
+                            className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                            disabled={ocupadoPedido} onClick={() => resolverPedido(s.pedido_id as string, "Entregada")}
+                          >
+                            {ocupadoPedido ? "…" : "Entregar"}
+                          </button>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                );
+              }
+
+              const prod = productos?.find((p) => p.id === s.producto_id);
+              const variante = prod?.variantes.find((v) => v.id === s.variante_id);
+              const reservada = s.estado === "Reservada";
+              const entregada = s.estado === "Entregada";
+              return (
+                <div key={s.id} className="eco-row" style={{ flexWrap: "wrap", rowGap: 8 }}>
+                  <div>
+                    <b>{prod?.nombre ?? "Producto"}</b> × {s.cantidad}
+                    {variante && <span className="muted"> ({variante.tipo} · {variante.talla}{variante.color ? ` · ${variante.color}` : ""})</span>}
+                    {(reservada || entregada) && (
+                      <span style={{ marginLeft: 6, fontSize: "0.68rem", padding: "2px 6px", borderRadius: 6, background: "var(--surface-2)" }}>
+                        {reservada ? "Pago validado" : "Entregada"}
+                      </span>
+                    )}
+                    <small>
+                      {s.solicitante}{s.telefono_solicitante ? ` · ${s.telefono_solicitante}` : ""}{s.correo_solicitante ? ` · ${s.correo_solicitante}` : ""}
+                      {s.metodo_pago ? ` · ${s.metodo_pago}` : ""}{s.nota ? ` · ${s.nota}` : ""}
+                      {reservada && s.vence_en && ` · Vence: ${new Date(s.vence_en).toLocaleDateString("es-CL", { day: "numeric", month: "short" })}`}
+                    </small>
+                    {s.comprobante_url && (
+                      <button type="button" className="muted" style={{ background: "none", border: "none", padding: 0, fontSize: "0.76rem", textDecoration: "underline", cursor: "pointer" }} onClick={() => verComprobante(s.id)}>
+                        Ver comprobante
                       </button>
-                    </>
-                  )}
-                </span>
-              </div>
-            );
-          })}
+                    )}
+                  </div>
+                  <span style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                    <input
+                      type="text" value={notasSolicitud[s.id] ?? ""}
+                      onChange={(e) => setNotasSolicitud((prev) => ({ ...prev, [s.id]: e.target.value }))}
+                      placeholder={entregada ? "Nota (ej: por qué se anula)" : reservada ? "Nota (opcional)" : "Nota (ej: retira el 5/12 de 10 a 12)"} maxLength={300}
+                      className="input-suelto" style={{ width: 170, fontSize: "0.76rem" }}
+                    />
+                    {entregada ? (
+                      <button
+                        className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                        disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Anulada")}
+                      >
+                        {ocupado === `sol-${s.id}` ? "…" : "Anular venta"}
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                          disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Rechazada")}
+                        >
+                          {reservada ? "Anular pago" : "Rechazar"}
+                        </button>
+                        {!reservada && (
+                          <button
+                            className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                            disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Reservada")}
+                          >
+                            Aprobar pago
+                          </button>
+                        )}
+                        <button
+                          className="boton" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem" }}
+                          disabled={ocupado === `sol-${s.id}`} onClick={() => resolverSolicitud(s.id, "Entregada")}
+                        >
+                          {ocupado === `sol-${s.id}` ? "…" : "Entregar"}
+                        </button>
+                      </>
+                    )}
+                  </span>
+                </div>
+              );
+            });
+          })()}
         </div>
       )}
 

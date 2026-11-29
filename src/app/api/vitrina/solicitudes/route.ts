@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ok, fail, parseBody } from "@/lib/api-helpers";
 import { subirFotoJpeg } from "@/lib/fotos";
 import { avisarAdmins, avisarSolicitudRecibidaMerch } from "@/lib/email";
+import { contactoMerch } from "@/lib/merch-contacto";
 import { CAMPUS } from "@/lib/sesiones";
 import { z } from "zod";
 
@@ -123,6 +124,7 @@ export async function POST(req: Request) {
   // el comprador se quedaba sin nada hasta que alguien resolvía su pedido.
   after(async () => {
     try {
+      const contacto = await contactoMerch(admin, resto.campus);
       await avisarSolicitudRecibidaMerch({
         correo: resto.correo,
         nombre: resto.nombre,
@@ -132,6 +134,8 @@ export async function POST(req: Request) {
         monto: producto.precio * resto.cantidad,
         metodoPago: resto.metodo_pago,
         nota: resto.nota,
+        contactoNombre: contacto?.nombre,
+        contactoTelefono: contacto?.telefono,
       });
     } catch {
       // no bloqueamos la solicitud por un fallo de envío

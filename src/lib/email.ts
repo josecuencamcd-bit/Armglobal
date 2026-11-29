@@ -291,8 +291,15 @@ export async function avisarSolicitudRecibidaMerch(opts: {
   monto: number;
   metodoPago: string;
   nota?: string | null;
+  // Contacto de quien lidera Merch en ese campus (p.ej. Jennifer) — se saca
+  // de su perfil, no hay que esperar a que resuelva la solicitud para que
+  // el comprador tenga cómo escribirle (29-nov, José: "el número de WhatsApp
+  // de Jennifer está en la aplicación, puedes extraer esa información").
+  contactoNombre?: string | null;
+  contactoTelefono?: string | null;
 }) {
   const titulo = `Recibimos tu solicitud — ${opts.producto}`;
+  const whatsappNumero = opts.contactoTelefono ? telefonoWa(opts.contactoTelefono) : "";
   return enviar({
     from: FROM,
     to: opts.correo,
@@ -314,6 +321,9 @@ export async function avisarSolicitudRecibidaMerch(opts: {
         ["Pago", opts.metodoPago],
         ...(opts.nota ? [["Tu nota", opts.nota] as [string, string]] : []),
       ],
+      ...(whatsappNumero && opts.contactoNombre
+        ? { botonTexto: `Escribir por WhatsApp a ${opts.contactoNombre}`, botonUrl: `https://wa.me/${whatsappNumero}` }
+        : {}),
     }),
   });
 }
@@ -364,8 +374,11 @@ export async function avisarPedidoRecibidoMerch(opts: {
   total: number;
   metodoPago: string;
   nota?: string | null;
+  contactoNombre?: string | null;
+  contactoTelefono?: string | null;
 }) {
   const titulo = `Recibimos tu pedido — ${opts.items.length} producto${opts.items.length === 1 ? "" : "s"}`;
+  const whatsappNumero = opts.contactoTelefono ? telefonoWa(opts.contactoTelefono) : "";
   return enviar({
     from: FROM,
     to: opts.correo,
@@ -388,6 +401,9 @@ export async function avisarPedidoRecibidoMerch(opts: {
         ["Pago", opts.metodoPago],
         ...(opts.nota ? [["Tu nota", opts.nota] as [string, string]] : []),
       ],
+      ...(whatsappNumero && opts.contactoNombre
+        ? { botonTexto: `Escribir por WhatsApp a ${opts.contactoNombre}`, botonUrl: `https://wa.me/${whatsappNumero}` }
+        : {}),
     }),
   });
 }
@@ -466,6 +482,83 @@ export async function avisarResultadoSolicitudMerch(opts: {
               ]
             : [
                 `¡Hola ${opts.nombre}! No pudimos validar tu solicitud de compra de "${opts.producto}".`,
+                ...(opts.nota ? [opts.nota] : ["Si crees que es un error, habla con el encargado de Merch."]),
+              ];
+  return enviar({
+    from: FROM,
+    to: opts.correo,
+    subject: titulo,
+    html: layout({
+      etiqueta: "MERCH",
+      titulo,
+      parrafos,
+      datos,
+      ...(whatsappNumero && opts.contactoNombre
+        ? { botonTexto: `Escribir por WhatsApp a ${opts.contactoNombre}`, botonUrl: `https://wa.me/${whatsappNumero}` }
+        : {}),
+    }),
+  });
+}
+
+/** Igual que avisarResultadoSolicitudMerch pero para un pedido de varios
+ * productos a la vez (carrito): un solo correo con el detalle completo y el
+ * total, en vez de uno por producto (29-nov, José: "es un solo pago que
+ * está haciendo, porque viene agrupado en una sola compra"). */
+export async function avisarResultadoPedidoMerch(opts: {
+  correo: string;
+  nombre: string;
+  items: { producto: string; cantidad: number; varianteLabel?: string | null }[];
+  total?: number | null;
+  estado: "Reservada" | "Entregada" | "Rechazada" | "Anulada";
+  nota?: string | null;
+  venceEn?: string | null;
+  vencida?: boolean;
+  contactoNombre?: string | null;
+  contactoTelefono?: string | null;
+}) {
+  const fechaVence = opts.venceEn
+    ? new Date(opts.venceEn).toLocaleDateString("es-CL", { day: "numeric", month: "long", timeZone: "America/Santiago" })
+    : null;
+  const descripcionPedido = `${opts.items.length} producto${opts.items.length === 1 ? "" : "s"}`;
+  const datos: [string, string][] = [
+    ...opts.items.map((it): [string, string] => [
+      it.varianteLabel ? `${it.producto} (${it.varianteLabel})` : it.producto,
+      `× ${it.cantidad}`,
+    ]),
+    ...(opts.total ? [["Total", clp(opts.total)] as [string, string]] : []),
+  ];
+  const whatsappNumero = opts.contactoTelefono ? telefonoWa(opts.contactoTelefono) : "";
+  const titulo =
+    opts.estado === "Reservada"
+      ? `Pago validado — ${descripcionPedido}`
+      : opts.estado === "Entregada"
+        ? `Pedido entregado — ${descripcionPedido}`
+        : opts.estado === "Anulada"
+          ? `Tu pedido fue anulado — ${descripcionPedido}`
+          : opts.vencida
+            ? `Tu reserva se anuló — ${descripcionPedido}`
+            : `Sobre tu pedido de ${descripcionPedido}`;
+  const parrafos =
+    opts.estado === "Reservada"
+      ? [
+          `¡Hola ${opts.nombre}! Validamos tu pago y tu pedido quedó reservado a tu nombre.`,
+          ...(opts.nota ? [opts.nota] : []),
+          ...(fechaVence ? [`Tienes hasta el ${fechaVence} (7 días) para retirarlo. Si no lo retiras antes, la reserva se anula automáticamente.`] : []),
+        ]
+      : opts.estado === "Entregada"
+        ? [`¡Hola ${opts.nombre}! Quedó registrado que retiraste tu pedido. Gracias por tu compra.`]
+        : opts.estado === "Anulada"
+          ? [
+              `¡Hola ${opts.nombre}! Tu pedido, que ya figuraba como entregado, fue anulado.`,
+              ...(opts.nota ? [opts.nota] : ["Si tienes dudas, habla con el encargado de Merch."]),
+            ]
+          : opts.vencida
+            ? [
+                `¡Hola ${opts.nombre}! Tu reserva tenía 7 días de vigencia y no alcanzó a retirarse, así que quedó anulada automáticamente.`,
+                "Si todavía te interesa, puedes volver a solicitarlo.",
+              ]
+            : [
+                `¡Hola ${opts.nombre}! No pudimos validar tu pedido.`,
                 ...(opts.nota ? [opts.nota] : ["Si crees que es un error, habla con el encargado de Merch."]),
               ];
   return enviar({
