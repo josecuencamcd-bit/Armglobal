@@ -218,10 +218,81 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
     router.push(href);
   }
 
+  // José (29-nov, mockup escritorio): en escritorio la marca va arriba de
+  // la barra lateral y el perfil (avatar + nombre + "En línea") abajo del
+  // todo — ambos viven dentro del propio <nav> para que la barra lateral
+  // los contenga sin duplicar lógica de layout; se ocultan por CSS bajo
+  // 1180px (".sidebar-brand"/".sidebar-profile" en globals.css) porque en
+  // mobile esa info ya se ve arriba en el header.
+  const sidebarBrand = (
+    <div className="sidebar-brand">
+      <div style={{ fontWeight: 700, letterSpacing: "0.02em" }}>armglobal</div>
+      <p className="tagline" style={{ margin: "2px 0 0" }}>
+        La <em>Iglesia</em> es mucho más de lo que te dijeron
+      </p>
+    </div>
+  );
+
+  const sidebarProfile = perfil ? (
+    <div className="sidebar-profile">
+      <button
+        onClick={() => setMenuPerfilAbierto((v) => !v)}
+        className="sidebar-profile-btn"
+        title={`${perfil.nombre} · ${rol}`}
+      >
+        <span className="avatar" style={{ width: 34, height: 34, fontSize: "0.85rem" }}>
+          {perfil.foto_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={perfil.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          ) : (
+            iniciales(perfil.nombre)
+          )}
+        </span>
+        <span className="sidebar-profile-info">
+          <b>{perfil.nombre}</b>
+          <small><span className="sidebar-profile-dot" /> En línea</small>
+        </span>
+      </button>
+      {menuPerfilAbierto && (
+        <>
+          <div onClick={() => setMenuPerfilAbierto(false)} style={{ position: "fixed", inset: 0, zIndex: 49 }} />
+          <div className="perfil-dropdown perfil-dropdown-sidebar">
+            <div className="nav-sheet-head">
+              <b>{perfil.nombre}</b>
+              <button type="button" onClick={() => setMenuPerfilAbierto(false)}>✕</button>
+            </div>
+            <button
+              onClick={() => {
+                setMenuPerfilAbierto(false);
+                ir("/perfil");
+              }}
+              className="nav-sheet-item"
+            >
+              <b>Mi perfil</b>
+            </button>
+            <button
+              onClick={() => {
+                setMenuPerfilAbierto(false);
+                salir();
+              }}
+              className="nav-sheet-item"
+            >
+              <b>Cerrar sesión</b>
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  ) : null;
+
   return (
     <div style={{ minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
       <header className="brandbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <div style={{ minWidth: 0 }}>
+        {/* Escritorio ancho (José, 29-nov, mockup): la marca se ve en la
+            barra lateral, no acá arriba — este bloque se oculta por CSS
+            desde 1180px (".shell-brand-mobile" en globals.css) y su
+            duplicado vive dentro de la barra lateral, más abajo. */}
+        <div className="shell-brand-mobile" style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 700, letterSpacing: "0.02em" }}>armglobal</div>
           <p className="tagline" style={{ margin: "2px 0 0" }}>
             La <em>Iglesia</em> es mucho más de lo que te dijeron
@@ -246,11 +317,14 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
           >
             {campusActivo}{puedeElegir ? " ▾" : ""}
           </button>
+          {/* Mismo criterio: el avatar/menú de perfil real para escritorio
+              vive abajo del todo en la barra lateral (mockup); acá queda
+              oculto desde 1180px. */}
           {perfil && (
             <button
               onClick={() => setMenuPerfilAbierto(true)}
               title={`${perfil.nombre} · ${rol}`}
-              className="avatar"
+              className="avatar shell-profile-mobile"
               style={{ cursor: "pointer", padding: 0, overflow: "hidden" }}
             >
               {perfil.foto_url ? (
@@ -265,7 +339,9 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
             // José (28-nov): este menú no es un panel de navegación como
             // "Más" o "Administración" — es el menú del avatar, así que se
             // despliega pegado a él, arriba, y no como hoja desde abajo.
-            <>
+            // En escritorio (1180px+) no se ve este, sino el que vive en
+            // la barra lateral — este queda oculto por CSS.
+            <div className="shell-profile-dropdown-mobile">
               <div
                 onClick={() => setMenuPerfilAbierto(false)}
                 style={{ position: "fixed", inset: 0, zIndex: 49 }}
@@ -294,7 +370,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
                   <b>Cerrar sesión</b>
                 </button>
               </div>
-            </>
+            </div>
           )}
         </div>
       </header>
@@ -327,6 +403,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
 
       {!navOculta && enAdministracion && (
         <nav className="bottom-nav">
+          {sidebarBrand}
           <button onClick={() => ir("/inicio")} aria-current="false">
             <Icono id="inicio" size={21} />
             <span>Inicio</span>
@@ -339,11 +416,13 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
             <Icono id="menu" size={21} />
             <span>{campusActivo}</span>
           </button>
+          {sidebarProfile}
         </nav>
       )}
 
       {!navOculta && !enAdministracion && (
         <nav className="bottom-nav">
+          {sidebarBrand}
           {principales.map((m) => {
             const activo = pathname?.startsWith(m.href);
             return (
@@ -363,6 +442,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
             <Icono id="mas" size={21} />
             <span>Más</span>
           </button>
+          {sidebarProfile}
         </nav>
       )}
 
