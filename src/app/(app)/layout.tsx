@@ -382,8 +382,13 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
       )}
 
       {impersonando && (
+        // El padding-left de escritorio (.shell-topcontent) va en un div
+        // envoltorio SIN estilo inline: un padding inline (atajo, como el
+        // de abajo) siempre le gana a cualquier clase CSS, inclusive a una
+        // más específica, así que puesto directo en el div de abajo nunca
+        // se habría visto corrido en escritorio.
+        <div className="shell-topcontent">
         <div
-          className="shell-topcontent"
           style={{
             position: "sticky", top: 0, zIndex: 45, display: "flex", alignItems: "center",
             justifyContent: "space-between", gap: 10, padding: "8px 14px",
@@ -401,6 +406,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
           >
             {saliendo ? "…" : "Salir de la vista"}
           </button>
+        </div>
         </div>
       )}
 
