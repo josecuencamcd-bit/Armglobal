@@ -121,71 +121,12 @@ textarea:focus-visible,
   .bottom-nav { width: 720px; max-width: 720px; left: 50%; right: auto; transform: translateX(-50%); border-radius: var(--r-lg) var(--r-lg) 0 0; }
 }
 
-/* Escritorio ancho (José, 29-nov: "necesitamos una versión escritorio
- * donde los menús se integren mejor" — la pastilla flotante abajo, aunque
- * centrada, seguía sintiéndose como un menú de celular pegado a una
- * pantalla grande). De 1180px para arriba la misma barra (mismo <nav
- * className="bottom-nav">, mismos botones — no se duplica markup) se
- * reacomoda como panel lateral fijo bajo el brandbar: ítems en fila
- * (ícono + texto) en vez de apilados, borde/resplandor dorado a la
- * derecha en lugar de arriba, y el contenido principal le cede el ancho
- * con padding-left. ":has()" evita pisar el padding-bottom inline de
- * <main> en pantallas donde la barra está oculta (navOculta, ej. detalle
- * de encuentro) — ahí nunca existe un <nav class="bottom-nav"> en el DOM. */
+/* Escritorio ancho: ver override de .bottom-nav más abajo (junto a sus
+ * reglas base, para que gane en la cascada — ver nota ahí). */
 @media (min-width: 1180px) {
   .contenedor { max-width: 760px; padding: 28px 20px; }
 
-  body:has(nav.bottom-nav) .app-main { padding-left: 236px; padding-bottom: 0 !important; }
-
-  .bottom-nav {
-    top: 61px;
-    left: 0;
-    right: auto;
-    bottom: 0;
-    height: auto;
-    width: 220px;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
-    gap: 4px;
-    padding: 18px 12px;
-    overflow-y: auto;
-    overflow-x: visible;
-    border-top: 0;
-    border-right: 1px solid var(--hud-line);
-    box-shadow: none;
-  }
-  .bottom-nav::after {
-    content: "";
-    position: fixed;
-    top: 61px;
-    bottom: 0;
-    left: 220px;
-    width: 1px;
-    pointer-events: none;
-    background: linear-gradient(180deg, transparent, var(--accent) 18%, var(--accent-2) 50%, var(--accent) 82%, transparent);
-    opacity: 0.55;
-  }
-  .bottom-nav button {
-    flex: 0 0 auto;
-    min-width: 0;
-    width: 100%;
-    flex-direction: row;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 12px;
-    text-align: left;
-  }
-  .bottom-nav button span {
-    font-size: 0.86rem;
-    overflow: visible;
-    text-overflow: clip;
-    white-space: nowrap;
-  }
-  .bottom-nav button[aria-current="true"] {
-    box-shadow: inset 3px 0 0 var(--accent), inset 0 0 0 1px rgba(245, 166, 35, 0.18);
-  }
+  body:has(nav.bottom-nav) .app-main { padding-left: 196px; padding-top: 10px; padding-bottom: 0 !important; }
 }
 
 .selector-campus {
@@ -763,6 +704,73 @@ button.reu-chip { cursor: pointer; }
   box-shadow: inset 0 0 0 1px rgba(245, 166, 35, 0.3);
 }
 .bottom-nav button[aria-current="true"] svg { filter: drop-shadow(0 0 5px rgba(245, 166, 35, 0.5)); }
+
+/* Escritorio ancho (José, 29-nov: pastilla flotante sintiéndose "de
+ * celular" en pantalla grande → pidió barra lateral; luego, 29-nov otra
+ * vez: la primera versión salió "muy grande, no estética" — el bug era
+ * que ESTA regla, puesta más arriba en el archivo (junto a .contenedor),
+ * perdía contra las reglas base de más abajo con la misma especificidad
+ * (".bottom-nav button" vs ".bottom-nav button": en empate gana la que
+ * aparece después en el archivo, con o sin @media). Sin este override
+ * ganando, "flex: 1 1 0" + flex-direction:column de la regla base seguía
+ * activo: cada botón crecía para repartirse TODO el alto del panel (fijo
+ * de top a bottom), así que el activo se veía como una caja enorme. Acá,
+ * después de las reglas base, sí gana: botones compactos, ancho real de
+ * contenido, en fila. */
+@media (min-width: 1180px) {
+  .bottom-nav {
+    top: 61px;
+    left: 0;
+    right: auto;
+    bottom: auto;
+    height: calc(100dvh - 61px);
+    max-height: calc(100dvh - 61px);
+    width: 180px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 2px;
+    padding: 14px 10px;
+    overflow-y: auto;
+    overflow-x: visible;
+    border-top: 0;
+    border-right: 1px solid var(--hud-line);
+    box-shadow: none;
+  }
+  .bottom-nav::after {
+    content: "";
+    position: fixed;
+    top: 61px;
+    bottom: 0;
+    left: 180px;
+    width: 1px;
+    pointer-events: none;
+    background: linear-gradient(180deg, transparent, var(--accent) 18%, var(--accent-2) 50%, var(--accent) 82%, transparent);
+    opacity: 0.55;
+  }
+  .bottom-nav button {
+    flex: 0 0 auto;
+    min-width: 0;
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: var(--r-md);
+    text-align: left;
+  }
+  .bottom-nav button span {
+    font-size: 0.82rem;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: nowrap;
+  }
+  .bottom-nav button[aria-current="true"] {
+    background: linear-gradient(90deg, rgba(245, 166, 35, 0.16), rgba(245, 166, 35, 0.03));
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+}
 
 .avatar {
   flex: 0 0 auto;
