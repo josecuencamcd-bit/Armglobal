@@ -134,6 +134,10 @@ textarea:focus-visible,
    * mostrando solo el selector de campus/ayuda — igual que el contenido. */
   .brandbar { padding-left: 196px; }
   body:has(nav.bottom-nav) .app-main { padding-left: 196px; padding-top: 10px; padding-bottom: 0 !important; }
+  /* Igual que el header: la franja "Vista de X" (suplantación) y la de
+   * "En línea: ..." son de ancho completo y quedaban tapadas detrás de la
+   * barra lateral — mismo corrimiento. */
+  .shell-topcontent { padding-left: 196px; }
   /* Sus duplicados viven ahora en la barra lateral (.sidebar-brand/
    * .sidebar-profile) — éstos, los del header mobile, se ocultan acá. */
   .shell-brand-mobile, .shell-profile-mobile, .shell-profile-dropdown-mobile { display: none; }

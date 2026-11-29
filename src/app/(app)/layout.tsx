@@ -375,10 +375,15 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
         </div>
       </header>
 
-      {perfil && <EnLinea />}
+      {perfil && (
+        <div className="shell-topcontent">
+          <EnLinea />
+        </div>
+      )}
 
       {impersonando && (
         <div
+          className="shell-topcontent"
           style={{
             position: "sticky", top: 0, zIndex: 45, display: "flex", alignItems: "center",
             justifyContent: "space-between", gap: 10, padding: "8px 14px",
