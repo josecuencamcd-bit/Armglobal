@@ -39,10 +39,37 @@ export async function middleware(request: NextRequest) {
   // único punto de paso obligado, así que el chequeo va aquí — una cuenta
   // recién pedida (pendiente de aprobación) queda bloqueada hasta que un
   // Admin app la apruebe (ver /api/solicitudes-acceso).
+  // El chequeo de "bloqueado" corría en CADA request (cada navegación, cada
+  // llamada a la API) como una segunda ida y vuelta a Supabase, además de
+  // la de getUser() — dos round-trips de red antes de que cualquier
+  // pantalla empezara a cargar, en cada clic. Se cachea en una cookie
+  // httpOnly propia del servidor (no la toca el navegador) por 2 minutos:
+  // sigue bloqueando casi al instante, pero deja de pagar esa segunda
+  // consulta en cada navegación dentro de esa ventana (30-nov/1-dic, José:
+  // "necesitamos que tenga mayor fluidez").
+  const CACHE_BLOQUEO = "arm_bq";
+  const CACHE_MS = 2 * 60 * 1000;
   let bloqueado = false;
   if (user) {
-    const { data: perfil } = await supabase.from("perfiles").select("bloqueado").eq("id", user.id).maybeSingle();
-    bloqueado = !!perfil?.bloqueado;
+    // El valor cacheado incluye el id del usuario: si en el mismo navegador
+    // alguien cierra sesión y otra persona entra enseguida, una cookie con
+    // el id de la cuenta anterior no se confunde con la nueva.
+    const cache = request.cookies.get(CACHE_BLOQUEO)?.value;
+    const [cacheUserId, cacheValor, cacheVenceStr] = cache?.split(":") ?? [];
+    const cacheVigente = cacheUserId === user.id && cacheVenceStr && Number(cacheVenceStr) > Date.now();
+
+    if (cacheVigente) {
+      bloqueado = cacheValor === "1";
+    } else {
+      const { data: perfil } = await supabase.from("perfiles").select("bloqueado").eq("id", user.id).maybeSingle();
+      bloqueado = !!perfil?.bloqueado;
+      response.cookies.set(CACHE_BLOQUEO, `${user.id}:${bloqueado ? "1" : "0"}:${Date.now() + CACHE_MS}`, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: CACHE_MS / 1000,
+      });
+    }
     if (bloqueado) await supabase.auth.signOut();
   }
   const hayUsuario = !!user && !bloqueado;
