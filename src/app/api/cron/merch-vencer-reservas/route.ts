@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { avisarResultadoSolicitudMerch } from "@/lib/email";
+import { avisarResultadoPedidoMerch } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,15 @@ export const dynamic = "force-dynamic";
  * auth_es_admin_app()/auth_areas()/auth_sirve(), que depende de auth.uid()
  * y no existe en un cron sin sesión) — el cliente admin ya bypassa RLS por
  * sí solo, así que no hace falta ese chequeo acá.
+ *
+ * Un pedido del carrito puede traer varios productos que comparten
+ * pedido_id y todos vencen juntos (se reservaron a la vez, con el mismo
+ * vence_en) — se agrupan para mandar UN solo correo combinado por pedido,
+ * igual que ya hace /api/merch/producto-solicitudes/pedido/[id] al
+ * aprobar/rechazar a mano, en vez de un correo por cada producto (2-dic,
+ * José: resolver lo de menor prioridad que había quedado pendiente). Una
+ * reserva manual sin pedido_id (null) queda como su propio grupo de un
+ * solo producto.
  */
 export async function GET(req: Request) {
   if (process.env.CRON_SECRET) {
@@ -29,26 +38,39 @@ export async function GET(req: Request) {
   }
 
   const supabase = createAdminClient();
-  const resultado = { vencidas: 0, errores: 0 };
+  const resultado = { vencidas: 0, pedidos: 0, errores: 0 };
 
   const { data: vencidas, error } = await supabase
     .from("merch_producto_solicitudes")
-    .select("id, producto_id, variante_id, cantidad, solicitante, correo_solicitante, producto:merch_productos(nombre, descripcion, precio)")
+    .select(
+      "id, pedido_id, producto_id, variante_id, cantidad, solicitante, correo_solicitante, producto:merch_productos(nombre, precio), variante:merch_producto_variantes(tipo, talla, color)"
+    )
     .eq("estado", "Reservada")
     .lt("vence_en", new Date().toISOString());
   if (error) return Response.json({ ok: false, error: error.message }, { status: 500 });
 
+  type Vencida = NonNullable<typeof vencidas>[number];
+  const grupos = new Map<string, Vencida[]>();
   for (const s of vencidas ?? []) {
+    const clave = s.pedido_id ?? `solo-${s.id}`;
+    const grupo = grupos.get(clave);
+    if (grupo) grupo.push(s);
+    else grupos.set(clave, [s]);
+  }
+
+  for (const [, items] of grupos) {
     try {
-      const { error: errMov } = await supabase.rpc("merch_producto_registrar_movimiento", {
-        p_producto_id: s.producto_id,
-        p_cantidad: s.cantidad,
-        p_tipo_mov: "Entrada",
-        p_nota: `Solicitud #${s.id} vencida (7 días sin retirar) — vuelve a stock`,
-        p_por: "Sistema (vencimiento automático)",
-        p_variante_id_sin_permiso: s.variante_id,
-      });
-      if (errMov) throw errMov;
+      for (const s of items) {
+        const { error: errMov } = await supabase.rpc("merch_producto_registrar_movimiento", {
+          p_producto_id: s.producto_id,
+          p_cantidad: s.cantidad,
+          p_tipo_mov: "Entrada",
+          p_nota: `Solicitud #${s.id} vencida (7 días sin retirar) — vuelve a stock`,
+          p_por: "Sistema (vencimiento automático)",
+          p_variante_id_sin_permiso: s.variante_id,
+        });
+        if (errMov) throw errMov;
+      }
 
       const { error: errUpd } = await supabase
         .from("merch_producto_solicitudes")
@@ -58,19 +80,32 @@ export async function GET(req: Request) {
           resuelto_por: "Sistema (vencimiento automático)",
           resuelto_en: new Date().toISOString(),
         })
-        .eq("id", s.id);
+        .in(
+          "id",
+          items.map((s) => s.id)
+        );
       if (errUpd) throw errUpd;
 
-      if (s.correo_solicitante) {
+      const primera = items[0];
+      if (primera.correo_solicitante) {
         try {
-          const producto = s.producto as unknown as { nombre: string; descripcion: string | null; precio: number } | null;
-          await avisarResultadoSolicitudMerch({
-            correo: s.correo_solicitante,
-            nombre: s.solicitante,
-            producto: producto?.nombre ?? "tu producto",
-            descripcion: producto?.descripcion,
-            cantidad: s.cantidad,
-            monto: producto ? producto.precio * s.cantidad : null,
+          const total = items.reduce((acc, s) => {
+            const producto = s.producto as unknown as { precio: number } | null;
+            return acc + (producto?.precio ?? 0) * s.cantidad;
+          }, 0);
+          await avisarResultadoPedidoMerch({
+            correo: primera.correo_solicitante,
+            nombre: primera.solicitante,
+            items: items.map((s) => {
+              const producto = s.producto as unknown as { nombre: string } | null;
+              const v = s.variante as unknown as { tipo: string; talla: string; color: string | null } | null;
+              return {
+                producto: producto?.nombre ?? "Producto",
+                cantidad: s.cantidad,
+                varianteLabel: v ? `${v.tipo} · ${v.talla}${v.color ? ` · ${v.color}` : ""}` : null,
+              };
+            }),
+            total,
             estado: "Rechazada",
             vencida: true,
           });
@@ -79,9 +114,10 @@ export async function GET(req: Request) {
         }
       }
 
-      resultado.vencidas++;
+      resultado.vencidas += items.length;
+      resultado.pedidos++;
     } catch {
-      resultado.errores++;
+      resultado.errores += items.length;
     }
   }
 
