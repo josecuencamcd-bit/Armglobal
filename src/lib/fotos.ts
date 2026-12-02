@@ -39,3 +39,54 @@ export async function borrarFoto(path: string) {
   const admin = createAdminClient();
   await admin.storage.from(BUCKET).remove([path]);
 }
+
+/**
+ * Bucket PÚBLICO aparte ("merch-fotos") para fotos de catálogo de Merch
+ * (vitrina pública, tarjeta de Inicio, etc.) — antes se guardaban como
+ * base64 directo en la columna `fotos` de la base, lo que inflaba cada
+ * respuesta de la API y nunca dejaba que el navegador cacheara la imagen
+ * entre visitas (1-dic, José: "mayor fluidez"). Acá sí se expone una URL
+ * pública estable a propósito: es contenido de catálogo, no un dato
+ * sensible, y necesita ser legible sin sesión (vitrina).
+ */
+const BUCKET_MERCH = "merch-fotos";
+const FOTO_PRODUCTO_RE = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/;
+const EXT_POR_TIPO: Record<string, string> = { jpeg: "jpg", png: "png", webp: "webp" };
+
+/** Sube una foto de producto (jpeg/png/webp en base64) al bucket público y
+ * devuelve su URL pública estable. */
+export async function subirFotoProductoPublica(dataUrl: string, carpeta: string, nombre: string, maxBase64 = 45_000) {
+  const m = FOTO_PRODUCTO_RE.exec(String(dataUrl || ""));
+  if (!m) throw new Error("La foto no es válida.");
+  const [, tipo, base64] = m;
+  if (base64.length > maxBase64) throw new Error("La foto es demasiado grande.");
+  const bytes = Buffer.from(base64, "base64");
+  const path = `${carpeta}/${nombre}.${EXT_POR_TIPO[tipo]}`;
+  const admin = createAdminClient();
+  const { error } = await admin.storage
+    .from(BUCKET_MERCH)
+    .upload(path, bytes, { contentType: `image/${tipo}`, upsert: true });
+  if (error) throw new Error(error.message);
+  return admin.storage.from(BUCKET_MERCH).getPublicUrl(path).data.publicUrl;
+}
+
+export async function borrarFotoProductoPublica(path: string) {
+  const admin = createAdminClient();
+  await admin.storage.from(BUCKET_MERCH).remove([path]);
+}
+
+/** Procesa el array de fotos que manda el cliente al crear/editar un
+ * producto: una entrada ya guardada (URL pública de este mismo bucket) se
+ * deja tal cual; una entrada nueva (data: URL recién elegida en el
+ * selector de fotos) se sube y se reemplaza por su URL pública. */
+export async function procesarFotosProducto(fotos: string[], carpeta: string): Promise<string[]> {
+  const resultado: string[] = [];
+  for (const foto of fotos) {
+    if (foto.startsWith("data:")) {
+      resultado.push(await subirFotoProductoPublica(foto, carpeta, crypto.randomUUID()));
+    } else {
+      resultado.push(foto);
+    }
+  }
+  return resultado;
+}

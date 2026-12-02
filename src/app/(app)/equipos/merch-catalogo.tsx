@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Image from "next/image";
 import { CATEGORIAS_MERCH, TALLAS, TIPOS_PRENDA, COLORES_SUGERIDOS } from "@/lib/sesiones";
 
 type Variante = { id: number; tipo: string; talla: string; color: string; stock: number };
@@ -1257,8 +1258,14 @@ function ProductoFila({
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {fotos.map((foto, i) => (
           <div key={i} style={{ position: "relative" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} loading="lazy" decoding="async" />
+            {foto.startsWith("data:") ? (
+              // Foto recién elegida, todavía no subida (preview local) —
+              // next/image no optimiza data: URLs, así que se muestra tal cual.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} />
+            ) : (
+              <Image src={foto} alt="" width={48} height={48} style={{ borderRadius: 8, objectFit: "cover" }} />
+            )}
             <button
               type="button" disabled={subiendoFoto} onClick={() => onQuitarFoto(i)}
               style={{

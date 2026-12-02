@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import Image from "next/image";
 
 type Variante = { id: number; tipo: string; talla: string; color: string; stock: number };
 
@@ -208,10 +209,9 @@ function VitrinaPublica() {
               key={p.id} type="button" className="tarjeta" onClick={() => !agotado && abrir(p)} disabled={agotado}
               style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, textAlign: "left", cursor: agotado ? "default" : "pointer", opacity: agotado ? 0.55 : 1 }}
             >
-              <div style={{ width: "100%", aspectRatio: "1", borderRadius: 8, overflow: "hidden", background: "var(--surface-2)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <div style={{ width: "100%", aspectRatio: "1", borderRadius: 8, overflow: "hidden", background: "var(--surface-2)", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
                 {fotosDe(p)[0] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={fotosDe(p)[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" decoding="async" />
+                  <Image src={fotosDe(p)[0]} alt="" fill sizes="(max-width: 480px) 45vw, 220px" style={{ objectFit: "cover" }} />
                 ) : (
                   <span className="muted" style={{ fontSize: "0.75rem" }}>Sin foto</span>
                 )}
@@ -255,8 +255,7 @@ function VitrinaPublica() {
             {fotosDe(seleccionado).length > 0 && (
               <div style={{ display: "flex", gap: 8, overflowX: "auto" }}>
                 {fotosDe(seleccionado).map((foto, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={foto} alt="" style={{ width: 90, height: 90, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} loading="lazy" decoding="async" />
+                  <Image key={i} src={foto} alt="" width={90} height={90} style={{ borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
                 ))}
               </div>
             )}

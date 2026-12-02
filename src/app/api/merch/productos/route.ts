@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
+import { procesarFotosProducto } from "@/lib/fotos";
 import { CAMPUS, CATEGORIAS_MERCH, TALLAS, TIPOS_PRENDA } from "@/lib/sesiones";
 import { z } from "zod";
 
@@ -69,10 +70,23 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("merch_productos")
-    .insert({ ...resto, stock: stockInicial, fotos: fotos ?? [], foto_url: fotos?.[0] ?? null })
+    .insert({ ...resto, stock: stockInicial, fotos: [], foto_url: null })
     .select()
     .single();
   if (error) return fromSupabaseError(error);
+
+  // Las fotos se suben después del insert porque la carpeta en el bucket
+  // público se organiza por id de producto (necesita que ya exista data.id).
+  if (fotos && fotos.length > 0) {
+    const fotosSubidas = await procesarFotosProducto(fotos, `producto-${data.id}`);
+    const { error: errFotos } = await supabase
+      .from("merch_productos")
+      .update({ fotos: fotosSubidas, foto_url: fotosSubidas[0] ?? null })
+      .eq("id", data.id);
+    if (errFotos) return fromSupabaseError(errFotos);
+    data.fotos = fotosSubidas;
+    data.foto_url = fotosSubidas[0] ?? null;
+  }
 
   if (variantes && variantes.length > 0) {
     const { error: errVar } = await supabase

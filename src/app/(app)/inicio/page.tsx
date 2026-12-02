@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { useCampus } from "@/lib/campus-context";
 import { esFin, puedeSoporte, type PerfilVisibilidad } from "@/lib/visibilidad-modulos";
 import { Icono } from "@/lib/iconos";
@@ -240,8 +241,7 @@ export default function InicioPage() {
             className={`home-action-card home-action-gold${productoMerch?.foto ? " home-action-card--photo" : ""}`}
           >
             {productoMerch?.foto ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={productoMerch.foto} alt="" className="home-action-img" loading="lazy" decoding="async" />
+              <Image src={productoMerch.foto} alt="" fill sizes="50vw" className="home-action-img" />
             ) : (
               <span className="home-action-emoji">🛍️</span>
             )}
