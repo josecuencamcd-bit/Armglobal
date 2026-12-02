@@ -484,7 +484,7 @@ export default function EncuentroPage() {
                 {fotos.map((f) => (
                   <div key={f.path} style={{ position: "relative" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={f.url} alt="Cierre" style={{ width: 84, height: 84, objectFit: "cover", borderRadius: 8, border: "1px solid var(--line)" }} />
+                    <img src={f.url} alt="Cierre" style={{ width: 84, height: 84, objectFit: "cover", borderRadius: 8, border: "1px solid var(--line)" }} loading="lazy" decoding="async" />
                     {!bloqueado && (
                       <button
                         type="button"

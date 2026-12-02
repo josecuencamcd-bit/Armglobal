@@ -54,7 +54,7 @@ async function fotoADataUrl(file: File): Promise<string> {
 
 function Avatar({ nombre, foto, size = 40 }: { nombre: string; foto: string | null; size?: number }) {
   return foto ? (
-    <img src={foto} alt="" style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} />
+    <img src={foto} alt="" style={{ width: size, height: size, borderRadius: "50%", objectFit: "cover", flexShrink: 0 }} loading="lazy" decoding="async" />
   ) : (
     <div
       style={{
@@ -238,7 +238,7 @@ export function AporteEquipo({ campus, area }: { campus: string; area: string })
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         {foto ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} />
+          <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} loading="lazy" decoding="async" />
         ) : (
           <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.76rem", padding: "6px 10px", cursor: "pointer" }}>
             Cámara

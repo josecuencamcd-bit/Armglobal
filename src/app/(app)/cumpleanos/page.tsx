@@ -137,7 +137,7 @@ export default function CumpleanosPage() {
                     <span className="cum-top-avatar">
                       {i.foto_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                        <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
                       ) : (
                         iniciales(i.nombre)
                       )}
@@ -191,7 +191,7 @@ export default function CumpleanosPage() {
               <span className="cum-top-avatar" style={{ width: 56, height: 56, fontSize: "1.1rem" }}>
                 {seleccionado.foto_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={seleccionado.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                  <img src={seleccionado.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
                 ) : (
                   iniciales(seleccionado.nombre)
                 )}
@@ -219,7 +219,7 @@ function CardFila({ i, pasado, onClick }: { i: Item; pasado?: boolean; onClick?:
       <span className="cum-avatar">
         {i.foto_url ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+          <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
         ) : (
           iniciales(i.nombre)
         )}

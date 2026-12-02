@@ -270,7 +270,7 @@ export default function MerchCatalogoPage() {
               >
                 {fotosDe(p)[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={fotosDe(p)[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <img src={fotosDe(p)[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} loading="lazy" decoding="async" />
                 ) : (
                   <span className="muted" style={{ fontSize: "0.75rem" }}>Sin foto</span>
                 )}
@@ -341,7 +341,7 @@ export default function MerchCatalogoPage() {
               <div style={{ display: "flex", gap: 8, overflowX: "auto" }}>
                 {fotosDe(seleccionado).map((foto, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={foto} alt="" style={{ width: 90, height: 90, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
+                  <img key={i} src={foto} alt="" style={{ width: 90, height: 90, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} loading="lazy" decoding="async" />
                 ))}
               </div>
             )}

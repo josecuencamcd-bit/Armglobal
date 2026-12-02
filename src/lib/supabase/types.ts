@@ -30,6 +30,7 @@ export type Database = {
           hecha_por: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           actividad: string
           area: Database["public"]["Enums"]["area_t"]
@@ -71,6 +72,7 @@ export type Database = {
           por: string | null
           semana: string
         }
+        ComputedFields: never
         Insert: {
           actualizado?: string
           campus: Database["public"]["Enums"]["campus_t"]
@@ -105,6 +107,7 @@ export type Database = {
           registrado_por: string | null
           sesion_key: string | null
         }
+        ComputedFields: never
         Insert: {
           campus: Database["public"]["Enums"]["campus_t"]
           categoria: Database["public"]["Enums"]["categoria_aporte_t"]
@@ -163,6 +166,7 @@ export type Database = {
           sesion_key: string | null
           vence: string | null
         }
+        ComputedFields: never
         Insert: {
           campus: Database["public"]["Enums"]["campus_t"]
           correo: string
@@ -225,6 +229,7 @@ export type Database = {
           solicitante: string | null
           vence: string | null
         }
+        ComputedFields: never
         Insert: {
           admin?: string | null
           admin_en?: string | null
@@ -268,6 +273,7 @@ export type Database = {
           ultimo: string | null
           veces: number
         }
+        ComputedFields: never
         Insert: {
           key: string
           tipo: string
@@ -295,6 +301,7 @@ export type Database = {
           resuelto_por: string | null
           tipo: string | null
         }
+        ComputedFields: never
         Insert: {
           correo: string
           estado?: string
@@ -332,6 +339,7 @@ export type Database = {
           entidad_id: string | null
           id: number
         }
+        ComputedFields: never
         Insert: {
           accion: string
           actor_correo?: string | null
@@ -358,17 +366,18 @@ export type Database = {
         Row: {
           actualizado: string
           campus: Database["public"]["Enums"]["campus_t"]
-          items: Json
+          items: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           actualizado?: string
           campus: Database["public"]["Enums"]["campus_t"]
-          items?: Json
+          items?: NonNullable<Json>
         }
         Update: {
           actualizado?: string
           campus?: Database["public"]["Enums"]["campus_t"]
-          items?: Json
+          items?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -382,6 +391,7 @@ export type Database = {
           mes: string
           por: string | null
         }
+        ComputedFields: never
         Insert: {
           area: string
           automatico?: boolean
@@ -410,6 +420,7 @@ export type Database = {
           expira_en: string
           intentos: number
         }
+        ComputedFields: never
         Insert: {
           codigo_hash: string
           correo: string
@@ -443,6 +454,7 @@ export type Database = {
           semilla: string | null
           versiculo: string | null
         }
+        ComputedFields: never
         Insert: {
           abrazo?: string | null
           creada_en?: string
@@ -489,6 +501,7 @@ export type Database = {
           nombre: string
           semana: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           area: Database["public"]["Enums"]["area_t"]
@@ -529,6 +542,7 @@ export type Database = {
           fecha: string
           por: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           actualizado?: string
@@ -564,6 +578,7 @@ export type Database = {
           stand_aplc: string | null
           stand_merch: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado?: string
           cerrada?: boolean
@@ -614,6 +629,7 @@ export type Database = {
           servicio: string
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           actualizado?: string
           area: string
@@ -661,6 +677,7 @@ export type Database = {
           tardio: boolean
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           anulado_en?: string | null
           anulado_por?: string | null
@@ -726,6 +743,7 @@ export type Database = {
           por: string | null
           tardio: boolean
         }
+        ComputedFields: never
         Insert: {
           anulado_en?: string | null
           anulado_por?: string | null
@@ -773,6 +791,7 @@ export type Database = {
           target_id: string
           target_nombre: string
         }
+        ComputedFields: never
         Insert: {
           admin_correo: string
           admin_id: string
@@ -814,6 +833,7 @@ export type Database = {
           id: number
           integrante_id: number
         }
+        ComputedFields: never
         Insert: {
           area: Database["public"]["Enums"]["area_t"]
           campus: Database["public"]["Enums"]["campus_t"]
@@ -852,6 +872,7 @@ export type Database = {
           observacion: string | null
           respuesta: string | null
         }
+        ComputedFields: never
         Insert: {
           area: Database["public"]["Enums"]["area_t"]
           campus: Database["public"]["Enums"]["campus_t"]
@@ -908,6 +929,7 @@ export type Database = {
           talla_poleron: Database["public"]["Enums"]["merch_talla_t"] | null
           telefono: string | null
         }
+        ComputedFields: never
         Insert: {
           anos_iglesia?: number | null
           anos_servicio?: number | null
@@ -960,6 +982,7 @@ export type Database = {
           talla: Database["public"]["Enums"]["merch_talla_t"]
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           campus: Database["public"]["Enums"]["campus_t"]
@@ -990,6 +1013,7 @@ export type Database = {
           campus: Database["public"]["Enums"]["campus_t"]
           datos_transferencia: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           campus: Database["public"]["Enums"]["campus_t"]
@@ -1014,6 +1038,7 @@ export type Database = {
           por: string | null
           tipo_mov: string
         }
+        ComputedFields: never
         Insert: {
           articulo_id: number
           campus: Database["public"]["Enums"]["campus_t"]
@@ -1065,6 +1090,7 @@ export type Database = {
           tipo_mov: string
           variante_id: number | null
         }
+        ComputedFields: never
         Insert: {
           anulado?: boolean
           anulado_en?: string | null
@@ -1138,6 +1164,7 @@ export type Database = {
           variante_id: number | null
           vence_en: string | null
         }
+        ComputedFields: never
         Insert: {
           campus: Database["public"]["Enums"]["campus_t"]
           cantidad?: number
@@ -1204,6 +1231,7 @@ export type Database = {
           talla: Database["public"]["Enums"]["merch_talla_t"]
           tipo: Database["public"]["Enums"]["merch_tipo_prenda_t"]
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           color?: string
@@ -1243,12 +1271,13 @@ export type Database = {
           creado_en: string
           descripcion: string | null
           foto_url: string | null
-          fotos: Json
+          fotos: NonNullable<Json>
           id: number
           nombre: string
           precio: number
           stock: number
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           actualizado_en?: string
@@ -1257,7 +1286,7 @@ export type Database = {
           creado_en?: string
           descripcion?: string | null
           foto_url?: string | null
-          fotos?: Json
+          fotos?: NonNullable<Json>
           id?: never
           nombre: string
           precio: number
@@ -1271,7 +1300,7 @@ export type Database = {
           creado_en?: string
           descripcion?: string | null
           foto_url?: string | null
-          fotos?: Json
+          fotos?: NonNullable<Json>
           id?: never
           nombre?: string
           precio?: number
@@ -1298,6 +1327,7 @@ export type Database = {
           talla: Database["public"]["Enums"]["merch_talla_t"]
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           area: Database["public"]["Enums"]["area_t"]
           campus: Database["public"]["Enums"]["campus_t"]
@@ -1351,6 +1381,7 @@ export type Database = {
           nombre: string
           por: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado?: string
           clave: string
@@ -1377,6 +1408,7 @@ export type Database = {
           nota: string | null
           por: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado?: string
           area: Database["public"]["Enums"]["area_t"]
@@ -1422,6 +1454,7 @@ export type Database = {
           sirve: Database["public"]["Enums"]["area_t"][]
           telefono: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           areas?: Database["public"]["Enums"]["area_t"][]
@@ -1471,6 +1504,7 @@ export type Database = {
           id: string
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           campus?: Database["public"]["Enums"]["campus_t"] | null
@@ -1502,6 +1536,7 @@ export type Database = {
           tipo: string
           titulo: string | null
         }
+        ComputedFields: never
         Insert: {
           correo: string
           creado_en?: string
@@ -1542,6 +1577,7 @@ export type Database = {
           cantidad: number
           sesion_key: string
         }
+        ComputedFields: never
         Insert: {
           area: string
           cantidad?: number
@@ -1568,6 +1604,7 @@ export type Database = {
           cantidad: number
           sesion_key: string
         }
+        ComputedFields: never
         Insert: {
           area: string
           cantidad?: number
@@ -1596,7 +1633,7 @@ export type Database = {
           aportes_finalizado: boolean
           campus: Database["public"]["Enums"]["campus_t"]
           checklist_finalizado: boolean
-          checklist_items: Json
+          checklist_items: NonNullable<Json>
           checklist_observacion: string | null
           editado_por: string | null
           encuentro: string
@@ -1613,6 +1650,7 @@ export type Database = {
           predicador: string | null
           responsable: string | null
         }
+        ComputedFields: never
         Insert: {
           aceptaron?: number | null
           actualizado?: string
@@ -1620,7 +1658,7 @@ export type Database = {
           aportes_finalizado?: boolean
           campus: Database["public"]["Enums"]["campus_t"]
           checklist_finalizado?: boolean
-          checklist_items?: Json
+          checklist_items?: NonNullable<Json>
           checklist_observacion?: string | null
           editado_por?: string | null
           encuentro: string
@@ -1644,7 +1682,7 @@ export type Database = {
           aportes_finalizado?: boolean
           campus?: Database["public"]["Enums"]["campus_t"]
           checklist_finalizado?: boolean
-          checklist_items?: Json
+          checklist_items?: NonNullable<Json>
           checklist_observacion?: string | null
           editado_por?: string | null
           encuentro?: string
@@ -1674,6 +1712,7 @@ export type Database = {
           resuelto_en: string | null
           resuelto_por: string | null
         }
+        ComputedFields: never
         Insert: {
           correo: string
           estado?: string
@@ -1710,6 +1749,7 @@ export type Database = {
           resuelto_por: string | null
           solicitante: string | null
         }
+        ComputedFields: never
         Insert: {
           area: Database["public"]["Enums"]["area_t"]
           campus: Database["public"]["Enums"]["campus_t"]
@@ -1763,6 +1803,7 @@ export type Database = {
           proximo: string | null
           telefono: string | null
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string | null
           actualizado_por?: string | null
@@ -1811,6 +1852,7 @@ export type Database = {
           tipo: string | null
           visita_id: number
         }
+        ComputedFields: never
         Insert: {
           asignado_a?: string | null
           correo?: string | null
@@ -1852,20 +1894,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      aplicar_roles_programados: { Args: never; Returns: number }
+      aplicar_roles_programados: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       auth_areas: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["area_t"][]
       }
       auth_autorizado: { Args: { skey: string }; Returns: boolean }
       auth_campus: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["campus_t"]
       }
-      auth_es_admin_app: { Args: never; Returns: boolean }
-      auth_es_alto: { Args: never; Returns: boolean }
-      auth_es_finanzas: { Args: never; Returns: boolean }
-      auth_es_pastor: { Args: never; Returns: boolean }
+      auth_es_admin_app: { Args: Record<PropertyKey, never>; Returns: boolean }
+      auth_es_alto: { Args: Record<PropertyKey, never>; Returns: boolean }
+      auth_es_finanzas: { Args: Record<PropertyKey, never>; Returns: boolean }
+      auth_es_pastor: { Args: Record<PropertyKey, never>; Returns: boolean }
       auth_fondo_autorizado: {
         Args: {
           p_area: string
@@ -1874,10 +1919,10 @@ export type Database = {
         }
         Returns: boolean
       }
-      auth_id_efectivo: { Args: never; Returns: string }
+      auth_id_efectivo: { Args: Record<PropertyKey, never>; Returns: string }
       auth_mismo_dia: { Args: { f: string }; Returns: boolean }
       auth_sirve: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: Database["public"]["Enums"]["area_t"][]
       }
       auth_tiene_rol: {
@@ -1888,7 +1933,10 @@ export type Database = {
         Args: { c: Database["public"]["Enums"]["campus_t"] }
         Returns: boolean
       }
-      auth_ve_todo_campus: { Args: never; Returns: boolean }
+      auth_ve_todo_campus: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       fondo_mes_cerrado: {
         Args: {
           p_area: string
@@ -1964,6 +2012,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      merch_producto_destacado: {
+        Args: { p_campus: Database["public"]["Enums"]["campus_t"] }
+        Returns: {
+          foto: string
+          id: number
+          nombre: string
+          precio: number
+        }[]
       }
       merch_producto_recalcular_stock: {
         Args: { p_producto_id: number }

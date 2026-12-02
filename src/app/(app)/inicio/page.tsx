@@ -43,7 +43,7 @@ function iniciales(nombre: string): string {
   return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase();
 }
 type Proximo = { encuentro: string; fecha: string; hoy: boolean } | null;
-type ProductoMerch = { id: string; nombre: string; precio: number; foto_url: string | null; fotos: string[] | null };
+type ProductoMerch = { id: string; nombre: string; precio: number; foto: string | null };
 
 function mesTitulo(mes: string): string {
   const [y, m] = mes.split("-").map(Number);
@@ -131,17 +131,13 @@ export default function InicioPage() {
 
   useEffect(() => {
     if (!campusActivo) return;
-    fetch(`/api/merch/productos?campus=${encodeURIComponent(campusActivo)}&activos=1`)
+    // El sorteo del producto destacado (29-nov: "cada cierto tiempo") ya
+    // lo hace la base en una sola fila (merch_producto_destacado) — antes
+    // esto traía TODO el catálogo activo con TODAS sus fotos en base64
+    // solo para elegir y mostrar una (1-dic, José: "mayor fluidez").
+    fetch(`/api/merch/productos/destacado?campus=${encodeURIComponent(campusActivo)}`)
       .then((r) => r.json())
-      .then((json) => {
-        if (!json.ok) return;
-        const productos = (json.data as ProductoMerch[]).filter((p) => p.foto_url || p.fotos?.length);
-        if (!productos.length) { setProductoMerch(null); return; }
-        // Rotación por visita (29-nov, José: "cada cierto tiempo") — cada
-        // vez que se abre/recarga Inicio se sortea un producto distinto,
-        // para ir promocionando el catálogo.
-        setProductoMerch(productos[Math.floor(Math.random() * productos.length)]);
-      });
+      .then((json) => setProductoMerch(json.ok ? json.data : null));
   }, [campusActivo]);
 
   async function enviarAyuda() {
@@ -241,11 +237,11 @@ export default function InicioPage() {
           <button
             type="button"
             onClick={() => router.push("/merch")}
-            className={`home-action-card home-action-gold${productoMerch?.fotos?.[0] ?? productoMerch?.foto_url ? " home-action-card--photo" : ""}`}
+            className={`home-action-card home-action-gold${productoMerch?.foto ? " home-action-card--photo" : ""}`}
           >
-            {productoMerch?.fotos?.[0] ?? productoMerch?.foto_url ? (
+            {productoMerch?.foto ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={productoMerch!.fotos?.[0] ?? productoMerch!.foto_url!} alt="" className="home-action-img" />
+              <img src={productoMerch.foto} alt="" className="home-action-img" loading="lazy" decoding="async" />
             ) : (
               <span className="home-action-emoji">🛍️</span>
             )}

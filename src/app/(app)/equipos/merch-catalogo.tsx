@@ -813,7 +813,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
           {fotosNuevas.map((foto, i) => (
             <div key={i} style={{ position: "relative" }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={foto} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover" }} />
+              <img src={foto} alt="" style={{ width: 56, height: 56, borderRadius: 8, objectFit: "cover" }} loading="lazy" decoding="async" />
               <button
                 type="button" onClick={() => setFotosNuevas((prev) => prev.filter((_, j) => j !== i))}
                 style={{
@@ -1258,7 +1258,7 @@ function ProductoFila({
         {fotos.map((foto, i) => (
           <div key={i} style={{ position: "relative" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} />
+            <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} loading="lazy" decoding="async" />
             <button
               type="button" disabled={subiendoFoto} onClick={() => onQuitarFoto(i)}
               style={{
