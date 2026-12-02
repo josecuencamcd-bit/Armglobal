@@ -3,6 +3,7 @@
 import { useEffect, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
+import "./vitrina.css";
 
 type Variante = { id: number; tipo: string; talla: string; color: string; stock: number };
 
@@ -186,87 +187,85 @@ function VitrinaPublica() {
 
   if (!campus) {
     return (
-      <div className="contenedor" style={{ paddingTop: 40, textAlign: "center" }}>
-        <p className="aviso">Este link no indica el campus. Pide el link correcto a quien te lo compartió.</p>
+      <div className="vit-pagina">
+        <div className="vit-contenido" style={{ paddingTop: 40, textAlign: "center" }}>
+          <p className="vit-aviso">Este link no indica el campus. Pide el link correcto a quien te lo compartió.</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="contenedor" style={{ paddingTop: 24, paddingBottom: carrito.length > 0 ? 90 : 40, maxWidth: 560, margin: "0 auto" }}>
-      <h1 className="titulo" style={{ fontSize: "1.3rem", margin: "0 0 2px" }}>Catálogo Merch</h1>
-      <p className="muted" style={{ marginTop: 0 }}>{campus} · ARM Global</p>
+    <div className="vit-pagina" style={{ paddingBottom: carrito.length > 0 ? 100 : 32 }}>
+      <header className="vit-cabecera">
+        <span className="vit-eyebrow">Catálogo oficial · {campus}</span>
+        <h1 className="vit-titulo">Catálogo Merch</h1>
+        <p className="vit-subtitulo">Elige lo que quieras y retira en tu campus.</p>
+      </header>
 
-      {error && !seleccionado && <p className="aviso">{error}</p>}
-      {productos === null && !error && <p className="muted">Cargando…</p>}
-      {productos?.length === 0 && <p className="muted">Todavía no hay productos cargados en el catálogo.</p>}
+      <div className="vit-contenido">
+        {error && !seleccionado && <p className="vit-aviso">{error}</p>}
+        {productos === null && !error && <p className="vit-muted">Cargando…</p>}
+        {productos?.length === 0 && <p className="vit-muted">Todavía no hay productos cargados en el catálogo.</p>}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12 }}>
-        {productos?.map((p) => {
-          const agotado = p.stock <= 0;
-          return (
-            <button
-              key={p.id} type="button" className="tarjeta" onClick={() => !agotado && abrir(p)} disabled={agotado}
-              style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, textAlign: "left", cursor: agotado ? "default" : "pointer", opacity: agotado ? 0.55 : 1 }}
-            >
-              <div style={{ width: "100%", aspectRatio: "1", borderRadius: 8, overflow: "hidden", background: "var(--surface-2)", display: "flex", alignItems: "center", justifyContent: "center", position: "relative" }}>
-                {fotosDe(p)[0] ? (
-                  <Image src={fotosDe(p)[0]} alt="" fill sizes="(max-width: 480px) 45vw, 220px" style={{ objectFit: "cover" }} />
+        <div className="vit-grid">
+          {productos?.map((p) => {
+            const agotado = p.stock <= 0;
+            return (
+              <button
+                key={p.id} type="button" className="vit-tarjeta" onClick={() => !agotado && abrir(p)} disabled={agotado}
+              >
+                <div className="vit-foto">
+                  {fotosDe(p)[0] ? (
+                    <Image src={fotosDe(p)[0]} alt="" fill sizes="(max-width: 480px) 45vw, 220px" style={{ objectFit: "cover" }} />
+                  ) : (
+                    <span className="vit-foto-vacia">Sin foto</span>
+                  )}
+                </div>
+                <b className="vit-nombre">{p.nombre}</b>
+                {p.descripcion && <span className="vit-descripcion">{p.descripcion}</span>}
+                <span className="vit-precio">{clp(p.precio)}</span>
+                {agotado ? (
+                  <span className="vit-chip vit-chip--agotado">Agotado</span>
+                ) : p.stock <= 3 ? (
+                  <span className="vit-chip vit-chip--bajo">Quedan {p.stock}</span>
                 ) : (
-                  <span className="muted" style={{ fontSize: "0.75rem" }}>Sin foto</span>
+                  <span className="vit-chip">Disponible</span>
                 )}
-              </div>
-              <b style={{ fontSize: "0.88rem", lineHeight: 1.2 }}>{p.nombre}</b>
-              {p.descripcion && <span className="muted" style={{ fontSize: "0.76rem", lineHeight: 1.25 }}>{p.descripcion}</span>}
-              <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "var(--gold)" }}>{clp(p.precio)}</span>
-              {agotado ? (
-                <span className="chip" style={{ fontSize: "0.7rem", padding: "2px 8px", minHeight: "auto", alignSelf: "flex-start" }}>Agotado</span>
-              ) : p.stock <= 3 ? (
-                <span className="chip" style={{ fontSize: "0.7rem", padding: "2px 8px", minHeight: "auto", alignSelf: "flex-start" }}>Quedan {p.stock}</span>
-              ) : (
-                <span className="muted" style={{ fontSize: "0.75rem" }}>Stock: {p.stock}</span>
-              )}
-            </button>
-          );
-        })}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Barra flotante del carrito — aparece apenas hay algo agregado. */}
       {carrito.length > 0 && !seleccionado && !carritoAbierto && !checkoutAbierto && (
-        <button
-          type="button" onClick={() => setCarritoAbierto(true)}
-          style={{
-            position: "fixed", left: 12, right: 12, bottom: 12, maxWidth: 536, margin: "0 auto", zIndex: 40,
-            display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
-            background: "var(--ink)", color: "var(--fondo)", border: "none", borderRadius: 14,
-            padding: "12px 16px", cursor: "pointer", boxShadow: "0 6px 20px rgba(0,0,0,0.35)",
-          }}
-        >
-          <span>🛒 {totalItems} producto{totalItems === 1 ? "" : "s"}</span>
-          <span style={{ fontWeight: 700 }}>{clp(totalCarrito)} · Ver carrito ›</span>
+        <button type="button" className="vit-barra-carrito" onClick={() => setCarritoAbierto(true)}>
+          <span>{totalItems} producto{totalItems === 1 ? "" : "s"}</span>
+          <b>{clp(totalCarrito)} · Ver carrito ›</b>
         </button>
       )}
 
       {/* Ficha del producto: elegir talla/color y cantidad, agregar al carrito. */}
       {seleccionado && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={() => setSeleccionado(null)}>
-          <div className="tarjeta stack" style={{ width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto", borderRadius: "16px 16px 0 0", margin: 0 }} onClick={(e) => e.stopPropagation()}>
+        <div className="vit-overlay" onClick={() => setSeleccionado(null)}>
+          <div className="vit-hoja" onClick={(e) => e.stopPropagation()}>
             <b>{seleccionado.nombre}</b>
             {fotosDe(seleccionado).length > 0 && (
-              <div style={{ display: "flex", gap: 8, overflowX: "auto" }}>
+              <div className="vit-fotos-fila">
                 {fotosDe(seleccionado).map((foto, i) => (
-                  <Image key={i} src={foto} alt="" width={90} height={90} style={{ borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
+                  <Image key={i} src={foto} alt="" width={90} height={90} style={{ objectFit: "cover", flexShrink: 0 }} />
                 ))}
               </div>
             )}
-            {seleccionado.descripcion && <p className="muted" style={{ margin: 0 }}>{seleccionado.descripcion}</p>}
-            <p className="muted" style={{ margin: 0 }}>
+            {seleccionado.descripcion && <p className="vit-muted" style={{ margin: 0 }}>{seleccionado.descripcion}</p>}
+            <p style={{ margin: 0, fontWeight: 700 }}>
               {clp(seleccionado.precio)}
-              {seleccionado.variantes.length === 0 && ` · quedan ${seleccionado.stock}`}
+              {seleccionado.variantes.length === 0 && <span className="vit-muted" style={{ fontWeight: 400 }}> · quedan {seleccionado.stock}</span>}
             </p>
-            {error && <p className="aviso">{error}</p>}
+            {error && <p className="vit-aviso">{error}</p>}
             {seleccionado.variantes.length > 0 && (
-              <div className="campo">
+              <div className="vit-campo">
                 <label>Talla / color</label>
                 <select value={varianteId} onChange={(e) => { setVarianteId(Number(e.target.value)); setAgregado(false); }}>
                   {seleccionado.variantes.map((v) => (
@@ -277,7 +276,7 @@ function VitrinaPublica() {
                 </select>
               </div>
             )}
-            <div className="campo">
+            <div className="vit-campo">
               <label>Cantidad</label>
               {(() => {
                 const tope = seleccionado.variantes.length > 0
@@ -288,13 +287,13 @@ function VitrinaPublica() {
                 );
               })()}
             </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="boton-secundario" onClick={() => setSeleccionado(null)}>{agregado ? "Volver al catálogo" : "Cancelar"}</button>
-              <button className="boton" onClick={agregarAlCarrito}>{agregado ? "Agregado ✓ — agregar más" : "Agregar al carrito"}</button>
+            <div className="vit-fila-acciones">
+              <button className="vit-boton-secundario" onClick={() => setSeleccionado(null)}>{agregado ? "Volver al catálogo" : "Cancelar"}</button>
+              <button className="vit-boton" onClick={agregarAlCarrito}>{agregado ? "Agregado ✓ — agregar más" : "Agregar al carrito"}</button>
             </div>
             {carrito.length > 0 && (
               <button
-                type="button" className="muted" style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "0.82rem", textDecoration: "underline" }}
+                type="button" className="vit-boton-texto"
                 onClick={() => { setSeleccionado(null); setCarritoAbierto(true); }}
               >
                 Ver carrito ({totalItems})
@@ -306,32 +305,32 @@ function VitrinaPublica() {
 
       {/* Carrito: revisar/ajustar cantidades antes de pasar al pago. */}
       {carritoAbierto && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={() => setCarritoAbierto(false)}>
-          <div className="tarjeta stack" style={{ width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto", borderRadius: "16px 16px 0 0", margin: 0 }} onClick={(e) => e.stopPropagation()}>
+        <div className="vit-overlay" onClick={() => setCarritoAbierto(false)}>
+          <div className="vit-hoja" onClick={(e) => e.stopPropagation()}>
             <b>Tu carrito</b>
             {carrito.length === 0 ? (
-              <p className="muted" style={{ margin: 0 }}>No has agregado nada todavía.</p>
+              <p className="vit-muted" style={{ margin: 0 }}>No has agregado nada todavía.</p>
             ) : (
               <>
                 {carrito.map((it) => (
-                  <div key={it.key} style={{ display: "flex", alignItems: "center", gap: 8, borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+                  <div key={it.key} className="vit-item-carrito">
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <b style={{ fontSize: "0.86rem" }}>{it.nombre}</b>
-                      {it.varianteLabel && <div className="muted" style={{ fontSize: "0.76rem" }}>{it.varianteLabel}</div>}
-                      <div className="muted" style={{ fontSize: "0.76rem" }}>{clp(it.precio)} c/u</div>
+                      <b style={{ fontSize: "0.9rem", fontWeight: 600 }}>{it.nombre}</b>
+                      {it.varianteLabel && <div className="vit-muted" style={{ fontSize: "0.78rem" }}>{it.varianteLabel}</div>}
+                      <div className="vit-muted" style={{ fontSize: "0.78rem" }}>{clp(it.precio)} c/u</div>
                     </div>
-                    <button type="button" className="boton-secundario" style={{ width: 28, padding: 0, fontSize: "0.9rem" }} onClick={() => cambiarCantidadCarrito(it.key, -1)}>−</button>
-                    <span style={{ minWidth: 20, textAlign: "center", fontSize: "0.86rem" }}>{it.cantidad}</span>
-                    <button type="button" className="boton-secundario" style={{ width: 28, padding: 0, fontSize: "0.9rem" }} disabled={it.cantidad >= it.stockDisponible} onClick={() => cambiarCantidadCarrito(it.key, 1)}>+</button>
-                    <button type="button" className="muted" style={{ background: "none", border: "none", padding: "0 0 0 4px", cursor: "pointer", fontSize: "0.95rem" }} onClick={() => quitarDelCarrito(it.key)}>×</button>
+                    <button type="button" className="vit-cantidad-btn" onClick={() => cambiarCantidadCarrito(it.key, -1)}>−</button>
+                    <span style={{ minWidth: 20, textAlign: "center", fontSize: "0.88rem" }}>{it.cantidad}</span>
+                    <button type="button" className="vit-cantidad-btn" disabled={it.cantidad >= it.stockDisponible} onClick={() => cambiarCantidadCarrito(it.key, 1)}>+</button>
+                    <button type="button" className="vit-quitar" onClick={() => quitarDelCarrito(it.key)}>×</button>
                   </div>
                 ))}
-                <p style={{ margin: 0, fontSize: "0.92rem" }}>Total: <b>{clp(totalCarrito)}</b></p>
+                <p className="vit-total" style={{ margin: 0 }}>Total: <b>{clp(totalCarrito)}</b></p>
               </>
             )}
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="boton-secundario" onClick={() => setCarritoAbierto(false)}>Seguir comprando</button>
-              {carrito.length > 0 && <button className="boton" onClick={abrirCheckout}>Continuar con tus datos</button>}
+            <div className="vit-fila-acciones">
+              <button className="vit-boton-secundario" onClick={() => setCarritoAbierto(false)}>Seguir comprando</button>
+              {carrito.length > 0 && <button className="vit-boton" onClick={abrirCheckout}>Continuar con tus datos</button>}
             </div>
           </div>
         </div>
@@ -339,34 +338,34 @@ function VitrinaPublica() {
 
       {/* Datos del comprador — una sola vez, para todo el carrito. */}
       {checkoutAbierto && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 50 }} onClick={() => !enviado && setCheckoutAbierto(false)}>
-          <div className="tarjeta stack" style={{ width: "100%", maxWidth: 480, maxHeight: "90vh", overflowY: "auto", borderRadius: "16px 16px 0 0", margin: 0 }} onClick={(e) => e.stopPropagation()}>
+        <div className="vit-overlay" onClick={() => !enviado && setCheckoutAbierto(false)}>
+          <div className="vit-hoja" onClick={(e) => e.stopPropagation()}>
             {enviado ? (
               <>
                 <b>¡Listo, {nombre.split(" ")[0]}!</b>
-                <p className="muted" style={{ margin: 0 }}>
+                <p className="vit-muted" style={{ margin: 0 }}>
                   Tu pedido ({totalItems} producto{totalItems === 1 ? "" : "s"}, {clp(totalCarrito)}) quedó registrado. Te llegó una copia a {correo} y te vamos a avisar ahí apenas quede aprobado.
                 </p>
-                <button className="boton" onClick={() => setCheckoutAbierto(false)}>Volver al catálogo</button>
+                <button className="vit-boton" onClick={() => setCheckoutAbierto(false)}>Volver al catálogo</button>
               </>
             ) : (
               <>
                 <b>Tus datos</b>
-                <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>{totalItems} producto{totalItems === 1 ? "" : "s"} · Total {clp(totalCarrito)}</p>
-                {errorCheckout && <p className="aviso">{errorCheckout}</p>}
-                <div className="campo">
+                <p className="vit-muted" style={{ margin: 0, fontSize: "0.85rem" }}>{totalItems} producto{totalItems === 1 ? "" : "s"} · Total {clp(totalCarrito)}</p>
+                {errorCheckout && <p className="vit-aviso">{errorCheckout}</p>}
+                <div className="vit-campo">
                   <label>Tu nombre</label>
                   <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre y apellido" />
                 </div>
-                <div className="campo">
+                <div className="vit-campo">
                   <label>Teléfono</label>
                   <input value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="Para coordinar contigo" />
                 </div>
-                <div className="campo">
+                <div className="vit-campo">
                   <label>Correo electrónico</label>
                   <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="Ahí te llega la confirmación y el aviso de retiro" />
                 </div>
-                <div className="campo">
+                <div className="vit-campo">
                   <label>Método de pago</label>
                   <select value={metodoPago} onChange={(e) => setMetodoPago(e.target.value as "Transferencia" | "Presencial")}>
                     <option value="Transferencia">Transferencia</option>
@@ -374,29 +373,29 @@ function VitrinaPublica() {
                   </select>
                 </div>
                 {metodoPago === "Transferencia" && (
-                  <div className="tarjeta" style={{ padding: 10, fontSize: "0.82rem" }}>
+                  <div className="vit-caja-transferencia">
                     {datosTransferencia ? (
                       <>
-                        <p className="muted" style={{ margin: "0 0 6px" }}>Datos para transferir:</p>
+                        <p className="vit-muted" style={{ margin: "0 0 6px" }}>Datos para transferir:</p>
                         <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{datosTransferencia}</p>
                       </>
                     ) : (
-                      <p className="muted" style={{ margin: 0 }}>Te van a compartir los datos de la cuenta al confirmar tu pedido.</p>
+                      <p className="vit-muted" style={{ margin: 0 }}>Te van a compartir los datos de la cuenta al confirmar tu pedido.</p>
                     )}
-                    <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.78rem", marginTop: 8, cursor: "pointer" }}>
+                    <label className="vit-adjuntar">
                       {comprobante ? "Comprobante adjunto ✓" : "Adjuntar comprobante (opcional)"}
                       <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) setComprobante(await comprobanteADataUrl(f)); e.target.value = ""; }} />
                     </label>
                   </div>
                 )}
-                <div className="campo">
+                <div className="vit-campo">
                   <label>Nota (opcional)</label>
                   <input value={nota} onChange={(e) => setNota(e.target.value)} placeholder="Ej: paso a buscarlo el domingo" />
                 </div>
-                <p className="muted" style={{ fontSize: "0.78rem", margin: 0 }}>Total a pagar: <b>{clp(totalCarrito)}</b></p>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button className="boton-secundario" onClick={() => setCheckoutAbierto(false)} disabled={enviando}>Volver al carrito</button>
-                  <button className="boton" onClick={confirmarPedido} disabled={enviando}>{enviando ? "Enviando…" : "Confirmar pedido"}</button>
+                <p className="vit-total" style={{ margin: 0 }}>Total a pagar: <b>{clp(totalCarrito)}</b></p>
+                <div className="vit-fila-acciones">
+                  <button className="vit-boton-secundario" onClick={() => setCheckoutAbierto(false)} disabled={enviando}>Volver al carrito</button>
+                  <button className="vit-boton" onClick={confirmarPedido} disabled={enviando}>{enviando ? "Enviando…" : "Confirmar pedido"}</button>
                 </div>
               </>
             )}
@@ -409,7 +408,7 @@ function VitrinaPublica() {
 
 export default function VitrinaPage() {
   return (
-    <Suspense fallback={<div className="contenedor" style={{ paddingTop: 40 }}><p className="muted">Cargando…</p></div>}>
+    <Suspense fallback={<div className="vit-pagina"><div className="vit-contenido" style={{ paddingTop: 40 }}><p className="vit-muted">Cargando…</p></div></div>}>
       <VitrinaPublica />
     </Suspense>
   );

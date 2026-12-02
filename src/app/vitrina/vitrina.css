@@ -1,0 +1,387 @@
+/* Estilo propio de la vitrina pública (/vitrina) — el link que se comparte
+ * para comprar sin entrar a la app. No toca el tema oscuro del resto de
+ * armglobal: son variables y clases con prefijo "vit-", solo usadas en
+ * este archivo (José, 2-dic: tomar como referencia visual armerch.com —
+ * fondo crema, tipografía bold ajustada, tarjeta de producto con fondo
+ * salvia). Colores sacados directo de esa página con getComputedStyle. */
+
+.vit-pagina {
+  --vit-bg: #f5f1ea;
+  --vit-bg-soft: #eef2ec;
+  --vit-ink: #141414;
+  --vit-ink-muted: rgba(20, 20, 20, 0.62);
+  --vit-ink-faint: rgba(20, 20, 20, 0.4);
+  --vit-accent: #8aa5ab;
+  --vit-line: rgba(20, 20, 20, 0.1);
+  --vit-white: #ffffff;
+  --vit-danger: #b3443a;
+
+  background: var(--vit-bg);
+  color: var(--vit-ink);
+  min-height: 100dvh;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  padding-bottom: 32px;
+}
+
+.vit-cabecera {
+  padding: 28px 20px 8px;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.vit-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--vit-ink-muted);
+  margin-bottom: 14px;
+}
+.vit-eyebrow::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--vit-accent);
+  display: inline-block;
+}
+
+.vit-titulo {
+  font-size: clamp(1.9rem, 6vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  margin: 0 0 6px;
+  color: var(--vit-ink);
+}
+
+.vit-subtitulo {
+  font-size: 0.98rem;
+  color: var(--vit-ink-muted);
+  margin: 0 0 4px;
+}
+
+.vit-contenido {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 8px 20px 0;
+}
+
+.vit-aviso {
+  background: #f6e3e1;
+  color: var(--vit-danger);
+  border: 1px solid rgba(179, 68, 58, 0.25);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  margin: 16px 0;
+}
+
+.vit-muted {
+  color: var(--vit-ink-muted);
+}
+
+.vit-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.vit-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  text-align: left;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+.vit-tarjeta:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.vit-foto {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--vit-accent);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vit-foto-vacia {
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.vit-nombre {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.vit-descripcion {
+  font-size: 0.8rem;
+  color: var(--vit-ink-muted);
+  line-height: 1.3;
+}
+
+.vit-precio {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.vit-chip {
+  display: inline-block;
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--vit-bg-soft);
+  color: var(--vit-ink-muted);
+}
+.vit-chip--bajo {
+  background: #fbe9d7;
+  color: #8a5a1f;
+}
+.vit-chip--agotado {
+  background: var(--vit-line);
+  color: var(--vit-ink-faint);
+}
+
+/* Botones */
+.vit-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--vit-ink);
+  color: var(--vit-bg);
+  border: none;
+  border-radius: 999px;
+  padding: 14px 22px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+  transition: opacity 0.15s ease;
+}
+.vit-boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.vit-boton:not(:disabled):active {
+  opacity: 0.85;
+}
+
+.vit-boton-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--vit-ink);
+  border: 1px solid var(--vit-line);
+  border-radius: 999px;
+  padding: 14px 22px;
+  font-size: 0.96rem;
+  font-weight: 600;
+  cursor: pointer;
+  width: 100%;
+}
+
+.vit-boton-texto {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--vit-ink-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Barra flotante del carrito */
+.vit-barra-carrito {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  max-width: 608px;
+  margin: 0 auto;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--vit-ink);
+  color: var(--vit-bg);
+  border: none;
+  border-radius: 999px;
+  padding: 16px 22px;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(20, 20, 20, 0.25);
+  font-size: 0.92rem;
+}
+.vit-barra-carrito b {
+  font-weight: 700;
+}
+
+/* Hojas/modales — fondo crema, esquinas redondeadas arriba, igual criterio
+ * visual que las tarjetas de armerch.com. */
+.vit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 20, 20, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+}
+.vit-hoja {
+  width: 100%;
+  max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--vit-bg);
+  border-radius: 24px 24px 0 0;
+  padding: 24px 20px calc(20px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.vit-hoja h2, .vit-hoja b {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.vit-fotos-fila {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.vit-fotos-fila > * {
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.vit-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vit-campo label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--vit-ink-muted);
+}
+.vit-campo input,
+.vit-campo select {
+  background: var(--vit-white);
+  border: 1px solid var(--vit-line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 0.95rem;
+  color: var(--vit-ink);
+  font-family: inherit;
+}
+.vit-campo input:focus,
+.vit-campo select:focus {
+  outline: 2px solid var(--vit-accent);
+  outline-offset: 1px;
+}
+
+.vit-fila-acciones {
+  display: flex;
+  gap: 10px;
+}
+
+.vit-linea {
+  border: none;
+  border-top: 1px solid var(--vit-line);
+  margin: 2px 0;
+}
+
+.vit-item-carrito {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--vit-line);
+}
+.vit-item-carrito:first-of-type {
+  border-top: none;
+  padding-top: 0;
+}
+
+.vit-cantidad-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--vit-line);
+  background: var(--vit-white);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.vit-cantidad-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.vit-quitar {
+  background: none;
+  border: none;
+  padding: 0 0 0 2px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: var(--vit-ink-faint);
+  flex-shrink: 0;
+}
+
+.vit-caja-transferencia {
+  background: var(--vit-bg-soft);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 0.85rem;
+}
+
+.vit-adjuntar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--vit-line);
+  background: var(--vit-white);
+  cursor: pointer;
+}
+
+.vit-total {
+  font-size: 0.88rem;
+  color: var(--vit-ink-muted);
+}
+.vit-total b {
+  color: var(--vit-ink);
+}
