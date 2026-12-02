@@ -82,7 +82,15 @@ function AsistenciaContenido() {
 
   useEffect(() => {
     if (!perfil || area) return;
-    const inicial = areaParam && areasDisponibles.includes(areaParam) ? areaParam : areasDisponibles[0];
+    // Si la persona lidera algún equipo, ese es el que parte seleccionado —
+    // aunque además vea otros por ser Pastor/Ministro/Administrador/Admin
+    // app (esFinanzas amplía qué puede MIRAR, no cuál es "lo suyo"). Mismo
+    // criterio que ya se aplica en Mi equipo y Estadísticas (José, 2-dic:
+    // "cuando [Jennifer] entre a asistencia... le debe salir por defecto
+    // su equipo"). Solo cae a la primera de la lista completa si de verdad
+    // no lidera ningún equipo propio.
+    const propia = perfil.areas.find((a) => areasDisponibles.includes(a));
+    const inicial = areaParam && areasDisponibles.includes(areaParam) ? areaParam : (propia ?? areasDisponibles[0]);
     if (inicial) setArea(inicial);
   }, [perfil, areaParam, areasDisponibles, area]);
 
