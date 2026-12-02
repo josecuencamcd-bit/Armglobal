@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/types";
 import { AREAS, CAMPUS } from "@/lib/sesiones";
+import { esLider as esLiderDeAlgunArea, esFin } from "@/lib/visibilidad-modulos";
 
 type Perfil = Database["public"]["Tables"]["perfiles"]["Row"];
 
@@ -11,19 +12,19 @@ export const ESTADOS_ASIS = ["Vino", "No vino", "Avisó"] as const;
  * campus+área? `lider` = puede marcar (soloLider_); `puedeVer` = puede al
  * menos ver de solo lectura (verEquipo_: líder o alguien de Finanzas —
  * Pastor/Ministro/Administrador/Admin app).
- */
+ *
+ * Usa los mismos esLider()/esFin() de visibilidad-modulos.ts que el resto
+ * de la app (Mi equipo, Estadísticas, Fondo de equipo) en vez de
+ * reimplementar la lista de roles acá — antes este archivo solo
+ * reconocía el rol "Líder" y no "Líder responsable", así que alguien como
+ * Jennifer (líder responsable de Técnica y Merch, sin el rol "Líder"
+ * suelto) podía VER la asistencia de su equipo pero no marcarla (José,
+ * 2-dic: "evitando futuros errores" — este era uno). */
 export function ctxAsistencia(perfil: Perfil, campus: string, area: string) {
-  const roles = (perfil.roles as string[] | null) ?? [];
-  const areas = (perfil.areas as string[] | null) ?? [];
-  const esLider = roles.includes("Líder");
-  const esFinanzas =
-    roles.includes("Pastor principal") ||
-    roles.includes("Pastor de campus") ||
-    roles.includes("Pastor") ||
-    roles.includes("Ministro") ||
-    roles.includes("Administrador") ||
-    roles.includes("Admin app");
-  const lider = esLider && areas.includes(area) && (perfil.campus == null || perfil.campus === campus);
+  const areas = perfil.areas ?? [];
+  const esLider = esLiderDeAlgunArea(perfil);
+  const esFinanzas = esFin(perfil);
+  const lider = esLider && areas.includes(area as (typeof AREAS)[number]) && (perfil.campus == null || perfil.campus === campus);
   const puedeVer = lider || esFinanzas;
   return { lider, puedeVer, esFinanzas };
 }

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { AREAS } from "@/lib/sesiones";
 import { useCampus } from "@/lib/campus-context";
 import { VolverAdministracion } from "@/lib/volver-admin";
+import { esFin, esAppAdmin, type PerfilVisibilidad } from "@/lib/visibilidad-modulos";
 
 type Fila = { id: number; integrante_id: number; nombre: string; estado: string | null; observacion: string | null; respuesta: string | null };
 type Integrante = { id: number; nombre: string; rol_servicio: string | null };
@@ -22,12 +23,11 @@ type Datos = {
   administracion: Administracion;
   faltantes: string[];
 };
-type Perfil = { nombre: string; roles: string[]; areas: string[]; campus: string | null };
+type Perfil = PerfilVisibilidad & { nombre: string; campus: string | null };
 
 function hoyISO() {
   return new Date().toISOString().slice(0, 10);
 }
-const ES_FINANZAS = ["Pastor principal", "Pastor de campus", "Pastor", "Ministro", "Administrador", "Admin app"];
 
 /** vAsistencia: el líder marca quién vino/no vino en cada encuentro, ve
  * quién administra, escribe la nota y finaliza — equivalente a
@@ -64,20 +64,26 @@ function AsistenciaContenido() {
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
-      const { data } = await supabase.from("perfiles").select("nombre, roles, areas, campus").eq("id", user.id).maybeSingle();
+      const { data } = await supabase
+        .from("perfiles")
+        .select("nombre, roles, areas, sirve, modulos_on, modulos_off, campus")
+        .eq("id", user.id)
+        .maybeSingle();
       if (!cancelado && data) setPerfil(data as unknown as Perfil);
     })();
     return () => { cancelado = true; };
   }, [supabase]);
 
-  // Igual que ctxEco_: un líder puro queda fijo a sus propias áreas; quien
-  // además es Pastor/Ministro/Administrador/Admin app puede elegir
-  // cualquiera (para ver, aunque solo el líder real pueda marcar).
-  const esFinanzas = perfil ? perfil.roles.some((r) => ES_FINANZAS.includes(r)) : false;
+  // Igual que ctxEco_ (ver ctxAsistencia en asistencia.ts): un líder puro
+  // queda fijo a sus propias áreas; quien además es Pastor/Ministro/
+  // Administrador/Admin app puede elegir cualquiera (para ver, aunque solo
+  // el líder real pueda marcar) — mismos esFin()/esAppAdmin() que el resto
+  // de la app, no una lista de roles reimplementada acá.
+  const esFinanzas = perfil ? esFin(perfil) || esAppAdmin(perfil) : false;
   const areasDisponibles = perfil
     ? esFinanzas
       ? [...AREAS]
-      : (AREAS as readonly string[]).filter((a) => perfil.areas.includes(a))
+      : (AREAS as readonly string[]).filter((a) => (perfil.areas as readonly string[]).includes(a))
     : [];
 
   useEffect(() => {

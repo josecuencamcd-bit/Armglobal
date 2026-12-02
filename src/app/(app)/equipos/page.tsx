@@ -8,11 +8,14 @@ import { VolverAdministracion } from "@/lib/volver-admin";
 import { AREAS_DISPONIBILIDAD, ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
 import { FONDO_AREAS, esFin, esResponsable, esPastorC, esAppAdmin, fondosMios } from "@/lib/visibilidad-modulos";
 
-/** Merch no se gestiona desde "Mi equipo" — tiene su propio panel en
- * /merch/gestionar (José, 29-nov: entrar a "Equipos" para gestionar Merch
- * mezclaba las dos cosas). Se saca solo del selector de esta página; AREAS
- * sigue completo para Perfiles, integrantes, etc. */
-const AREAS_EQUIPO = AREAS.filter((a) => a !== "Merch");
+/** Merch es un equipo más (roster, cumpleaños, ficha de servicio y
+ * asistencia), igual que Kids/Técnica/etc. (José, 2-dic: "integrar Merch
+ * cumpliendo todas las normas ya establecidas al igual que los demás
+ * equipos"). El catálogo/inventario de PRODUCTOS sigue aparte en
+ * /merch/gestionar (José, 29-nov: mezclar catálogo con gestión de equipo
+ * confundía) — eso no cambia, son dos cosas distintas: el equipo de
+ * personas que vende Merch, y los productos que vende. */
+const AREAS_EQUIPO = AREAS;
 import VistaMiembro, { AporteEquipo } from "./vista-miembro";
 
 type Integrante = {
@@ -309,8 +312,7 @@ export default function EquiposPage() {
         setAreasDeMiembro([]);
       }
       // Área inicial: la propia (si lidera alguna) en vez de la primera de
-      // la lista fija — un ?area=X en la URL también puede forzarla, salvo
-      // Merch (ya no se gestiona desde acá, ver /merch/gestionar).
+      // la lista fija — un ?area=X en la URL también puede forzarla.
       if (!areaInicialFijada.current) {
         areaInicialFijada.current = true;
         const deLaUrl = new URLSearchParams(window.location.search).get("area");
@@ -1006,14 +1008,11 @@ export default function EquiposPage() {
         </div>
       )}
 
-      {/* Lo de abajo (integrantes, cumpleaños, ficha de servicio con
-       * disponibilidad por horario de culto) es para equipos que sirven en
-       * un horario de servicio — Worship, Kids, Técnica, etc. Merch no
-       * tiene "turnos de servicio", se gestiona por área/sirve en Perfiles
-       * nada más, así que mostrar esto acá era mezclar las dos cosas
-       * (José, 29-nov: "se están mezclando..."). */}
-      {area !== "Merch" && (
-      <>
+      {/* Integrantes, cumpleaños y ficha de servicio (con disponibilidad
+       * por horario de culto) — igual para todos los equipos, Merch
+       * incluido (José, 2-dic: Merch también arma turnos semanales, ver
+       * AREAS_DISPONIBILIDAD en disponibilidad.ts). El catálogo/inventario
+       * de productos de Merch sigue aparte, en /merch/gestionar. */}
       <div className="eco-cards" style={{ marginBottom: 16 }}>
         <div className="eco-card"><span>Integrantes</span><b>{activos.length}</b></div>
         <div className="eco-card"><span>Años en la iglesia (prom.)</span><b>{promIglesia ?? "—"}</b></div>
@@ -1667,8 +1666,6 @@ export default function EquiposPage() {
           />
         </div>
       ))}
-      </>
-      )}
     </div>
   );
 }
