@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useCampus } from "@/lib/campus-context";
 import MerchCatalogo from "../../equipos/merch-catalogo";
-import MerchInventario from "../../equipos/merch-inventario";
 
 /**
  * Panel de gestión de Merch: catálogo, solicitudes de compra, solicitudes
@@ -54,12 +53,7 @@ export default function GestionarMerchPage() {
       {puedeVer === false && (
         <p className="muted">No tienes acceso a este panel — solo quien lidera o sirve en Merch, o Admin app.</p>
       )}
-      {puedeVer && (
-        <>
-          <MerchCatalogo campus={campusActivo} />
-          <MerchInventario campus={campusActivo} />
-        </>
-      )}
+      {puedeVer && <MerchCatalogo campus={campusActivo} />}
     </div>
   );
 }
