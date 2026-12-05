@@ -285,7 +285,7 @@ async function mesPorCerrar(db: DB, hoyStr: string): Promise<string> {
  * (día ≥5), y de ahí hasta que se cierre de verdad, recuerda una vez al día
  * (no por campus/área — un solo aviso agregado, igual que Code.gs) a los
  * líderes de cada fondo sin cerrar y a los pastores de campus. Code.gs
- * mandaba estos avisos por correo (avisoA_); acá van por Resend.
+ * mandaba estos avisos por correo (avisoA_); acá van por Gmail.
  */
 export async function vigilanteFondos(db: DB): Promise<{ meses_cerrados: number; avisos: number }> {
   const resultado = { meses_cerrados: 0, avisos: 0 };

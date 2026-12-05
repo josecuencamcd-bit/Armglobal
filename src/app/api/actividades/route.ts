@@ -85,7 +85,7 @@ export async function POST(req: Request) {
     .single();
   if (error) return fromSupabaseError(error);
 
-  // El correo se manda después de responder — así Resend lento/caído nunca
+  // El correo se manda después de responder — así Gmail lento/caído nunca
   // retrasa la confirmación en pantalla (la actividad ya quedó guardada).
   after(async () => {
     try {

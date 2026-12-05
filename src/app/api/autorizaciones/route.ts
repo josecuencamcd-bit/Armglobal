@@ -69,7 +69,7 @@ export async function POST(req: Request) {
     if (error) throw error;
 
     // El correo se manda después de responder (next/server after) — así un
-    // Resend lento o caído nunca retrasa ni cuelga la respuesta al botón
+    // Gmail lento o caído nunca retrasa ni cuelga la respuesta al botón
     // "Enviar solicitud" del cliente (la solicitud ya quedó guardada arriba).
     after(async () => {
       try {

@@ -16,14 +16,14 @@ export const dynamic = "force-dynamic";
  * Cubierto: encuentros pendientes de finalizar (vigilanteEncuentros_),
  * áreas que no cerraron su asistencia (vigilanteNotas_, throttle vía
  * `avisos_vigilante`), cierre automático de mes + recordatorio de fondos
- * sin cerrar (vigilanteFondos_, por correo vía Resend), y los saludos de
- * cumpleaños (crear/aprobar-recordar/enviar, también por Resend).
+ * sin cerrar (vigilanteFondos_, por correo vía Gmail), y los saludos de
+ * cumpleaños (crear/aprobar-recordar/enviar, también por Gmail).
  *
  * Pendiente: encuentros/notas siguen avisando por WhatsApp (sin
  * credenciales configuradas por decisión explícita del usuario — "no
  * usaremos WhatsApp por ahora"), a diferencia de vigilanteFondos_ y
  * cumpleVigilante_ que siempre fueron por correo en Code.gs y acá ya usan
- * Resend.
+ * Gmail.
  */
 export async function GET(req: Request) {
   if (process.env.CRON_SECRET) {
@@ -104,7 +104,7 @@ export async function GET(req: Request) {
 
   // Recordatorio por correo del Checklist pre-encuentro sin cerrar — a
   // diferencia de encuentros/notas (WhatsApp, aún sin credenciales), este
-  // va por Resend al administrador responsable, Admin app y equipo
+  // va por Gmail al administrador responsable, Admin app y equipo
   // pastoral del campus (ver ROLES_CHECKLIST).
   const pendChecklist = pausado ? [] : await checklistsPendientes(supabase);
   for (const e of pendChecklist) {

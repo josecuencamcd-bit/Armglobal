@@ -1,4 +1,4 @@
-import { Resend } from "resend";
+import nodemailer from "nodemailer";
 import { telefonoWa } from "@/lib/whatsapp";
 
 /**
@@ -6,29 +6,53 @@ import { telefonoWa } from "@/lib/whatsapp";
  * botón amarillo a los admins/pastores) y el mailer nativo de Supabase Auth
  * (que en el plan free no deja personalizar la plantilla sin SMTP propio).
  * Mandamos nosotros el HTML, con el mismo layout que ya usaba la app vieja.
+ *
+ * Envío vía Gmail SMTP (cuenta armglobal.informacion@gmail.com +
+ * contraseña de aplicación) en vez de Resend: sin dominio propio
+ * verificado, el remitente de prueba de Resend (onboarding@resend.dev)
+ * solo entrega al correo del dueño de la cuenta de Resend — a nadie más
+ * (3-dic, confirmado en los logs de Vercel: "solo puedes enviar correos de
+ * prueba a tu propio correo"). Gmail con contraseña de aplicación no tiene
+ * esa restricción y no exige dominio propio, a cambio de un tope de ~500
+ * correos/día (de sobra para esta app) — decisión de José (3-dic): usar
+ * "la alternativa sin costo" en vez de comprar un dominio.
  */
-const resend = new Resend(process.env.RESEND_API_KEY);
+const GMAIL_USER = process.env.GMAIL_USER ?? "armglobal.informacion@gmail.com";
 
-/** Remitente de prueba de Resend — válido para cualquier destinatario sin
- * verificar un dominio propio. Cambiar a un remitente @armglobal.* apenas
- * haya un dominio verificado en Resend. */
-const FROM = "armglobal <onboarding@resend.dev>";
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: GMAIL_USER,
+    pass: process.env.GMAIL_APP_PASSWORD,
+  },
+});
+
+const FROM = `armglobal <${GMAIL_USER}>`;
 
 export const APP_URL = "https://armglobal-gnmj.vercel.app";
 const LOGO_URL = `${APP_URL}/icon-512.png`;
 
-/** El SDK de Resend NO lanza una excepción cuando el envío falla del lado
- * de su API (p. ej. "solo puedes mandar a tu propio correo en modo
- * prueba") — devuelve { data: null, error }. Todas las funciones de acá
- * pasaban ese resultado tal cual, así que un rechazo de Resend quedaba
- * completamente silencioso (ni el try/catch de quien llama lo agarraba).
- * Esta envoltura lo convierte en una excepción real. */
-async function enviar(
-  payload: Parameters<typeof resend.emails.send>[0]
-): Promise<Awaited<ReturnType<typeof resend.emails.send>>> {
-  const r = await resend.emails.send(payload);
-  if (r.error) throw new Error(`Resend: ${r.error.message ?? r.error.name ?? "error desconocido"}`);
-  return r;
+/** Forma común que usan todas las funciones de este archivo — el mismo
+ * payload que antes armaban para Resend, ahora traducido a las opciones de
+ * nodemailer/Gmail SMTP dentro de esta función. */
+type EnviarPayload = {
+  from: string;
+  to: string | string[];
+  bcc?: string | string[];
+  subject: string;
+  html: string;
+  text?: string;
+};
+
+async function enviar(payload: EnviarPayload): Promise<void> {
+  await transporter.sendMail({
+    from: payload.from,
+    to: payload.to,
+    bcc: payload.bcc,
+    subject: payload.subject,
+    html: payload.html,
+    text: payload.text,
+  });
 }
 
 function layout(opts: {
