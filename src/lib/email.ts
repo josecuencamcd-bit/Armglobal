@@ -44,7 +44,24 @@ type EnviarPayload = {
   text?: string;
 };
 
+/** Interruptor para pausar el envío real de correos sin tocar código — útil
+ * mientras se prueba el cambio de Resend a Gmail y no se quiere llenar de
+ * correos a las personas (3-dic, José: "podemos dejar detenido el envío de
+ * mail por ahora para no llenar de mail a las personas"). Con
+ * CORREOS_PAUSADOS=1 en Vercel, cada llamado queda registrado en los logs
+ * pero no sale ningún correo real; se reactiva solo cambiando esa variable,
+ * sin redeploy. */
+const CORREOS_PAUSADOS = process.env.CORREOS_PAUSADOS === "1";
+
 async function enviar(payload: EnviarPayload): Promise<void> {
+  if (CORREOS_PAUSADOS) {
+    console.log(
+      `[correos pausados] se habría enviado "${payload.subject}" a ${
+        Array.isArray(payload.to) ? payload.to.join(", ") : payload.to
+      }`
+    );
+    return;
+  }
   await transporter.sendMail({
     from: payload.from,
     to: payload.to,
