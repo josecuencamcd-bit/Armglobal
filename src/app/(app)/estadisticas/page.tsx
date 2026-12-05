@@ -2,6 +2,8 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { VolverAdministracion } from "@/lib/volver-admin";
+import { GraficoDonut } from "@/lib/grafico-donut";
+import { GraficoBarras } from "@/lib/grafico-barras";
 
 type Persona = { nombre: string; vino: number; aviso: number; noVino: number; sinMarcar: number; pct: number | null };
 type Datos = {
@@ -14,6 +16,7 @@ type Datos = {
   encuentros: number;
   integrantes: number;
   servicios: number;
+  avisaron: number;
   faltaron: number;
   pct: number | null;
   sinServir: number;
@@ -87,6 +90,29 @@ export default function EstadisticasPage() {
         <div className="eco-card"><span>Encuentros</span><b>{datos.encuentros}</b></div>
         <div className={`eco-card${datos.sinServir ? " warn" : ""}`}><span>Sin servir en el período</span><b>{datos.sinServir}</b></div>
       </div>
+
+      {(datos.servicios > 0 || datos.avisaron > 0 || datos.faltaron > 0) && (
+        <div className="tarjeta" style={{ marginBottom: 16 }}>
+          <p style={{ fontWeight: 600, margin: "0 0 10px" }}>Cómo respondió el equipo</p>
+          <GraficoDonut
+            segmentos={[
+              { etiqueta: "Vino", monto: datos.servicios },
+              { etiqueta: "Avisó", monto: datos.avisaron },
+              { etiqueta: "No vino", monto: datos.faltaron },
+            ]}
+          />
+        </div>
+      )}
+
+      {datos.personas.some((p) => p.vino > 0) && (
+        <div className="tarjeta" style={{ marginBottom: 16 }}>
+          <p style={{ fontWeight: 600, margin: "0 0 10px" }}>Quién sirvió más veces</p>
+          <GraficoBarras
+            datos={datos.personas.map((p) => ({ etiqueta: p.nombre, monto: p.vino }))}
+            formato={(n) => `${n}×`}
+          />
+        </div>
+      )}
 
       <p className="muted" style={{ fontSize: "0.82rem" }}>Cuántas veces sirvió cada persona</p>
       {!datos.personas.length && <p className="muted">Aún no hay integrantes en este equipo.</p>}
