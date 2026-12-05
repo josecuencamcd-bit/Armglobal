@@ -5,6 +5,8 @@ import Link from "next/link";
 import { GASTOS_ITEMS } from "@/lib/sesiones";
 import { useCampus } from "@/lib/campus-context";
 import { GraficoLinea } from "@/lib/grafico-linea";
+import { GraficoDonut } from "@/lib/grafico-donut";
+import { GraficoBarras } from "@/lib/grafico-barras";
 import { VolverAdministracion } from "@/lib/volver-admin";
 
 type Informe = {
@@ -425,14 +427,84 @@ export default function FinanzasPage() {
           )}
 
           {tab === "informe" && (
-            <div className="tarjeta">
-              <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>INFORME · LISTO PARA COMPARTIR</p>
-              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "0.88rem", margin: "0 0 14px" }}>
-                {textoInforme(informe)}
-              </pre>
-              <button className="boton" onClick={compartirInforme}>
-                {copiado ? "Copiado ✓" : "Compartir / copiar"}
-              </button>
+            <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <div className="tarjeta">
+                <p className="muted" style={{ margin: "0 0 2px", fontSize: "0.75rem" }}>
+                  INFORME DE INGRESOS · {informe.campus.toUpperCase()}
+                </p>
+                <p style={{ margin: "0 0 10px", fontWeight: 700, fontSize: "1.05rem" }}>{nombreMes(informe.mes)}</p>
+
+                <div className="eco-cards">
+                  <div className="eco-card">
+                    <span>Saldo</span>
+                    <b>{fmt(informe.saldo)}</b>
+                  </div>
+                  <div className="eco-card">
+                    <span>Ingresos</span>
+                    <b style={{ color: "var(--ok)" }}>{fmt(informe.ingresos.total)}</b>
+                  </div>
+                  <div className="eco-card">
+                    <span>Gastos</span>
+                    <b style={{ color: "var(--danger)" }}>{fmt(informe.egresos)}</b>
+                  </div>
+                  <div className="eco-card">
+                    <span>vs. mes anterior</span>
+                    <b style={{ color: informe.comparacion.pct >= 0 ? "var(--ok)" : "var(--danger)" }}>
+                      {informe.comparacion.pct >= 0 ? "▲" : "▼"} {Math.abs(informe.comparacion.pct)}%
+                    </b>
+                  </div>
+                </div>
+              </div>
+
+              {informe.tendencia.length > 0 && (
+                <div className="tarjeta">
+                  <p style={{ fontWeight: 600, margin: "0 0 10px" }}>Tendencia (últimos meses)</p>
+                  <GraficoLinea datos={informe.tendencia} />
+                  <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.76rem" }}>
+                    Histórico acumulado: {fmt(informe.historico)}
+                  </p>
+                </div>
+              )}
+
+              {informe.ingresos.total > 0 && (
+                <div className="tarjeta">
+                  <p style={{ fontWeight: 600, margin: "0 0 10px" }}>De dónde vienen los ingresos</p>
+                  <GraficoDonut
+                    segmentos={[
+                      { etiqueta: "Encuentros", monto: informe.ingresos.encuentros },
+                      { etiqueta: "Extraordinarios", monto: informe.ingresos.extraordinarios },
+                    ]}
+                  />
+                </div>
+              )}
+
+              {Object.keys(informe.porItem).length > 0 && (
+                <div className="tarjeta">
+                  <p style={{ fontWeight: 600, margin: "0 0 10px" }}>Gastos por ítem</p>
+                  <GraficoBarras
+                    datos={Object.entries(informe.porItem).map(([etiqueta, monto]) => ({ etiqueta, monto }))}
+                  />
+                </div>
+              )}
+
+              {informe.fondos.length > 0 && (
+                <div className="tarjeta">
+                  <p style={{ fontWeight: 600, margin: "0 0 10px" }}>Fondos de equipo (aparte del saldo)</p>
+                  <GraficoBarras
+                    datos={informe.fondos.map((f) => ({ etiqueta: f.area, monto: f.saldo }))}
+                  />
+                </div>
+              )}
+
+              <div className="tarjeta">
+                <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>TEXTO PARA COMPARTIR</p>
+                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "0.86rem", margin: "0 0 14px" }}>
+                  {textoInforme(informe)}
+                </pre>
+                <button className="boton" onClick={compartirInforme}>
+                  {copiado ? "Copiado ✓" : "Compartir / copiar"}
+                </button>
+              </div>
             </div>
           )}
         </>
