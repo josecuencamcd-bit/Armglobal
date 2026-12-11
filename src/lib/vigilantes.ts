@@ -62,13 +62,14 @@ export interface EncuentroVencido {
 }
 
 /**
- * Encuentros recurrentes cuya hora límite de reporte ya pasó: los de hoy (si
- * ya se cumplió el horario) y los de los 2 días anteriores. Puerto Natales
- * con fechas irregulares se filtra aparte (ver fechas_encuentro) — se omite
- * esa excepción acá por simplicidad; Punta Arenas (el caso principal) es
- * fiel 1:1 a `encuentrosVencidos_` de Code.gs.
+ * Encuentros recurrentes cuya hora límite de reporte (más `extraMinutos`,
+ * si se pasa) ya pasó: los de hoy (si ya se cumplió el horario) y los de
+ * los 2 días anteriores. Puerto Natales con fechas irregulares se filtra
+ * aparte (ver fechas_encuentro) — se omite esa excepción acá por
+ * simplicidad; Punta Arenas (el caso principal) es fiel 1:1 a
+ * `encuentrosVencidos_` de Code.gs.
  */
-export function encuentrosVencidos(): EncuentroVencido[] {
+export function encuentrosVencidos(extraMinutos = 0): EncuentroVencido[] {
   const hoyStr = hoy();
   const out: EncuentroVencido[] = [];
   for (const campus of CAMPUS) {
@@ -78,7 +79,7 @@ export function encuentrosVencidos(): EncuentroVencido[] {
         const f = sumaDias(hoyStr, -off);
         const [y, m, d] = f.split("-").map(Number);
         if (new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay() !== DIA[tipo]) continue;
-        if (off === 0 && minutosDelDia() < REC_ENC[tipo]) continue;
+        if (off === 0 && minutosDelDia() < REC_ENC[tipo] + extraMinutos) continue;
         out.push({ campus, encuentro: tipo, fecha: f, hoy: off === 0 });
       }
     }
@@ -102,9 +103,12 @@ async function encuentroCerrado(db: DB, campus: (typeof CAMPUS)[number], encuent
   return !!data?.finalizado && !!data?.aportes_finalizado && !!data?.checklist_finalizado;
 }
 
-/** Encuentros vencidos cuyo administrador de campus todavía no finalizó. */
-export async function encuentrosPendientes(db: DB): Promise<EncuentroVencido[]> {
-  const vencidos = encuentrosVencidos();
+/** Encuentros vencidos cuyo administrador de campus todavía no finalizó.
+ * `extraMinutos` corre el corte más allá de la hora límite de reporte —
+ * José, 11-dic: el aviso único por correo debe salir 30 min después de esa
+ * hora, no apenas se cumple. */
+export async function encuentrosPendientes(db: DB, extraMinutos = 0): Promise<EncuentroVencido[]> {
+  const vencidos = encuentrosVencidos(extraMinutos);
   const out: EncuentroVencido[] = [];
   for (const e of vencidos) {
     if (!(await encuentroCerrado(db, e.campus, e.encuentro, e.fecha))) out.push(e);
@@ -246,6 +250,16 @@ export async function debeAvisar(
   } else {
     await db.from("avisos_vigilante").insert({ tipo, key, veces: 1, ultimo: new Date(ahora).toISOString() });
   }
+  return true;
+}
+
+/** Variante de debeAvisar para avisos que deben salir UNA sola vez y listo
+ * — José, 11-dic: "debe ser uno 30 min después que termine el encuentro y
+ * listo", a diferencia de debeAvisar (hasta 3 veces cada ~110 min). */
+export async function debeAvisarUnaVez(db: DB, tipo: string, key: string): Promise<boolean> {
+  const { data: reg } = await db.from("avisos_vigilante").select("key").eq("tipo", tipo).eq("key", key).maybeSingle();
+  if (reg) return false;
+  await db.from("avisos_vigilante").insert({ tipo, key, veces: 1, ultimo: new Date().toISOString() });
   return true;
 }
 

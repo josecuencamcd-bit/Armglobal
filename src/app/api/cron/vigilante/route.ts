@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { encuentrosPendientes, notasPendientes, checklistsPendientes, encuentrosPorIniciar, destinatariosChecklist, destinatariosChecklistResponsables, debeAvisar, vigilanteFondos, pausaEncuentrosActiva } from "@/lib/vigilantes";
+import { encuentrosPendientes, notasPendientes, checklistsPendientes, encuentrosPorIniciar, destinatariosChecklist, destinatariosChecklistResponsables, debeAvisar, debeAvisarUnaVez, vigilanteFondos, pausaEncuentrosActiva } from "@/lib/vigilantes";
 import { cumpleVigilante } from "@/lib/cumpleanos";
 import { enviarWhatsApp, telefonoWa } from "@/lib/whatsapp";
 import { avisarAdmins } from "@/lib/email";
@@ -65,22 +65,33 @@ export async function GET(req: Request) {
   // que son avisos de otra naturaleza y siguen corriendo igual.
   const pausado = await pausaEncuentrosActiva(supabase);
 
-  const pendEncuentros = pausado ? [] : await encuentrosPendientes(supabase);
+  // Encuentro sin finalizar — José, 11-dic: antes era por WhatsApp (sin
+  // credenciales, nunca llegaba) y podía repetirse hasta 3 veces cada ~110
+  // min. Ahora es un correo único, 30 min después de la hora límite de
+  // reporte, a pastores + responsable de la semana + Admin app (mismos
+  // destinatarios que el Checklist pre-encuentro).
+  const pendEncuentros = pausado ? [] : await encuentrosPendientes(supabase, 30);
   for (const e of pendEncuentros) {
     const key = [e.campus, e.encuentro, e.fecha].join("|");
-    if (!(await debeAvisar(supabase, "encuentros", key, e.hoy))) continue;
+    if (!(await debeAvisarUnaVez(supabase, "encuentros-email", key))) continue;
 
-    const { data: destinatarios } = await supabase
-      .from("perfiles")
-      .select("telefono")
-      .eq("campus", e.campus)
-      .overlaps("roles", ["Administrador", "Pastor de campus", "Admin app"])
-      .not("telefono", "is", null);
-
+    const destinatarios = await destinatariosChecklist(supabase, e.campus, e.fecha);
     const cuando = e.hoy ? "hoy" : `del ${e.fecha.split("-").reverse().join("/")}`;
-    const texto = `⚠️ Hay un encuentro pendiente: ${e.encuentro} (${cuando}) · Campus ${e.campus}.\nFalta finalizar el encuentro en la app.`;
-    await Promise.all((destinatarios ?? []).map((d) => enviarWhatsApp(telefonoWa(d.telefono), texto)));
-    resultado.encuentros_avisados++;
+    try {
+      await avisarAdmins({
+        destinatarios,
+        asunto: `Encuentro sin finalizar: ${e.encuentro} · Campus ${e.campus}`,
+        titulo: "Hay un encuentro pendiente de finalizar",
+        datos: [
+          ["Encuentro", `${e.encuentro} (${cuando})`],
+          ["Campus", e.campus],
+        ],
+        nota: "Falta finalizar el Reporte, los Aportes y el Checklist del encuentro en la app.",
+      });
+      resultado.encuentros_avisados++;
+    } catch {
+      // un fallo de correo no debe bloquear el resto de los avisos
+    }
   }
 
   const pendNotas = pausado ? [] : await notasPendientes(supabase);
