@@ -394,6 +394,19 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
     await cargar();
   }
 
+  // Borrar un producto completo del catálogo (José, 10-dic: necesita poder
+  // eliminar productos de prueba, no solo ocultarlos). Irreversible — la
+  // confirmación ("¿seguro?") vive en ProductoFila, acá solo se ejecuta.
+  async function eliminarProducto(id: number) {
+    setOcupado(`eliminar-${id}`);
+    setError(null);
+    const res = await fetch(`/api/merch/productos/${id}`, { method: "DELETE" });
+    const json = await res.json();
+    setOcupado(null);
+    if (!json.ok) { setError(json.error); return; }
+    await cargar();
+  }
+
   async function registrarMovimiento(
     id: number, tipo_mov: "Entrada" | "Venta", cantidad: number, metodoPago?: MetodoPago, nota?: string, varianteId?: number
   ) {
@@ -935,6 +948,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
             onEditarProducto={(cambios) => editarProducto(p.id, cambios)}
             onEditarVariante={(varianteId, cambios) => editarVariante(p.id, varianteId, cambios)}
             onEliminarVariante={(varianteId) => eliminarVariante(p.id, varianteId)}
+            onEliminarProducto={() => eliminarProducto(p.id)}
           />
         ))}
         {productos?.length === 0 && <p className="muted">Todavía no hay productos en el catálogo.</p>}
@@ -1041,7 +1055,7 @@ export default function MerchCatalogo({ campus }: { campus: string }) {
 
 function ProductoFila({
   producto, ocupado, onAgregarFoto, onQuitarFoto, onActivo, onMovimiento, onReservar, onAgregarVariante,
-  onEditarProducto, onEditarVariante, onEliminarVariante,
+  onEditarProducto, onEditarVariante, onEliminarVariante, onEliminarProducto,
 }: {
   producto: Producto;
   ocupado: number | string | null;
@@ -1057,6 +1071,7 @@ function ProductoFila({
   onEditarProducto: (cambios: { nombre: string; descripcion?: string; precio: number; categoria: string }) => void;
   onEditarVariante: (varianteId: number, cambios: { tipo?: string; talla?: string; color?: string; stock?: number }) => void;
   onEliminarVariante: (varianteId: number) => void;
+  onEliminarProducto: () => void;
 }) {
   // number | "": permite dejar el campo vacío mientras se escribe (p.ej.
   // borrar "1" para tipear otra cantidad) — forzar a 1 en cada tecla
@@ -1106,6 +1121,11 @@ function ProductoFila({
   const [categoriaEdit, setCategoriaEdit] = useState(producto.categoria);
   const [variantesEdit, setVariantesEdit] = useState<Record<number, { tipo: string; talla: string; color: string; stock: number }>>({});
   const editandoId = ocupado === `editar-${producto.id}`;
+  // Confirmación en dos pasos para borrar el producto completo (distinto de
+  // "Ocultar", que es reversible) — José, 10-dic: necesita poder eliminar
+  // productos de prueba, no solo ocultarlos.
+  const [confirmandoEliminar, setConfirmandoEliminar] = useState(false);
+  const eliminandoProducto = ocupado === `eliminar-${producto.id}`;
 
   function abrirEdicion() {
     setNombreEdit(producto.nombre);
@@ -1245,6 +1265,54 @@ function ProductoFila({
             </div>
           )}
 
+          <div>
+            <p className="muted" style={{ margin: "0 0 6px", fontSize: "0.78rem" }}>Fotos</p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              {fotos.map((foto, i) => (
+                <div key={i} style={{ position: "relative" }}>
+                  {foto.startsWith("data:") ? (
+                    // Foto recién elegida, todavía no subida (preview local) —
+                    // next/image no optimiza data: URLs, así que se muestra tal cual.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} />
+                  ) : (
+                    <Image src={foto} alt="" width={48} height={48} style={{ borderRadius: 8, objectFit: "cover" }} />
+                  )}
+                  <button
+                    type="button" disabled={subiendoFoto} onClick={() => onQuitarFoto(i)}
+                    aria-label="Borrar esta foto"
+                    style={{
+                      position: "absolute", top: -8, right: -8, width: 26, height: 26, borderRadius: "50%",
+                      background: "var(--danger)", color: "#fff", border: "2px solid var(--fondo)", cursor: "pointer",
+                      fontSize: "0.85rem", lineHeight: 1, fontWeight: 700,
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              {fotos.length === 0 && <div style={{ width: 48, height: 48, borderRadius: 8, background: "var(--surface-2)" }} />}
+              {fotos.length < MAX_FOTOS && (
+                <>
+                  <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.76rem", padding: "6px 10px", cursor: "pointer" }}>
+                    {subiendoFoto ? "…" : "Cámara"}
+                    <input
+                      type="file" accept="image/*" capture="environment" disabled={subiendoFoto} style={{ display: "none" }}
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) onAgregarFoto(f); e.target.value = ""; }}
+                    />
+                  </label>
+                  <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.76rem", padding: "6px 10px", cursor: "pointer" }}>
+                    {subiendoFoto ? "…" : "Galería"}
+                    <input
+                      type="file" accept="image/*" disabled={subiendoFoto} style={{ display: "none" }}
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) onAgregarFoto(f); e.target.value = ""; }}
+                    />
+                  </label>
+                </>
+              )}
+            </div>
+          </div>
+
           <button
             type="button" className="boton" style={{ width: "auto", padding: "8px 14px", alignSelf: "flex-start" }}
             disabled={editandoId || !nombreEdit.trim()}
@@ -1252,51 +1320,38 @@ function ProductoFila({
           >
             {editandoId ? "Guardando…" : "Guardar cambios"}
           </button>
+
+          <div style={{ borderTop: "1px solid var(--surface-2)", paddingTop: 8, marginTop: 4 }}>
+            {!confirmandoEliminar ? (
+              <button
+                type="button" className="muted"
+                style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: "0.78rem", color: "var(--danger)" }}
+                onClick={() => setConfirmandoEliminar(true)}
+              >
+                Eliminar producto del catálogo
+              </button>
+            ) : (
+              <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                <span style={{ fontSize: "0.78rem" }}>¿Eliminar &quot;{producto.nombre}&quot; para siempre? No se puede deshacer.</span>
+                <button
+                  type="button" disabled={eliminandoProducto}
+                  style={{ background: "var(--danger)", color: "#fff", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: "0.76rem", cursor: "pointer" }}
+                  onClick={onEliminarProducto}
+                >
+                  {eliminandoProducto ? "Eliminando…" : "Sí, eliminar"}
+                </button>
+                <button
+                  type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.76rem" }}
+                  disabled={eliminandoProducto}
+                  onClick={() => setConfirmandoEliminar(false)}
+                >
+                  Cancelar
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       )}
-
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {fotos.map((foto, i) => (
-          <div key={i} style={{ position: "relative" }}>
-            {foto.startsWith("data:") ? (
-              // Foto recién elegida, todavía no subida (preview local) —
-              // next/image no optimiza data: URLs, así que se muestra tal cual.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} />
-            ) : (
-              <Image src={foto} alt="" width={48} height={48} style={{ borderRadius: 8, objectFit: "cover" }} />
-            )}
-            <button
-              type="button" disabled={subiendoFoto} onClick={() => onQuitarFoto(i)}
-              style={{
-                position: "absolute", top: -6, right: -6, width: 18, height: 18, borderRadius: "50%",
-                background: "var(--ink)", color: "var(--fondo)", border: "none", cursor: "pointer", fontSize: "0.65rem", lineHeight: 1,
-              }}
-            >
-              ×
-            </button>
-          </div>
-        ))}
-        {fotos.length === 0 && <div style={{ width: 48, height: 48, borderRadius: 8, background: "var(--surface-2)" }} />}
-        {fotos.length < MAX_FOTOS && (
-          <>
-            <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.76rem", padding: "6px 10px", cursor: "pointer" }}>
-              {subiendoFoto ? "…" : "Cámara"}
-              <input
-                type="file" accept="image/*" capture="environment" disabled={subiendoFoto} style={{ display: "none" }}
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) onAgregarFoto(f); e.target.value = ""; }}
-              />
-            </label>
-            <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.76rem", padding: "6px 10px", cursor: "pointer" }}>
-              {subiendoFoto ? "…" : "Galería"}
-              <input
-                type="file" accept="image/*" disabled={subiendoFoto} style={{ display: "none" }}
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) onAgregarFoto(f); e.target.value = ""; }}
-              />
-            </label>
-          </>
-        )}
-      </div>
 
       {tieneVariantes && (
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
