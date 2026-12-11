@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
-import { encuentrosPendientes, notasPendientes, checklistsPendientes, encuentrosPorIniciar, destinatariosChecklist, destinatariosChecklistResponsables, debeAvisar, debeAvisarUnaVez, vigilanteFondos, pausaEncuentrosActiva } from "@/lib/vigilantes";
+import { notasPendientes, checklistsPendientes, encuentrosPorIniciar, destinatariosChecklist, destinatariosChecklistResponsables, debeAvisar, vigilanteFondos, pausaEncuentrosActiva } from "@/lib/vigilantes";
 import { cumpleVigilante } from "@/lib/cumpleanos";
 import { enviarWhatsApp, telefonoWa } from "@/lib/whatsapp";
 import { avisarAdmins } from "@/lib/email";
@@ -19,11 +19,16 @@ export const dynamic = "force-dynamic";
  * sin cerrar (vigilanteFondos_, por correo vía Gmail), y los saludos de
  * cumpleaños (crear/aprobar-recordar/enviar, también por Gmail).
  *
- * Pendiente: encuentros/notas siguen avisando por WhatsApp (sin
- * credenciales configuradas por decisión explícita del usuario — "no
- * usaremos WhatsApp por ahora"), a diferencia de vigilanteFondos_ y
- * cumpleVigilante_ que siempre fueron por correo en Code.gs y acá ya usan
- * Gmail.
+ * Pendiente: notas siguen avisando por WhatsApp (sin credenciales
+ * configuradas por decisión explícita del usuario — "no usaremos WhatsApp
+ * por ahora"), a diferencia de vigilanteFondos_ y cumpleVigilante_ que
+ * siempre fueron por correo en Code.gs y acá ya usan Gmail.
+ *
+ * El aviso de "encuentro sin finalizar" se movió a su propio cron
+ * (/api/cron/encuentro-vencido, ver vercel.json) porque necesita correr a
+ * una hora exacta por encuentro (30 min después de su hora límite de
+ * reporte) y este cron principal, en el plan Hobby de Vercel, solo corre
+ * 1 vez al día — demasiado tarde para ese aviso.
  */
 export async function GET(req: Request) {
   if (process.env.CRON_SECRET) {
@@ -35,7 +40,6 @@ export async function GET(req: Request) {
 
   const supabase = createAdminClient();
   const resultado = {
-    encuentros_avisados: 0,
     notas_avisadas: 0,
     checklist_avisados: 0,
     checklist_previos: 0,
@@ -64,35 +68,6 @@ export async function GET(req: Request) {
   // `pausaEncuentrosActiva`. No afecta vigilanteFondos ni cumpleVigilante,
   // que son avisos de otra naturaleza y siguen corriendo igual.
   const pausado = await pausaEncuentrosActiva(supabase);
-
-  // Encuentro sin finalizar — José, 11-dic: antes era por WhatsApp (sin
-  // credenciales, nunca llegaba) y podía repetirse hasta 3 veces cada ~110
-  // min. Ahora es un correo único, 30 min después de la hora límite de
-  // reporte, a pastores + responsable de la semana + Admin app (mismos
-  // destinatarios que el Checklist pre-encuentro).
-  const pendEncuentros = pausado ? [] : await encuentrosPendientes(supabase, 30);
-  for (const e of pendEncuentros) {
-    const key = [e.campus, e.encuentro, e.fecha].join("|");
-    if (!(await debeAvisarUnaVez(supabase, "encuentros-email", key))) continue;
-
-    const destinatarios = await destinatariosChecklist(supabase, e.campus, e.fecha);
-    const cuando = e.hoy ? "hoy" : `del ${e.fecha.split("-").reverse().join("/")}`;
-    try {
-      await avisarAdmins({
-        destinatarios,
-        asunto: `Encuentro sin finalizar: ${e.encuentro} · Campus ${e.campus}`,
-        titulo: "Hay un encuentro pendiente de finalizar",
-        datos: [
-          ["Encuentro", `${e.encuentro} (${cuando})`],
-          ["Campus", e.campus],
-        ],
-        nota: "Falta finalizar el Reporte, los Aportes y el Checklist del encuentro en la app.",
-      });
-      resultado.encuentros_avisados++;
-    } catch {
-      // un fallo de correo no debe bloquear el resto de los avisos
-    }
-  }
 
   const pendNotas = pausado ? [] : await notasPendientes(supabase);
   for (const e of pendNotas) {
