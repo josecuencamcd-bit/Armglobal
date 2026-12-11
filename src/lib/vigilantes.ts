@@ -133,12 +133,11 @@ export async function checklistsPendientes(db: DB): Promise<EncuentroVencido[]> 
   return out;
 }
 
-/** A quién le toca enterarse del Checklist pre-encuentro por su rol:
- * Administrador, Admin app y equipo pastoral (Pastor de campus/Pastor/
- * Pastor principal) de ese campus — mismo criterio para el aviso previo al
- * inicio, el recordatorio si no se cierra a tiempo y el aviso cuando sí
- * queda listo. */
-export const ROLES_CHECKLIST = ["Administrador", "Admin app", "Pastor de campus", "Pastor principal", "Pastor"] as const;
+/** A quién le toca enterarse del Checklist pre-encuentro por su rol: Admin
+ * app y equipo pastoral (Pastor de campus/Pastor/Pastor principal) de ese
+ * campus — José, 10-dic: estas alertas deben llegar solo a pastores +
+ * responsable + Admin app, no a cualquiera con el rol "Administrador". */
+export const ROLES_CHECKLIST = ["Admin app", "Pastor de campus", "Pastor principal", "Pastor"] as const;
 
 /** Destinatarios del Checklist pre-encuentro: los de ROLES_CHECKLIST más,
  * con copia, quien(es) estén asignados esa semana en Administración
@@ -317,6 +316,12 @@ export async function vigilanteFondos(db: DB): Promise<{ meses_cerrados: number;
 
   const quedan = mes === act ? `Quedan ${ultimoDiaMes(act) - dia} días para que termine el mes.` : "El mes se cierra solo el día 5.";
 
+  // José, 10-dic: estos avisos de fondos deben llegar solo a pastores +
+  // el responsable (líder del fondo), con copia al Admin app — no a
+  // cualquier otro rol.
+  const { data: adminApp } = await db.from("perfiles").select("correo").contains("roles", ["Admin app"]).not("correo", "is", null);
+  const correosAdminApp = (adminApp ?? []).map((a) => a.correo!).filter(Boolean);
+
   for (const campus of CAMPUS) {
     const abiertos: string[] = [];
     for (const area of FONDOS_CIERRE) {
@@ -333,7 +338,7 @@ export async function vigilanteFondos(db: DB): Promise<{ meses_cerrados: number;
         .overlaps("roles", ["Líder"])
         .overlaps("areas", [area])
         .or(`campus.eq.${campus},campus.is.null`);
-      const dest = (lideres ?? []).filter((l) => l.correo).map((l) => l.correo!);
+      const dest = [...new Set([...(lideres ?? []).filter((l) => l.correo).map((l) => l.correo!), ...correosAdminApp])];
       if (!dest.length) continue;
       try {
         await avisarAdmins({
@@ -357,7 +362,7 @@ export async function vigilanteFondos(db: DB): Promise<{ meses_cerrados: number;
       .select("correo")
       .overlaps("roles", ["Pastor de campus"])
       .or(`campus.eq.${campus},campus.is.null`);
-    const destPastores = (pastores ?? []).filter((p) => p.correo).map((p) => p.correo!);
+    const destPastores = [...new Set([...(pastores ?? []).filter((p) => p.correo).map((p) => p.correo!), ...correosAdminApp])];
     if (destPastores.length) {
       try {
         await avisarAdmins({
