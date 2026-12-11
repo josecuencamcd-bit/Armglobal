@@ -282,9 +282,10 @@ async function mesPorCerrar(db: DB, hoyStr: string): Promise<string> {
 /**
  * vigilanteFondos_: cierra solo el mes anterior cuando ya pasó su ventana
  * (día ≥5), y de ahí hasta que se cierre de verdad, recuerda una vez al día
- * (no por campus/área — un solo aviso agregado, igual que Code.gs) a los
- * líderes de cada fondo sin cerrar y a los pastores de campus. Code.gs
- * mandaba estos avisos por correo (avisoA_); acá van por Gmail.
+ * con UN SOLO correo por campus (José, 10-dic: antes salían 2+ correos por
+ * el mismo atraso — uno por fondo abierto más otro a pastores) a la unión
+ * de líderes de cada fondo sin cerrar, pastores de campus y Admin app.
+ * Code.gs mandaba estos avisos por correo (avisoA_); acá van por Gmail.
  */
 export async function vigilanteFondos(db: DB): Promise<{ meses_cerrados: number; avisos: number }> {
   const resultado = { meses_cerrados: 0, avisos: 0 };
@@ -330,6 +331,11 @@ export async function vigilanteFondos(db: DB): Promise<{ meses_cerrados: number;
     }
     if (!abiertos.length) continue;
 
+    // José, 10-dic: antes mandaba un correo por cada fondo abierto más otro
+    // a pastores — un mismo atraso terminaba generando 2+ correos. Ahora es
+    // uno solo por campus, a la unión de líderes de los fondos abiertos +
+    // pastores de campus + Admin app.
+    const destinatarios = new Set<string>(correosAdminApp);
     for (const area of abiertos) {
       if (area === "Campus") continue;
       const { data: lideres } = await db
@@ -338,23 +344,7 @@ export async function vigilanteFondos(db: DB): Promise<{ meses_cerrados: number;
         .overlaps("roles", ["Líder"])
         .overlaps("areas", [area])
         .or(`campus.eq.${campus},campus.is.null`);
-      const dest = [...new Set([...(lideres ?? []).filter((l) => l.correo).map((l) => l.correo!), ...correosAdminApp])];
-      if (!dest.length) continue;
-      try {
-        await avisarAdmins({
-          destinatarios: dest,
-          asunto: `Falta cerrar el mes del fondo de ${area}`,
-          titulo: "Cierra el mes de tu fondo",
-          datos: [
-            ["Fondo", `${area} · Campus ${campus}`],
-            ["Mes", mes],
-          ],
-          nota: `${quedan} Revisa que todos los aportes y gastos estén registrados y cierra el mes en Fondos de equipo.`,
-        });
-        resultado.avisos++;
-      } catch {
-        // no bloqueamos el resto de los avisos por un fallo de envío
-      }
+      (lideres ?? []).forEach((l) => l.correo && destinatarios.add(l.correo));
     }
 
     const { data: pastores } = await db
@@ -362,24 +352,24 @@ export async function vigilanteFondos(db: DB): Promise<{ meses_cerrados: number;
       .select("correo")
       .overlaps("roles", ["Pastor de campus"])
       .or(`campus.eq.${campus},campus.is.null`);
-    const destPastores = [...new Set([...(pastores ?? []).filter((p) => p.correo).map((p) => p.correo!), ...correosAdminApp])];
-    if (destPastores.length) {
-      try {
-        await avisarAdmins({
-          destinatarios: destPastores,
-          asunto: `Meses por cerrar · Campus ${campus}`,
-          titulo: "Hay fondos con el mes sin cerrar",
-          datos: [
-            ["Campus", campus],
-            ["Mes", mes],
-            ["Fondos abiertos", abiertos.map((a) => (a === "Campus" ? "Finanzas del campus" : a)).join(", ")],
-          ],
-          nota: quedan,
-        });
-        resultado.avisos++;
-      } catch {
-        // idem
-      }
+    (pastores ?? []).forEach((p) => p.correo && destinatarios.add(p.correo));
+
+    if (!destinatarios.size) continue;
+    try {
+      await avisarAdmins({
+        destinatarios: [...destinatarios],
+        asunto: `Meses por cerrar · Campus ${campus}`,
+        titulo: "Hay fondos con el mes sin cerrar",
+        datos: [
+          ["Campus", campus],
+          ["Mes", mes],
+          ["Fondos abiertos", abiertos.map((a) => (a === "Campus" ? "Finanzas del campus" : a)).join(", ")],
+        ],
+        nota: `${quedan} Revisa que todos los aportes y gastos estén registrados y cierra el mes en Fondos de equipo.`,
+      });
+      resultado.avisos++;
+    } catch {
+      // no bloqueamos el resto de los avisos por un fallo de envío
     }
   }
 
