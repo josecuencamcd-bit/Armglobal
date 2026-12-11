@@ -1,33 +1,53 @@
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&family=Fraunces:opsz,wght@9..144,460;9..144,600&display=swap");
 
 :root {
-  --bg: #0b0b0d;
-  --surface: #18181b;
-  --surface-2: #1f1f23;
-  --ink: #f5f3ef;
-  --muted: #9a9aa2;
-  --line: #2a2a2f;
-  --accent: #f5a623;
+  --bg: #0a0a0d;
+  --surface: #17171c;
+  --surface-2: #1d1d23;
+  --surface-3: #24242c;
+  --ink: #f7f4ec;
+  --muted: #a39d93;
+  --line: #27262d;
+  --accent: #f0a63a;
   --accent-2: #ffcf4d;
-  --accent-ink: #141414;
-  --accent-soft: #2b2110;
-  --gold: #f5a623;
-  --on-solid: #141414;
-  --brand-ink: #f5f3ef;
-  --danger: #ff6b6b;
-  --ok: #35d399;
+  --accent-ink: #15110a;
+  --accent-soft: #271c0d;
+  --gold: #f0a63a;
+  --on-solid: #15110a;
+  --brand-ink: #f7f4ec;
+  --danger: #ef5660;
+  --ok: #2fd398;
+  /* Segundo acento (introducido 11-dic): participación/datos secundarios
+   * (asistencia, voluntarios) — antes todo número importante era dorado y
+   * nada resaltaba por encima de lo demás. Reservado para esto, nunca para
+   * dinero (eso sigue siendo dorado). */
+  --info: #5aa9d6;
+  --info-soft: #132530;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  /* Fraunces (serif editorial) para los montos/números "hero" — José
+   * (11-dic): "se ve muy plana, muy básica". Se usa SOLO en los números
+   * grandes de mayor jerarquía (hero-num), no reemplaza --font-num en el
+   * resto de la app (tablas, chips, fechas siguen en mono). */
+  --font-display: "Fraunces", Georgia, serif;
   /* Tokens "HUD" porteados 1:1 de la app vieja (Code.gs, capa visual final). */
-  --hud-line: rgba(245, 166, 35, 0.16);
-  --hud-line-2: rgba(245, 166, 35, 0.32);
-  --hud-glow: 0 0 0 1px rgba(245, 166, 35, 0.06), 0 18px 40px -24px rgba(245, 166, 35, 0.35);
+  --hud-line: rgba(240, 166, 58, 0.14);
+  --hud-line-2: rgba(240, 166, 58, 0.3);
+  --hud-glow: 0 0 0 1px rgba(240, 166, 58, 0.05), 0 18px 36px -24px rgba(240, 166, 58, 0.28);
+  /* Sombra neutra de elevación (11-dic): antes CADA tarjeta llevaba el
+   * mismo resplandor dorado (--hud-glow), así que nada se distinguía por
+   * jerarquía — todo "brillaba" igual. Ahora el glow dorado queda
+   * reservado para las piezas realmente protagonistas (.hero-card,
+   * .home-birthday-card, .sirves) vía --hud-glow, y el resto de las
+   * tarjetas usa esta sombra de contacto neutra para dar profundidad real
+   * sin competir visualmente con el dorado. */
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 14px 28px -18px rgba(0, 0, 0, 0.65);
   --glass: color-mix(in srgb, var(--surface) 78%, transparent);
   --glass-2: color-mix(in srgb, var(--surface-2) 70%, transparent);
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
-  --gold-grad: linear-gradient(135deg, #ff9f1c, #ffd24c);
+  --gold-grad: linear-gradient(135deg, #ffcf6e, #f0a63a 60%, #c97a10);
 }
 
 /* Tema claro — a elección de la persona en Mi perfil (por defecto, oscuro).
@@ -37,6 +57,7 @@
   --bg: #f6f4ef;
   --surface: #ffffff;
   --surface-2: #f0ede6;
+  --surface-3: #e8e3d8;
   --ink: #1c1a16;
   --muted: #6b6a66;
   --line: #e2ddd1;
@@ -46,6 +67,9 @@
   --brand-ink: #1c1a16;
   --hud-line: rgba(245, 166, 35, 0.22);
   --hud-line-2: rgba(200, 130, 10, 0.4);
+  --info: #2f7cad;
+  --info-soft: #e3eef5;
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 22px -16px rgba(28, 26, 22, 0.25);
 }
 
 * { box-sizing: border-box; }
@@ -172,7 +196,11 @@ textarea:focus-visible,
   backdrop-filter: blur(10px);
   border: 1px solid var(--hud-line);
   border-radius: var(--r-md);
-  box-shadow: var(--hud-glow);
+  /* 11-dic: antes usaba --hud-glow (el mismo resplandor dorado del hero) en
+   * TODA tarjeta genérica, sin distinción — ahora la tarjeta normal lleva
+   * una sombra de elevación neutra, y el glow dorado queda solo para las
+   * piezas que de verdad deben destacar (hero, cumpleaños de hoy, etc.). */
+  box-shadow: var(--card-shadow);
   padding: 14px;
   margin-bottom: 10px;
   position: relative;
@@ -400,9 +428,12 @@ textarea:focus-visible,
 .hero-tit b { display: block; font-size: 0.66rem; font-family: var(--font-num); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .hero-tit small { display: block; font-size: 0.76rem; color: var(--ink); opacity: 0.85; }
 .hero-num {
-  font-family: var(--font-num); font-size: 1.7rem; font-weight: 700;
-  letter-spacing: -0.01em; color: var(--gold); margin: 4px 0 2px;
-  text-shadow: 0 0 16px rgba(245, 166, 35, 0.45);
+  /* 11-dic: Fraunces (serif editorial) en vez de mono — le da peso propio
+   * al número más importante de la pantalla, en vez de verse como una
+   * cifra de tabla más. */
+  font-family: var(--font-display); font-size: 1.9rem; font-weight: 600;
+  letter-spacing: -0.015em; color: var(--gold); margin: 4px 0 2px;
+  text-shadow: 0 0 16px rgba(240, 166, 58, 0.4);
 }
 .hero-card .eco-sub { color: var(--muted); font-size: 0.78rem; }
 .hero-chip {
@@ -601,6 +632,7 @@ textarea:focus-visible,
 .eco-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .eco-card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+  box-shadow: var(--card-shadow);
   padding: 10px 12px; display: flex; flex-direction: column; gap: 1px;
 }
 .eco-card b { font-family: var(--font-num); font-size: 1.3rem; color: var(--gold); }
@@ -608,6 +640,12 @@ textarea:focus-visible,
 .eco-card.warn b { color: var(--accent-2); }
 .eco-card.ok b { color: var(--ok); }
 .eco-card.bad b { color: var(--danger); }
+/* 11-dic: variante para métricas de participación (asistencia, voluntarios)
+ * — usa el segundo acento en vez de dorado, para que no todo número
+ * compita por la misma atención visual. Opcional: se agrega la clase
+ * "info" solo donde tenga sentido semántico (no reemplaza las existentes). */
+.eco-card.info b { color: var(--info); }
+.eco-badge.info { background: var(--info-soft); color: var(--info); }
 button.eco-card { text-align: left; font: inherit; color: inherit; cursor: pointer; }
 button.eco-card.kpi-click:active { opacity: 0.8; }
 .eco-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
