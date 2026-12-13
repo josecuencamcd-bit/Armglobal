@@ -23,6 +23,14 @@ export const ICONOS: Record<string, string> = {
   notificaciones: '<path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 2 6H4c.5-.5 2-2 2-6z"/><path d="M10 19a2 2 0 0 0 4 0"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   tienda: '<path d="M4 9l1.2-4.4A1 1 0 0 1 6.2 4h11.6a1 1 0 0 1 1 .6L20 9"/><path d="M4 9v9a1.5 1.5 0 0 0 1.5 1.5h13A1.5 1.5 0 0 0 20 18V9"/><path d="M4 9h16"/><path d="M9 13.5a3 3 0 0 0 6 0"/>',
+  /* Agregados (13-dic) para reemplazar emoji sueltos en Inicio — mismo
+   * trazo/viewBox que el resto de ICONOS, sin inventar un sistema aparte. */
+  cumpleanos: '<rect x="4" y="9.5" width="16" height="10.5" rx="1.4"/><path d="M4 13h16"/><path d="M12 9.5V20"/><path d="M12 9.5c-2-.2-3.3-1-3.3-2.5A2 2 0 0 1 12 6"/><path d="M12 9.5c2-.2 3.3-1 3.3-2.5A2 2 0 0 0 12 6"/>',
+  regalo: '<rect x="3" y="9" width="18" height="12" rx="1.4"/><path d="M3 13.5h18"/><path d="M12 9v12"/><path d="M12 9c-2.2 0-3.6-1-3.6-2.6C8.4 5 9.6 4 10.7 4 12 4 12 6.3 12 9zM12 9c2.2 0 3.6-1 3.6-2.6C15.6 5 14.4 4 13.3 4 12 4 12 6.3 12 9z"/>',
+  pendiente: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3.5h6v2H9z"/><path d="M8.5 11h7M8.5 14.5h7M8.5 18h4"/>',
+  candado: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>',
+  firma: '<path d="M4 18c3-1 5-4 6-7.5C10.7 8 12 7 13 8.3c.8 1 .2 3-1 4.3-1.5 1.7-1 3 1 2.6 2-.4 3.5-1.9 4.5-3.6"/><path d="M4 21h16"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
 };
 
 export function Icono({ id, size = 22 }: { id: string; size?: number }) {

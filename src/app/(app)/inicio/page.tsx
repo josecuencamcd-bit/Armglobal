@@ -183,7 +183,7 @@ export default function InicioPage() {
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
           {mostrarSoporte && (
             <button onClick={() => router.push("/soporte")} className="soporte-btn">
-              ⚙ Soporte
+              <Icono id="soporte" size={14} /> Soporte
               {!!avisos?.autorizaciones && <span className="nb">{avisos.autorizaciones}</span>}
             </button>
           )}
@@ -197,7 +197,7 @@ export default function InicioPage() {
 
       {cumplesHoy.length > 0 && (
         <button type="button" onClick={() => setCumpleSeleccionado(cumplesHoy[0])} className="home-birthday-card" style={{ width: "100%", marginBottom: 16 }}>
-          <span className="home-birthday-ic">🎂</span>
+          <span className="home-birthday-ic"><Icono id="cumpleanos" size={20} /></span>
           <div style={{ minWidth: 0, textAlign: "left" }}>
             <b>¡Feliz cumpleaños, {cumplesHoy[0].nombre.split(" ")[0]}!</b>
             <small style={{ display: "block" }}>
@@ -210,7 +210,7 @@ export default function InicioPage() {
 
       {proximosCumples.length > 0 && (
         <div style={{ marginBottom: 14 }}>
-          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em" }}>🎁 PRÓXIMOS CUMPLEAÑOS</p>
+          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em", display: "flex", alignItems: "center", gap: 6 }}><Icono id="regalo" size={13} /> PRÓXIMOS CUMPLEAÑOS</p>
           <div className="home-cumples-strip">
             {proximosCumples.map((c, i) => (
               <button key={i} type="button" onClick={() => setCumpleSeleccionado(c)} className="home-cumple-chip">
@@ -243,7 +243,7 @@ export default function InicioPage() {
             {productoMerch?.foto ? (
               <Image src={productoMerch.foto} alt="" fill sizes="50vw" className="home-action-img" />
             ) : (
-              <span className="home-action-emoji">🛍️</span>
+              <span className="home-action-emoji"><Icono id="tienda" size={22} /></span>
             )}
             <b>{productoMerch ? productoMerch.nombre : "Catálogo Merch"}</b>
             <small>{productoMerch ? peso(productoMerch.precio) : "Mira qué hay disponible"}</small>
@@ -255,7 +255,7 @@ export default function InicioPage() {
             className="home-action-card home-action-dark"
             disabled={!proximo}
           >
-            <span className="home-action-emoji">📅</span>
+            <span className="home-action-emoji"><Icono id="calendario" size={22} /></span>
             <b>Próximo encuentro</b>
             <small>{proximo ? `${proximo.encuentro} · ${proximo.hoy ? "Hoy" : fechaLarga(proximo.fecha)}` : "Nada agendado"}</small>
           </button>
@@ -298,19 +298,19 @@ export default function InicioPage() {
               {avisos!.encuentros.length > 0 && (
                 <button type="button" className="eco-card warn kpi-click" onClick={() => router.push("/encuentros")}>
                   <b>{avisos!.encuentros.length}</b>
-                  <span>📋 Encuentros pendientes</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Icono id="pendiente" size={13} /> Encuentros pendientes</span>
                 </button>
               )}
               {avisos!.cierres.length > 0 && (
                 <div className="eco-card warn">
                   <b>{avisos!.cierres.length}</b>
-                  <span>🔒 Meses por cerrar</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Icono id="candado" size={13} /> Meses por cerrar</span>
                 </div>
               )}
               {avisos!.autorizaciones > 0 && (
                 <button type="button" className="eco-card warn kpi-click" onClick={() => router.push("/soporte")}>
                   <b>{avisos!.autorizaciones}</b>
-                  <span>✍️ Autorizaciones</span>
+                  <span style={{ display: "flex", alignItems: "center", gap: 5 }}><Icono id="firma" size={13} /> Autorizaciones</span>
                 </button>
               )}
             </div>
