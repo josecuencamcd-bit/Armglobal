@@ -1072,21 +1072,36 @@ button.reu-chip { cursor: pointer; }
 }
 .home-cumple-avatar-mas { border-style: dashed; color: var(--muted); font-size: 0.72rem; font-weight: 600; }
 
-.home-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+/* José (13-dic, llamada): "hay que modificar las tarjetas en tamaño, en
+ * orientación" — pasan de dos tarjetas chicas lado a lado (texto pegado
+ * abajo) a tarjetas horizontales de ancho completo, apiladas, con el ícono
+ * en un chip propio a la izquierda. Más fácil de leer y un touch target
+ * más grande. Misma data, mismos router.push, mismo disabled. La tarjeta
+ * con foto de producto (--photo) no cambia: el fondo a toda imagen ya
+ * resolvía el tamaño/orientación para ese caso. */
+.home-actions { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
 .home-action-card {
-  display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; cursor: pointer;
-  border-radius: var(--r-lg); padding: 16px 14px; min-height: 108px; justify-content: flex-end;
+  display: flex; flex-direction: row; align-items: center; gap: 14px; text-align: left; cursor: pointer;
+  border-radius: var(--r-lg); padding: 16px; min-height: 76px;
   border: 1px solid var(--line); position: relative; overflow: hidden;
+  box-shadow: var(--card-shadow);
 }
 .home-action-card:disabled { cursor: default; opacity: 0.6; }
-.home-action-card b { font-size: 0.92rem; }
-.home-action-card small { font-size: 0.74rem; opacity: 0.85; }
-.home-action-emoji { font-size: 1.5rem; margin-bottom: 4px; }
+.home-action-card b { font-size: 0.95rem; display: block; }
+.home-action-card small { font-size: 0.78rem; opacity: 0.85; }
+.home-action-emoji {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: var(--r-md);
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(245, 166, 35, 0.12);
+}
 .home-action-img { position: absolute; top: 10px; right: 10px; width: 36px; height: 36px; border-radius: 9px; object-fit: cover; }
 /* José (29-nov): la foto del producto se veía muy chica — ahora ocupa toda
  * la tarjeta como fondo, con un degradado oscuro abajo para que el nombre
  * y el precio se sigan leyendo encima. */
-.home-action-card--photo { min-height: 140px; }
+.home-action-card--photo {
+  flex-direction: column; align-items: flex-start; justify-content: flex-end;
+  min-height: 140px; padding: 16px 14px; gap: 4px;
+}
 .home-action-card--photo .home-action-img {
   position: absolute; inset: 0; top: 0; right: 0; width: 100%; height: 100%;
   border-radius: 0; object-fit: cover; z-index: 0;
