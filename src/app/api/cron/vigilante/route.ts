@@ -51,7 +51,10 @@ export async function GET(req: Request) {
     cumples_recordados: 0,
   };
 
-  const { data: rolesAplicados } = await supabase.rpc("aplicar_roles_programados");
+  const { data: rolesAplicados, error: errorRoles } = await supabase.rpc("aplicar_roles_programados");
+  if (errorRoles) {
+    console.error("[cron/vigilante] aplicar_roles_programados falló:", errorRoles);
+  }
   resultado.roles_aplicados = rolesAplicados ?? 0;
 
   const fondos = await vigilanteFondos(supabase);

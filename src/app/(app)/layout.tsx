@@ -8,7 +8,7 @@ import { MODULOS, type Modulo } from "@/lib/modulos";
 import { Icono } from "@/lib/iconos";
 import { CampusProvider, useCampus } from "@/lib/campus-context";
 import { EnLinea } from "@/lib/en-linea";
-import { modulosVisibles, clavesPrincipalesNav, adminSubnav, esPastorC, CLAVE_A_MODULO_APP, type PerfilVisibilidad } from "@/lib/visibilidad-modulos";
+import { modulosVisibles, clavesPrincipalesNav, adminSubnav, CLAVE_A_MODULO_APP, type PerfilVisibilidad } from "@/lib/visibilidad-modulos";
 
 /** Inverso de CLAVE_A_MODULO_APP: de una clave vieja (tabsPorRol) a
  * nuestra clave de módulo real — incluye "administracion" (su tile real
@@ -127,16 +127,16 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
   const visibles = perfil
     ? modulosVisibles({ roles: perfil.roles, areas: perfil.areas, sirve: perfil.sirve, modulos_on: perfil.modulos_on, modulos_off: perfil.modulos_off })
     : null;
-  // pintarBottomNav() de la app vieja nunca lista "reporte"/"aportes" para
-  // quien no es Pastor de campus (Ministro/Administrador solo los abren
-  // DESDE Administración) — ni sueltos ni detrás de "Más". Antes acá solo
-  // se excluían de los 4 sueltos (clavesPrincipalesNav), así que se colaban
-  // en "Más" para esos roles; eso era el "menú con mil botones".
-  const esPastorCampus = perfil ? esPastorC({ roles: perfil.roles, areas: perfil.areas, sirve: perfil.sirve, modulos_on: perfil.modulos_on, modulos_off: perfil.modulos_off }) : false;
+  // "reporte"/"aportes"/"checklist" nunca van sueltos en el nav global ni
+  // detrás de "Más", para nadie — José (14-12): deben salir "siempre en
+  // esa misma área [Administración]", igual para Ministro/Administrador
+  // que para un Pastor que además tenga Administrador (Newman/Emily): se
+  // abren solo desde ahí (adminSubnav + puedeLlenarEncuentro), nunca
+  // sueltos ni perdidos en otro lado.
   const modulosDeEstaPersona = MODULOS.filter((m) => {
     if (SOLO_DESDE_OTRA_PANTALLA.has(m.key)) return false;
     const claveVieja = CLAVE_A_MODULO_APP[m.key];
-    if ((claveVieja === "aportes" || claveVieja === "reporte") && !esPastorCampus) return false;
+    if (claveVieja === "aportes" || claveVieja === "reporte") return false;
     if (!claveVieja || !visibles) return true;
     return visibles.has(claveVieja);
   });

@@ -25,6 +25,17 @@ export function esAlto(p: PerfilVisibilidad) {
 export function esFin(p: PerfilVisibilidad) {
   return esAlto(p) || tiene(p, "Administrador");
 }
+/** Quién llena Reporte/Checklist/Aportes de un encuentro puntual: la
+ * herramienta de quien administra esa semana. Un rol alto (Ministro) o
+ * Administrador la tiene siempre; un Pastor/Pastor de campus/Pastor
+ * principal SOLO si además tiene Administrador — sin ese rol no es quien
+ * administra el encuentro ese día, así que no corresponde mostrársela
+ * (José: "pastor principal no tiene administración... por lo cual no le
+ * debería aparecer... solo afectaría cuando el pastor tenga administración"). */
+export function puedeLlenarEncuentro(p: PerfilVisibilidad) {
+  if (esPastorC(p)) return tiene(p, "Administrador");
+  return esFin(p);
+}
 export function esPanorama(p: PerfilVisibilidad) {
   return esPastorC(p) || tiene(p, "Admin app");
 }
@@ -125,12 +136,11 @@ const PRIORIDAD_NAV = [
 
 /** Las 4 claves (de la lista vieja) que van sueltas en la barra inferior,
  * en orden de prioridad — el resto de lo visible queda detrás de "Más".
- * Ministro/Administrador ven "reporte"/"aportes" (son esFin()) pero solo
- * a través de Administración, separados por campus — no sueltos en la
- * barra; ahí solo entran para Pastor/Pastor de campus/Pastor principal. */
+ * "reporte"/"aportes" nunca van sueltas acá, para nadie (ni Pastor con
+ * Administrador): viven siempre y solo dentro de Administración. */
 export function clavesPrincipalesNav(p: PerfilVisibilidad): string[] {
   const visibles = [...modulosVisibles(p)].filter(
-    (k) => k !== "inicio" && !((k === "aportes" || k === "reporte") && !esPastorC(p))
+    (k) => k !== "inicio" && k !== "aportes" && k !== "reporte"
   );
   visibles.sort((a, b) => {
     const ia = PRIORIDAD_NAV.indexOf(a as (typeof PRIORIDAD_NAV)[number]);
@@ -161,13 +171,19 @@ export const CLAVE_A_MODULO_APP: Record<string, string> = {
 };
 
 /**
- * Puerto 1:1 de ADMIN_SUBNAV + adminSubnavPara() del client.js viejo:
- * para Ministro/Administrador, "Administración" es la ÚNICA puerta a Mi
- * equipo/Asistencia/Fondo de equipo/Conexión/Bajas/Estadísticas/Reporte/
- * Aportes (esFin() los saca del menú normal). Para Pastor/Pastor de
- * campus es la puerta a Administración semanal/Fondos/Reportes/Fechas de
- * encuentro. El campus en esta migración ya es el `campusActivo` global
- * (el selector del header), no uno propio de esta pantalla.
+ * Puerto de ADMIN_SUBNAV + adminSubnavPara() del client.js viejo, con un
+ * ajuste pedido por José: los roles suman, no reemplazan — si alguien pasa
+ * a Pastor pero sigue siendo Administrador, el perfil se AMPLÍA (ve
+ * también lo de Pastor), nunca se le quita la herramienta de administrar
+ * el encuentro que ya tenía. Por eso Reporte/Checklist/Aportes ahora usan
+ * puedeLlenarEncuentro(): para un Pastor/Pastor de campus/Pastor principal
+ * SIN Administrador siguen ocultos (Pastor principal, por ejemplo, no
+ * administra el encuentro), pero para uno CON Administrador se muestran
+ * igual que a cualquier Ministro/Administrador — Administración semanal/
+ * Fondos/Reportes/Fechas de encuentro siguen siendo exclusivos de
+ * Pastor/Pastor de campus/Pastor principal. El campus en esta migración ya
+ * es el `campusActivo` global (el selector del header), no uno propio de
+ * esta pantalla.
  */
 export function adminSubnav(p: PerfilVisibilidad, campus: "Punta Arenas" | "Puerto Natales"): { clave: string; label: string; href: string }[] {
   const items: { clave: string; label: string; href: string; ok: boolean }[] = [
@@ -181,13 +197,12 @@ export function adminSubnav(p: PerfilVisibilidad, campus: "Punta Arenas" | "Puer
     { clave: "visitas", label: "Conexión", href: "/visitas", ok: esFin(p) && (esAlto(p) || tiene(p, "Administrador") || esConex(p)) },
     { clave: "solicitudes", label: "Bajas", href: "/bajas", ok: esFin(p) && !esAppAdmin(p) },
     { clave: "equipostats", label: "Estadísticas", href: "/estadisticas", ok: esFin(p) && esLider(p) && !esPanorama(p) },
-    { clave: "reporte", label: "Reporte", href: "/encuentros", ok: !esPastorC(p) && esFin(p) },
-    { clave: "aportes", label: "Aportes", href: "/encuentros/aportes", ok: !esPastorC(p) && esFin(p) },
-    { clave: "checklist", label: "Checklist", href: "/encuentros/checklist", ok: !esPastorC(p) && esFin(p) },
+    { clave: "reporte", label: "Reporte", href: "/encuentros", ok: puedeLlenarEncuentro(p) },
+    { clave: "aportes", label: "Aportes", href: "/encuentros/aportes", ok: puedeLlenarEncuentro(p) },
+    { clave: "checklist", label: "Checklist", href: "/encuentros/checklist", ok: puedeLlenarEncuentro(p) },
     // Aporte anual, separado de los Aportes de un encuentro puntual — mismo
-    // gate que "aportes"/"reporte" (Pastor/Pastor de campus lo ve en
-    // Reportes → el informe mensual ya lo trae aparte).
-    { clave: "amor", label: "Amor por la Casa", href: "/amor-por-la-casa", ok: esFin(p) },
+    // gate que "aportes"/"reporte"/"checklist".
+    { clave: "amor", label: "Amor por la Casa", href: "/amor-por-la-casa", ok: puedeLlenarEncuentro(p) },
   ];
   return items.filter((x) => x.ok);
 }
