@@ -44,7 +44,7 @@ function iniciales(nombre: string): string {
   return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase();
 }
 type Proximo = { encuentro: string; fecha: string; hoy: boolean } | null;
-type ProductoMerch = { id: string; nombre: string; precio: number; foto: string | null };
+type ProductoMerch = { id: string; nombre: string; precio: number; foto: string | null; campus?: string };
 
 function mesTitulo(mes: string): string {
   const [y, m] = mes.split("-").map(Number);
@@ -310,7 +310,13 @@ export default function InicioPage() {
         <span className="ini-tile-txt ini-merch-v-txt">
           <small className="ini-kicker">Merch</small>
           <b>{productoMerch ? productoMerch.nombre : "Catálogo Merch"}</b>
-          <small>{productoMerch ? "Ver en la tienda" : "Mira qué hay disponible"}</small>
+          <small>
+            {productoMerch
+              ? productoMerch.campus && productoMerch.campus !== campusActivo
+                ? `Disponible en ${productoMerch.campus}`
+                : "Ver en la tienda"
+              : "Mira qué hay disponible"}
+          </small>
         </span>
         <span className="ini-chev" aria-hidden>›</span>
       </button>

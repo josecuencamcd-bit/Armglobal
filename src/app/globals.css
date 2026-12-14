@@ -1810,10 +1810,14 @@ body {
 .ini-admin-franja .ini-tile-txt { gap: 2px; }
 .ini-admin-franja .ini-chev { margin-left: auto; }
 
-/* Cumpleaños: la foto real de la persona manda, no solo el emoji. */
+/* Cumpleaños: la foto real de la persona manda, no solo el emoji.
+ * 14-dic, José: la foto es redonda (como en Equipos/Perfil) y el marco
+ * cuadrado-recortado se veía como un choque de formas — acá la cara de
+ * una persona mantiene el mismo círculo que usamos en el resto de la
+ * app, aunque el resto de la tarjeta siga con el corte asimétrico. */
 .home-birthday-card { align-items: center; }
 .home-birthday-foto {
-  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 4px 14px 14px 14px; overflow: hidden;
+  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, 0.12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
 }
