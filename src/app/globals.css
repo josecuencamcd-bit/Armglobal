@@ -1102,3 +1102,245 @@ button.reu-chip { cursor: pointer; }
 .home-action-gold, .home-action-dark { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
 .home-action-gold { border-color: var(--hud-line-2); }
 .home-action-gold .home-action-emoji, .home-action-dark .home-action-emoji { color: var(--gold); }
+
+/* =====================================================================
+ * REFRESH VISUAL v2 (14-dic) — capa SOLO de estilo, sin tocar lógica.
+ * Pedido de José: mejores acabados, negro+dorado como base, verde y azul
+ * como detalles, look futurista, ordenado, limpio y rápido. Todo vive en
+ * este bloque al final del archivo: para revertir basta con borrarlo.
+ * ===================================================================== */
+:root {
+  --bg: #07080a;
+  --surface: #111317;
+  --surface-2: #171a1f;
+  --surface-3: #1f232a;
+  --ink: #f4f2ec;
+  --muted: #9a9890;
+  --line: #23262d;
+  /* Dorado champagne: menos naranjo, más "metal". */
+  --accent: #e6b54a;
+  --accent-2: #f7d77e;
+  --gold: #e6b54a;
+  --accent-soft: #241d0e;
+  --gold-grad: linear-gradient(135deg, #fbe39a 0%, #e6b54a 48%, #b8862a 100%);
+  /* Detalles: verde esmeralda (estados OK / dinero que entra) y azul
+   * eléctrico (participación, info, foco). */
+  --ok: #2bd99a;
+  --ok-soft: rgba(43, 217, 154, 0.12);
+  --info: #4fb3ff;
+  --info-soft: rgba(79, 179, 255, 0.12);
+  --danger: #ff5a68;
+  --hud-line: rgba(255, 255, 255, 0.07);
+  --hud-line-2: rgba(230, 181, 74, 0.38);
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 34px -22px rgba(0, 0, 0, 0.9);
+  --hud-glow: 0 0 0 1px rgba(230, 181, 74, 0.12), 0 22px 44px -26px rgba(230, 181, 74, 0.35);
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-tema="claro"] {
+  --accent: #b9851f;
+  --gold: #b9851f;
+  --ok: #109467;
+  --info: #1f7fd1;
+  --hud-line: rgba(28, 26, 22, 0.08);
+  --hud-line-2: rgba(185, 133, 31, 0.4);
+}
+
+/* Fondo: negro sólido con un halo muy tenue arriba (sin grilla). */
+body {
+  background:
+    radial-gradient(900px 420px at 50% -180px, rgba(230, 181, 74, 0.07), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+:root[data-tema="claro"] body { background: var(--bg); }
+
+::selection { background: rgba(230, 181, 74, 0.35); }
+
+/* Títulos más firmes y ordenados. */
+.titulo { font-size: 1.15rem; font-weight: 650; letter-spacing: -0.015em; margin-bottom: 14px; }
+.label, .campo label { letter-spacing: 0.06em; }
+
+/* Tarjetas: más aire, bordes finos luminosos y un filo superior de luz. */
+.tarjeta {
+  border-radius: var(--r-lg);
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--hud-line);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.025), rgba(255, 255, 255, 0) 40%),
+    var(--glass);
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.tarjeta::before {
+  left: 20px; right: 20px;
+  background: linear-gradient(90deg, transparent, rgba(247, 215, 126, 0.45), transparent);
+}
+@media (hover: hover) {
+  .tarjeta:hover { border-color: rgba(255, 255, 255, 0.11); }
+}
+
+/* Inputs: altura táctil cómoda (44px), foco azul eléctrico. */
+.campo input, .campo select, .campo textarea, .buscador, .input-suelto {
+  border-radius: 12px;
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+.campo input, .campo select { min-height: 46px; }
+.campo input:focus, .campo select:focus, .campo textarea:focus,
+.input-suelto:focus, .buscador:focus-within {
+  border-color: var(--info);
+  box-shadow: 0 0 0 3px var(--info-soft);
+}
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible,
+textarea:focus-visible, [tabindex]:focus-visible { outline-color: var(--info); }
+
+/* Botones: principal dorado metálico con brillo, secundario tipo cristal. */
+.boton {
+  min-height: 48px;
+  border-radius: var(--r-md);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 0 rgba(0, 0, 0, 0.15), 0 10px 26px -14px rgba(230, 181, 74, 0.9);
+  transition: filter 0.2s var(--ease), transform 0.12s var(--ease), box-shadow 0.2s var(--ease);
+}
+.boton:hover:not(:disabled) { transform: translateY(-1px); }
+.boton-secundario {
+  min-height: 46px;
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-weight: 550;
+}
+.boton-secundario:hover:not(:disabled) { border-color: var(--hud-line-2); background: rgba(230, 181, 74, 0.06); }
+.boton-peligro { border-radius: var(--r-md); border-color: rgba(255, 90, 104, 0.55); }
+:root[data-tema="claro"] .boton-secundario { background: var(--surface); border-color: var(--line); }
+
+/* Pestañas segmentadas y chips: forma de píldora, más limpias. */
+.seg, .seg3 { border-radius: 999px; padding: 4px; background: rgba(255, 255, 255, 0.03); border-color: rgba(255, 255, 255, 0.07); }
+.seg button, .seg3 button { border-radius: 999px; min-height: 38px; }
+.seg button[aria-pressed="true"], .seg3 button[aria-pressed="true"] {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 18px -8px rgba(230, 181, 74, 0.8);
+}
+.chip { border-radius: 999px; padding: 0 14px; min-height: 36px; }
+
+/* KPIs: número con color de su significado + barra de luz lateral. */
+.eco-cards { gap: 10px; }
+.eco-card {
+  border-radius: var(--r-md);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--hud-line);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0) 60%), var(--surface);
+}
+.eco-card::before {
+  content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--gold);
+  box-shadow: 0 0 12px rgba(230, 181, 74, 0.6);
+}
+.eco-card.ok::before { background: var(--ok); box-shadow: 0 0 12px rgba(43, 217, 154, 0.55); }
+.eco-card.info::before { background: var(--info); box-shadow: 0 0 12px rgba(79, 179, 255, 0.55); }
+.eco-card.bad::before { background: var(--danger); box-shadow: 0 0 12px rgba(255, 90, 104, 0.5); }
+.eco-card.warn::before { background: var(--accent-2); }
+.eco-card b { letter-spacing: -0.01em; }
+.eco-badge.ok { background: var(--ok-soft); }
+.stat-bar { height: 6px; background: rgba(255, 255, 255, 0.06); }
+.stat-bar i { background: linear-gradient(90deg, var(--ok), var(--info)); box-shadow: 0 0 10px rgba(43, 217, 154, 0.5); }
+
+/* Hero (montos principales): dorado con un toque de verde de "vida". */
+.hero-card {
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(230, 181, 74, 0.45) !important;
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(43, 217, 154, 0.08), transparent 45%),
+    radial-gradient(120% 140% at 0% 0%, rgba(230, 181, 74, 0.16), transparent 55%),
+    var(--surface);
+  box-shadow: var(--hud-glow);
+}
+.hero-num { text-shadow: 0 0 22px rgba(230, 181, 74, 0.35); }
+.hero-chip { border-color: rgba(255, 255, 255, 0.08); }
+.sirves, .cum-hoy { border-color: rgba(230, 181, 74, 0.45); border-radius: var(--r-lg); }
+
+/* Filas de listas: separadores más suaves. */
+.fila { border-bottom-color: rgba(255, 255, 255, 0.05); padding: 10px 0; }
+:root[data-tema="claro"] .fila { border-bottom-color: var(--line); }
+
+/* Estados de mensaje con su color de detalle. */
+.ok { color: var(--ok); }
+
+/* Header: cristal más limpio con línea de luz dorado→azul. */
+.brandbar { border-bottom-color: rgba(255, 255, 255, 0.05); box-shadow: 0 12px 30px -22px rgba(0, 0, 0, 0.9); }
+.brandbar::after {
+  background: linear-gradient(90deg, transparent, var(--accent) 25%, var(--accent-2) 50%, var(--info) 80%, transparent);
+  opacity: 0.55;
+}
+
+/* Barra inferior (celular): cristal, ítem activo con píldora y punto de luz. */
+.bottom-nav {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 -12px 30px -18px rgba(0, 0, 0, 0.9);
+}
+.bottom-nav button { border-radius: var(--r-md); position: relative; transition: background 0.2s var(--ease), color 0.2s var(--ease); }
+.bottom-nav button[aria-current="true"] {
+  color: var(--accent-2);
+  background: rgba(230, 181, 74, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(230, 181, 74, 0.22);
+}
+.bottom-nav button[aria-current="true"]::after {
+  content: ""; position: absolute; top: 3px; left: 50%; width: 18px; height: 2px; margin-left: -9px; border-radius: 2px;
+  background: var(--accent-2); box-shadow: 0 0 10px var(--accent);
+}
+:root[data-tema="claro"] .bottom-nav { background: color-mix(in srgb, var(--surface) 90%, transparent); border-top-color: var(--line); }
+:root[data-tema="claro"] .bottom-nav button[aria-current="true"] { color: var(--accent); }
+
+@media (min-width: 1180px) {
+  .bottom-nav { border-right-color: rgba(255, 255, 255, 0.05); background: linear-gradient(180deg, var(--surface) 0%, var(--bg) 100%); }
+  .bottom-nav::after { background: linear-gradient(180deg, transparent, var(--accent) 20%, var(--info) 80%, transparent); opacity: 0.35; }
+  .bottom-nav button[aria-current="true"] { background: var(--gold-grad); color: var(--accent-ink); box-shadow: 0 6px 18px -8px rgba(230, 181, 74, 0.7); }
+  .bottom-nav button[aria-current="true"]::after { display: none; }
+}
+
+/* Menús "Más"/Administración y del avatar: lista más ordenada. */
+.nav-sheet { background: rgba(0, 0, 0, 0.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.nav-sheet-card, .perfil-dropdown {
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 -20px 50px -20px rgba(0, 0, 0, 0.9);
+}
+.nav-sheet-card { border-radius: 24px 24px 0 0; padding: 8px 12px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 4px; }
+.nav-sheet-card::before { background: rgba(255, 255, 255, 0.18); }
+.nav-sheet-item { min-height: 52px; border-radius: var(--r-md); transition: background 0.15s var(--ease); }
+@media (hover: hover) { .nav-sheet-item:hover { background: rgba(255, 255, 255, 0.04); } }
+.nav-sheet-item[aria-current="true"] { background: rgba(230, 181, 74, 0.1); box-shadow: inset 2px 0 0 var(--accent); }
+.nav-sheet-item .ic {
+  width: 36px; height: 36px; border-radius: 11px;
+  background: linear-gradient(145deg, rgba(230, 181, 74, 0.18), rgba(79, 179, 255, 0.06));
+  border: 1px solid rgba(230, 181, 74, 0.2);
+}
+:root[data-tema="claro"] .nav-sheet-card, :root[data-tema="claro"] .perfil-dropdown { background: var(--surface); border-color: var(--line); }
+@media (min-width: 1180px) { .nav-sheet-card { border-radius: var(--r-lg); } }
+
+/* Inicio: tarjetas de acción con borde de luz y respuesta al toque. */
+.home-action-card { border-radius: var(--r-lg); transition: transform 0.2s var(--ease), border-color 0.2s var(--ease); }
+.home-action-card:not(:disabled):active { transform: scale(0.98); }
+.home-action-gold, .home-action-dark {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 55%), var(--surface);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+.home-action-gold { border-color: rgba(230, 181, 74, 0.32); }
+.home-birthday-card { border-radius: var(--r-lg); box-shadow: 0 14px 34px -18px rgba(230, 181, 74, 0.7); }
+.home-cumple-avatar { box-shadow: 0 0 0 3px var(--bg), 0 0 14px -4px rgba(230, 181, 74, 0.8); }
+.avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 18px -4px rgba(230, 181, 74, 0.7); }
+.sync-status .punto { box-shadow: 0 0 8px var(--ok); }
+
+/* Movimiento: respeta a quien lo desactiva en su teléfono. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
