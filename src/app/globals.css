@@ -1353,9 +1353,9 @@ textarea:focus-visible, [tabindex]:focus-visible { outline-color: var(--info); }
  * ===================================================================== */
 
 /* ---- Marca en el header ---- */
-.brand-word { font-weight: 800; letter-spacing: -0.02em; font-size: 1.12rem; line-height: 1; }
+.brand-word { font-weight: 800; letter-spacing: -0.02em; font-size: 1.12rem; line-height: 1; color: var(--ink); }
 .brand-word span {
-  background: var(--gold-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  color: var(--ink);
 }
 .brandbar .tagline { font-size: 0.66rem; opacity: 0.85; margin-top: 4px !important; }
 .campus-pill { position: relative; padding-left: 20px !important; }
@@ -1610,3 +1610,68 @@ p[style*="text-transform"], .label { font-size: var(--fs-xs) !important; }
 .contenedor > .tarjeta, .contenedor > .eco-cards, .contenedor > .stack > .tarjeta {
   margin-bottom: var(--sp-3) !important;
 }
+
+/* =====================================================================
+ * PROFUNDIDAD REAL (14-dic) — José: "sigue estando de plano". El halo
+ * de arriba no bastaba: esto le da volumen a TODA la app con un fondo de
+ * malla de color fijo detrás de todo, vidrio esmerilado de verdad en las
+ * tarjetas (blur visible, no solo un borde), y más salto entre lo
+ * protagonista y lo secundario. Solo CSS — nada de lógica cambia.
+ * ===================================================================== */
+
+/* Fondo: malla de color fija detrás de TODO el scroll (no se mueve con
+ * la página), visible en cualquier pantalla, no solo arriba de Inicio. */
+body {
+  background:
+    radial-gradient(640px 520px at 8% 0%, rgba(230, 181, 74, 0.16), transparent 60%),
+    radial-gradient(520px 460px at 100% 18%, rgba(79, 179, 255, 0.12), transparent 55%),
+    radial-gradient(640px 560px at 85% 100%, rgba(43, 217, 154, 0.08), transparent 55%),
+    var(--bg);
+  background-attachment: fixed, fixed, fixed, fixed;
+}
+:root[data-tema="claro"] body {
+  background:
+    radial-gradient(640px 520px at 8% 0%, rgba(185, 133, 31, 0.1), transparent 60%),
+    radial-gradient(520px 460px at 100% 18%, rgba(31, 127, 209, 0.08), transparent 55%),
+    var(--bg);
+}
+
+/* Vidrio esmerilado real en toda tarjeta/panel — hoy casi todo era color
+ * sólido con un borde fino, por eso se sentía sin volumen. */
+.tarjeta, .eco-card, .ini-tile, .ini-encuentro, .hero-card, .nav-sheet-card, .perfil-dropdown {
+  background-color: rgba(23, 26, 31, 0.6) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+:root[data-tema="claro"] .tarjeta, :root[data-tema="claro"] .eco-card,
+:root[data-tema="claro"] .ini-tile, :root[data-tema="claro"] .ini-encuentro,
+:root[data-tema="claro"] .nav-sheet-card, :root[data-tema="claro"] .perfil-dropdown {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+}
+.brandbar { background: rgba(7, 8, 10, 0.5) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
+
+/* Más salto de escala: lo protagonista debe sentirse MUCHO más grande
+ * que lo secundario, no "un poco más". */
+.ini-hola { font-size: 2.3rem !important; }
+.ini-encuentro-fecha b { font-size: 2.4rem !important; }
+.hero-num { font-size: 2.3rem !important; }
+.eco-card b { font-size: 1.5rem !important; }
+
+/* Formas de color flotando detrás del contenido, fijas a la pantalla —
+ * dan la sensación de volumen/profundidad en vez de capas planas. */
+.app-main::before {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  top: -80px; right: -100px; width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(230, 181, 74, 0.22), transparent 70%);
+  filter: blur(10px);
+}
+.app-main::after {
+  content: ""; position: fixed; z-index: -1; pointer-events: none;
+  bottom: 60px; left: -120px; width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(79, 179, 255, 0.16), transparent 70%);
+  filter: blur(10px);
+}
+
+/* Tarjeta protagonista (próximo encuentro): más presencia todavía —
+ * sombra proyectada más larga, como si flotara sobre el resto. */
+.ini-encuentro { box-shadow: 0 30px 60px -22px rgba(0, 0, 0, 0.75), var(--hud-glow) !important; }
