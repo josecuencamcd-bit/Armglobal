@@ -1050,11 +1050,18 @@ button.reu-chip { cursor: pointer; }
  * (antes estaba anidada dentro del banner del saludo y se veía recargado).
  * Próximos cumpleaños en tira horizontal, y Merch/Próximo encuentro como
  * tarjetas grandes de acción en tono neutro. */
+/* 14-dic, José: "los colores de la tarjeta de cumpleaños no me gustan,
+ * se ve fea esa mezcla" — antes era un fondo dorado sólido y encima le
+ * pusimos la foto real de la persona (colores de piel, ropa, fondo de la
+ * foto) compitiendo con el dorado en la misma superficie. Pasa a la
+ * misma base oscura/vidrio del resto de las tarjetas; el dorado queda
+ * solo como detalle puntual (anillo de la foto, texto del kicker), no
+ * como color de fondo mezclado con la foto. */
 .home-birthday-card {
   display: flex; align-items: center; gap: 14px;
-  background: var(--gold-grad); color: var(--accent-ink);
-  border: none; border-radius: var(--r-lg); padding: 14px 16px; cursor: pointer;
-  box-shadow: 0 12px 30px -16px rgba(245, 166, 35, 0.6);
+  background: var(--surface); color: var(--ink);
+  border: 1px solid rgba(230, 181, 74, 0.25); border-radius: var(--r-lg); padding: 14px 16px; cursor: pointer;
+  box-shadow: 0 12px 30px -20px rgba(0, 0, 0, 0.7);
 }
 .home-birthday-ic { font-size: 1.7rem; flex: 0 0 auto; }
 .home-birthday-card b { display: block; font-size: 0.98rem; }
@@ -1816,10 +1823,11 @@ body {
  * una persona mantiene el mismo círculo que usamos en el resto de la
  * app, aunque el resto de la tarjeta siga con el corte asimétrico. */
 .home-birthday-card { align-items: center; }
+.home-birthday-card .ini-kicker { color: var(--accent); opacity: 1; }
 .home-birthday-foto {
   flex: 0 0 auto; width: 48px; height: 48px; border-radius: 50%; overflow: hidden;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(0, 0, 0, 0.12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+  background: var(--surface-2); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent);
 }
 .home-birthday-foto img { width: 100%; height: 100%; object-fit: cover; }
 .home-birthday-card .ini-chev { margin-left: auto; color: inherit; opacity: 0.8; }

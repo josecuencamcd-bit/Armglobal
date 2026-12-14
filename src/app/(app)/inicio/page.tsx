@@ -252,7 +252,7 @@ export default function InicioPage() {
             )}
           </span>
           <div style={{ minWidth: 0, textAlign: "left" }}>
-            <small className="ini-kicker" style={{ color: "inherit", opacity: 0.75 }}>Cumpleaños de hoy</small>
+            <small className="ini-kicker">Cumpleaños de hoy</small>
             <b>¡Feliz cumpleaños, {cumplesHoy[0].nombre.split(" ")[0]}!</b>
             <small style={{ display: "block" }}>
               Sirve en {cumplesHoy[0].area}
