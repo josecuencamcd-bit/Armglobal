@@ -136,12 +136,11 @@ const PRIORIDAD_NAV = [
 
 /** Las 4 claves (de la lista vieja) que van sueltas en la barra inferior,
  * en orden de prioridad — el resto de lo visible queda detrás de "Más".
- * Ministro/Administrador ven "reporte"/"aportes" (son esFin()) pero solo
- * a través de Administración, separados por campus — no sueltos en la
- * barra; ahí solo entran para Pastor/Pastor de campus/Pastor principal. */
+ * "reporte"/"aportes" nunca van sueltas acá, para nadie (ni Pastor con
+ * Administrador): viven siempre y solo dentro de Administración. */
 export function clavesPrincipalesNav(p: PerfilVisibilidad): string[] {
   const visibles = [...modulosVisibles(p)].filter(
-    (k) => k !== "inicio" && !((k === "aportes" || k === "reporte") && !esPastorC(p))
+    (k) => k !== "inicio" && k !== "aportes" && k !== "reporte"
   );
   visibles.sort((a, b) => {
     const ia = PRIORIDAD_NAV.indexOf(a as (typeof PRIORIDAD_NAV)[number]);
