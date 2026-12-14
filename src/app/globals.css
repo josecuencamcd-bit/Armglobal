@@ -1550,3 +1550,63 @@ textarea:focus-visible, [tabindex]:focus-visible { outline-color: var(--info); }
 .ini-bento.uno .ini-merch:not(.con-foto) { flex-direction: row; align-items: center; justify-content: flex-start; min-height: 0; }
 .ini-bento.uno .ini-merch:not(.con-foto)::after { content: "›"; margin-left: auto; font-size: 1.5rem; color: var(--accent); }
 @media (min-width: 1180px) { .sidebar-brand .tagline { margin-top: 6px !important; } }
+
+/* =====================================================================
+ * ARMONÍA GLOBAL (14-dic) — José: "hay tarjetas muy grandes, otras muy
+ * chicas, no es armonioso". El refresh anterior solo tocó Inicio; esto
+ * corrige el SISTEMA compartido (tarjeta, campo, botón, titulo, fila,
+ * eco-card…) que usan TODAS las pantallas (más de 90 usos de ".tarjeta"
+ * en toda la app), así el mismo tamaño/espacio/tipografía se aplica en
+ * Asistencia, Fondos, Finanzas, Equipos, etc. sin tocar su lógica.
+ * Solo CSS — ningún componente ni ruta cambia.
+ * ===================================================================== */
+:root {
+  /* Escala única de espacio y tipografía — reemplaza los valores sueltos
+   * (6px 10px acá, 12px 16px allá) que cada pantalla traía por su cuenta. */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 28px;
+  --fs-xs: 0.78rem; --fs-sm: 0.86rem; --fs-md: 0.95rem; --fs-lg: 1.1rem; --fs-xl: 1.4rem;
+}
+
+/* Toda tarjeta de contenido (genérica o KPI) comparte radio, borde y
+ * relleno — antes cada pantalla improvisaba su propio padding en un div
+ * suelto en vez de usar ".tarjeta", por eso se veían dispares. */
+.tarjeta, .eco-card, .cum-card, .reu-res, .avisado, .hero-card {
+  border-radius: var(--r-lg);
+}
+.tarjeta { padding: var(--sp-4); }
+.eco-card { padding: var(--sp-3) var(--sp-4); min-height: 86px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+
+/* Título de sección: mismo tamaño/peso/espaciado en TODA la app (antes
+ * ".titulo" variaba de pantalla en pantalla con fontSize inline suelto:
+ * 1.1rem acá, 1.3rem allá, 0.95rem más allá). */
+.titulo, h1.titulo, h2.titulo {
+  font-size: var(--fs-xl) !important;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin: 0 0 var(--sp-4) !important;
+}
+
+/* Texto secundario (".muted") y de fila: tamaño único, en vez de la
+ * mezcla de 0.72/0.75/0.76/0.8/0.82rem repetida pantalla por pantalla. */
+.muted, .fila small, .fila span.muted { font-size: var(--fs-sm) !important; }
+.hint, .campo label { font-size: var(--fs-xs) !important; }
+
+/* Filas de lista (usadas en Asistencia, Equipos, Fondos, Finanzas…):
+ * mismo alto de toque y separador en toda la app. */
+.fila { min-height: 48px; padding: var(--sp-3) 0 !important; gap: var(--sp-3); }
+
+/* Botones: alto táctil parejo sin importar la pantalla (antes algunos
+ * quedaban con padding 6px 10px, casi sin alto, y otros 12px 16px). */
+.boton, .boton-secundario, .boton-peligro { min-height: 46px; padding: var(--sp-3) var(--sp-4) !important; font-size: var(--fs-md); }
+.chip { font-size: var(--fs-xs); }
+
+/* Encabezados de tarjeta ("CUÉNTANOS QUÉ PASA", "PENDIENTES", etiquetas
+ * en mayúscula): un solo tamaño/peso, hoy repartido entre 0.68 y 0.76rem
+ * distintos según quién escribió esa pantalla. */
+p[style*="text-transform"], .label { font-size: var(--fs-xs) !important; }
+
+/* Separación entre bloques de una misma pantalla: mismo "aire" siempre,
+ * en vez de 10/12/14/16/24px al azar según el componente. */
+.contenedor > .tarjeta, .contenedor > .eco-cards, .contenedor > .stack > .tarjeta {
+  margin-bottom: var(--sp-3) !important;
+}
