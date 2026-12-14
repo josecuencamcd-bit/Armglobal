@@ -1675,3 +1675,82 @@ body {
 /* Tarjeta protagonista (próximo encuentro): más presencia todavía —
  * sombra proyectada más larga, como si flotara sobre el resto. */
 .ini-encuentro { box-shadow: 0 30px 60px -22px rgba(0, 0, 0, 0.75), var(--hud-glow) !important; }
+
+/* =====================================================================
+ * FORMA NUEVA (14-dic) — José: "no es el color, son las tarjetas y
+ * botones, y el orden de la pantalla". Esto cambia la FORMA misma de
+ * las piezas (no solo el relleno/color) y rompe la fila de tarjetas
+ * idénticas con una jerarquía real: ticket, listas sin caja, esquina
+ * cortada como firma visual. Solo CSS — nada de lógica cambia.
+ * ===================================================================== */
+
+/* Firma visual: esquina cortada en vez de rectángulo con las 4 puntas
+ * redondeadas igual que cualquier app. Se aplica a tarjetas y tiles. */
+.tarjeta, .ini-tile, .nav-sheet-item, .eco-card {
+  border-radius: 4px 22px 22px 22px;
+}
+
+/* --- Próximo encuentro: deja de ser "una tarjeta más" y pasa a ser un
+ * pasaje/ticket — forma que ninguna otra pieza de la app usa, para que
+ * se note que es lo más importante del día. --- */
+.ini-encuentro {
+  border-radius: 22px 4px 22px 4px;
+  padding: 0;
+  gap: 0;
+  background: var(--surface) !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ini-encuentro-fecha {
+  width: 92px;
+  height: auto;
+  align-self: stretch;
+  border-radius: 22px 0 0 4px;
+  position: relative;
+  margin: 0;
+}
+/* Perforación del ticket: fila de puntos "recortados" entre el talón de
+ * la fecha y la información, con el fondo de la página asomando. */
+.ini-encuentro-fecha::after {
+  content: "";
+  position: absolute; top: 0; bottom: 0; right: -1px; width: 16px;
+  background-image: radial-gradient(circle 5px, var(--bg) 5px, transparent 5.5px);
+  background-size: 16px 20px;
+  background-position: center;
+  background-repeat: repeat-y;
+}
+.ini-encuentro-info { padding: 18px 20px 18px 28px; }
+.ini-encuentro:disabled .ini-encuentro-fecha::after { background-image: radial-gradient(circle 5px, var(--bg) 5px, transparent 5.5px); }
+.ini-chev { padding-right: 18px; }
+
+/* --- Pendientes: deja de ser una pila de tarjetas iguales. Pasa a ser
+ * una lista plana con solo una línea fina, sin caja ni fondo — así se
+ * distingue de verdad de los bloques de arriba (ticket, Merch). --- */
+.ini-lista { background: transparent; border: 0; border-radius: 0; }
+.ini-row { padding: 14px 4px !important; border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important; }
+:root[data-tema="claro"] .ini-row { border-bottom-color: var(--line) !important; }
+.ini-row:first-child { padding-top: 4px !important; }
+
+/* Indicadores (eco-card): la barra de color pasa a ser una esquina
+ * cortada en diagonal del mismo color, en vez de un filo parejo. */
+.eco-card { overflow: visible; }
+.eco-card::before { display: none; }
+.eco-card { position: relative; padding-left: var(--sp-4) !important; }
+.eco-card::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 26px; height: 26px;
+  background: var(--gold-grad);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  border-radius: 4px 0 0 0;
+}
+.eco-card.ok::after { background: var(--ok); }
+.eco-card.info::after { background: var(--info); }
+.eco-card.bad::after { background: var(--danger); }
+.eco-card.warn::after { background: var(--accent-2); }
+
+/* Merch / Administras: esquina cortada en la foto, para que combine con
+ * el resto de las piezas grandes en vez de ser un rectángulo plano. */
+.ini-tile-ic { border-radius: 4px 14px 14px 14px; }
+
+/* Botón principal: esquina cortada chica, para que combine con el resto
+ * de la forma nueva en vez de ser una píldora genérica. */
+.boton { border-radius: 4px 16px 16px 16px; }
