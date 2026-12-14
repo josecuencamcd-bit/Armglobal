@@ -8,6 +8,7 @@ import { GraficoLinea } from "@/lib/grafico-linea";
 import { GraficoDonut } from "@/lib/grafico-donut";
 import { GraficoBarras } from "@/lib/grafico-barras";
 import { VolverAdministracion } from "@/lib/volver-admin";
+import { generarInformeFinanzasPdf } from "@/lib/informe-pdf";
 
 type Informe = {
   campus: string;
@@ -209,6 +210,13 @@ export default function FinanzasPage() {
     await navigator.clipboard.writeText(texto);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 1800);
+  }
+
+  // 14-dic, José: "tiene que generar un PDF bien ordenadito... que cumpla
+  // con los estándares de un informe administrativo o de contabilidad".
+  function descargarInformePdf() {
+    if (!informe) return;
+    void generarInformeFinanzasPdf(informe, nombreMes(informe.mes));
   }
 
   if (!informe && !error) return <div className="contenedor">Cargando…</div>;
@@ -501,9 +509,12 @@ export default function FinanzasPage() {
                 <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "0.86rem", margin: "0 0 14px" }}>
                   {textoInforme(informe)}
                 </pre>
-                <button className="boton" onClick={compartirInforme}>
-                  {copiado ? "Copiado ✓" : "Compartir / copiar"}
-                </button>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <button className="boton" onClick={descargarInformePdf}>Descargar / enviar PDF</button>
+                  <button className="boton-secundario" onClick={compartirInforme}>
+                    {copiado ? "Copiado ✓" : "Compartir / copiar texto"}
+                  </button>
+                </div>
               </div>
             </div>
           )}

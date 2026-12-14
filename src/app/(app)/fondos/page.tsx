@@ -7,6 +7,7 @@ import { useCampus } from "@/lib/campus-context";
 import { fotoAJpegDataUrl } from "@/lib/fotos-cliente";
 import { GraficoLinea } from "@/lib/grafico-linea";
 import { VolverAdministracion } from "@/lib/volver-admin";
+import { generarInformeFondosPdf } from "@/lib/informe-pdf";
 
 type Informe = {
   area: string;
@@ -266,6 +267,13 @@ function FondosContenido() {
     setTimeout(() => setCopiado(false), 1800);
   }
 
+  // 14-dic, José: "tiene que generar un PDF bien ordenadito... que cumpla
+  // con los estándares de un informe administrativo o de contabilidad".
+  function descargarInformePdf() {
+    if (!informe) return;
+    void generarInformeFondosPdf(informe, movs, nombreMes(informe.mes));
+  }
+
   if (!informe && !error) return <div className="contenedor">Cargando…</div>;
 
   const aportesDelMes = movs?.filter((m) => m.tipo === "aporte") ?? [];
@@ -494,9 +502,12 @@ function FondosContenido() {
               <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "0.88rem", margin: "0 0 14px" }}>
                 {textoInforme(informe, movs)}
               </pre>
-              <button className="boton" onClick={compartirInforme}>
-                {copiado ? "Copiado ✓" : "Compartir / copiar"}
-              </button>
+              <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                <button className="boton" onClick={descargarInformePdf}>Descargar / enviar PDF</button>
+                <button className="boton-secundario" onClick={compartirInforme}>
+                  {copiado ? "Copiado ✓" : "Compartir / copiar texto"}
+                </button>
+              </div>
             </div>
           )}
         </>
