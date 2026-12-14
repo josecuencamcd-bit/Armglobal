@@ -362,31 +362,17 @@ export default function InicioPage() {
 
       {!!totalAvisos && (
         <section className="ini-pend">
+          {/* 14-dic, José: "se ve duplicada la información" — antes estas
+           * cajitas resumían por categoría (ej. "3 Encuentros pendientes")
+           * justo encima de una lista que vuelve a decir, fila por fila,
+           * "Hay un encuentro pendiente — ...". El conteo ya vive en el
+           * badge del título ("Pendientes 2") y cada fila de abajo lleva
+           * al detalle exacto (encuentro, campus, fecha) — las cajitas no
+           * agregaban nada que no estuviera ya ahí. "/encuentros" y
+           * "/soporte" siguen alcanzables desde el menú principal. */}
           <div className="ini-sec">
             <p className="ini-sec-tit">Pendientes <span className="ini-count">{totalAvisos}</span></p>
           </div>
-          {(avisos!.encuentros.length > 0 || avisos!.cierres.length > 0 || avisos!.autorizaciones > 0) && (
-            <div className="eco-cards" style={{ marginBottom: 10 }}>
-              {avisos!.encuentros.length > 0 && (
-                <button type="button" className="eco-card warn kpi-click" onClick={() => router.push("/encuentros")}>
-                  <b>{avisos!.encuentros.length}</b>
-                  <span>📋 Encuentros pendientes</span>
-                </button>
-              )}
-              {avisos!.cierres.length > 0 && (
-                <div className="eco-card warn">
-                  <b>{avisos!.cierres.length}</b>
-                  <span>🔒 Meses por cerrar</span>
-                </div>
-              )}
-              {avisos!.autorizaciones > 0 && (
-                <button type="button" className="eco-card warn kpi-click" onClick={() => router.push("/soporte")}>
-                  <b>{avisos!.autorizaciones}</b>
-                  <span>✍️ Autorizaciones</span>
-                </button>
-              )}
-            </div>
-          )}
           <div className="ini-lista">
             {avisos!.encuentros.map((e) => (
               <button type="button" key={e.key} className="ini-row" onClick={() => router.push(`/encuentros/${encodeURIComponent(e.key)}`)}>
