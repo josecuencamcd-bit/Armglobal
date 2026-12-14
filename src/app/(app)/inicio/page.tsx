@@ -38,6 +38,7 @@ const MESES_LARGO = [
   "enero", "febrero", "marzo", "abril", "mayo", "junio",
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
+const MESES_CORTO = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 function iniciales(nombre: string): string {
   const partes = nombre.trim().split(/\s+/);
@@ -353,7 +354,10 @@ export default function InicioPage() {
                   </span>
                 </span>
                 <small>{c.nombre.split(" ")[0]}</small>
-                <small className="muted">{c.faltan === 1 ? "mañana" : `en ${c.faltan}d`}</small>
+                {/* 14-dic, José: "ahí debería decir la fecha que cumpleaños,
+                 * no los días que le faltan" — reemplaza el conteo
+                 * regresivo ("en 4d") por la fecha real. */}
+                <small className="muted">{c.dia} {MESES_CORTO[c.mes - 1]}</small>
               </button>
             ))}
           </div>
