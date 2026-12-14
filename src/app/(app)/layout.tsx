@@ -226,7 +226,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
   // mobile esa info ya se ve arriba en el header.
   const sidebarBrand = (
     <div className="sidebar-brand">
-      <div style={{ fontWeight: 700, letterSpacing: "0.02em" }}>armglobal</div>
+      <div className="brand-word">arm<span>global</span></div>
       <p className="tagline" style={{ margin: "2px 0 0" }}>
         La <em>Iglesia</em> es mucho más de lo que te dijeron
       </p>
@@ -293,7 +293,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
             desde 1180px (".shell-brand-mobile" en globals.css) y su
             duplicado vive dentro de la barra lateral, más abajo. */}
         <div className="shell-brand-mobile" style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, letterSpacing: "0.02em" }}>armglobal</div>
+          <div className="brand-word">arm<span>global</span></div>
           <p className="tagline" style={{ margin: "2px 0 0" }}>
             La <em>Iglesia</em> es mucho más de lo que te dijeron
           </p>
@@ -302,6 +302,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
           <button
             onClick={elegirCampus}
             disabled={!puedeElegir}
+            className="campus-pill"
             title={puedeElegir ? "Tocar para cambiar de campus" : undefined}
             style={{
               background: "var(--glass-2)",
@@ -415,15 +416,15 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
       {!navOculta && enAdministracion && (
         <nav className="bottom-nav">
           {sidebarBrand}
-          <button onClick={() => ir("/inicio")} aria-current="false">
+          <button onClick={() => ir("/inicio")} aria-current="false" aria-label="Inicio">
             <Icono id="inicio" size={21} />
             <span>Inicio</span>
           </button>
-          <button onClick={() => router.back()} aria-current="false">
+          <button onClick={() => router.back()} aria-current="false" aria-label="Volver">
             <Icono id="volver" size={21} />
             <span>Volver</span>
           </button>
-          <button onClick={() => setMenuAdminAbierto(true)} aria-current="true">
+          <button onClick={() => setMenuAdminAbierto(true)} aria-current="true" aria-label={`Menú ${campusActivo}`}>
             <Icono id="menu" size={21} />
             <span>{campusActivo}</span>
           </button>
@@ -442,6 +443,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
                 onClick={() => m.listo && ir(m.href)}
                 disabled={!m.listo}
                 aria-current={activo ? "true" : "false"}
+                aria-label={m.label}
               >
                 <Icono id={m.icon} size={21} />
                 <span>{m.label}</span>
@@ -449,7 +451,7 @@ function Shell({ children, impersonando }: { children: React.ReactNode; imperson
               </button>
             );
           })}
-          <button onClick={() => setMasAbierto(true)} aria-current={hayActivoEnResto ? "true" : "false"}>
+          <button onClick={() => setMasAbierto(true)} aria-current={hayActivoEnResto ? "true" : "false"} aria-label="Más">
             <Icono id="mas" size={21} />
             <span>Más</span>
           </button>

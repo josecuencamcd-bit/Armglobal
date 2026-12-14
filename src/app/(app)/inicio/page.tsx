@@ -165,109 +165,60 @@ export default function InicioPage() {
   const mostrarSoporte = perfil ? puedeSoporte(perfil) : false;
   const totalAvisos = (avisos?.encuentros.length ?? 0) + (avisos?.notas.length ?? 0) + (avisos?.cierres.length ?? 0) + (avisos?.autorizaciones ? 1 : 0);
 
+  // Días que faltan para el próximo encuentro (solo para mostrar la cuenta
+  // regresiva en la tarjeta destacada; no cambia ninguna lógica).
+  const diasProximo = (() => {
+    if (!proximo) return null;
+    const [y, m, d] = proximo.fecha.split("-").map(Number);
+    const hoy = new Date();
+    const a = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    return Math.round((Date.UTC(y, m - 1, d) - a) / 86400000);
+  })();
+  const partesProximo = proximo
+    ? (() => {
+        const [y, m, d] = proximo.fecha.split("-").map(Number);
+        const f = new Date(Date.UTC(y, m - 1, d));
+        return {
+          dia: d,
+          mes: f.toLocaleDateString("es-CL", { month: "short", timeZone: "UTC" }).replace(".", ""),
+          semana: f.toLocaleDateString("es-CL", { weekday: "long", timeZone: "UTC" }),
+        };
+      })()
+    : null;
+  const hoyTexto = new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
+
   return (
-    <div className="contenedor" style={{ paddingTop: 24 }}>
-      {/* Rehecho según la llamada de voz del 28-nov: encabezado limpio, SIN
-       * tarjeta ni color de fondo — nada anidado adentro. El cumpleaños de
-       * hoy es su propia tarjeta aparte, separada, y es la única pieza en
-       * naranjo. Si nadie cumple hoy, esa tarjeta no aparece. */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, marginBottom: 4 }}>
+    <div className="contenedor inicio-v3" style={{ paddingTop: 20 }}>
+      <div className="ini-head">
         <div style={{ minWidth: 0 }}>
-          <h1 className="titulo" style={{ fontSize: "1.5rem", margin: 0 }}>
-            Hola{nombre ? `, ${nombre}` : ""}
+          <p className="ini-fecha">{hoyTexto}</p>
+          <h1 className="ini-hola">
+            Hola{nombre ? <>, <span>{nombre}</span></> : ""}
           </h1>
           {mostrarCampus && (
-            <p className="muted" style={{ margin: "2px 0 0", fontSize: "0.8rem" }}>Campus {campusActivo}</p>
+            <span className="ini-campus"><i /> Campus {campusActivo}</span>
           )}
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+        <div className="ini-head-acciones">
           {mostrarSoporte && (
-            <button onClick={() => router.push("/soporte")} className="soporte-btn">
-              ⚙ Soporte
+            <button onClick={() => router.push("/soporte")} className="ini-icono-btn" aria-label="Soporte" title="Soporte">
+              <span aria-hidden>⚙</span>
               {!!avisos?.autorizaciones && <span className="nb">{avisos.autorizaciones}</span>}
             </button>
           )}
-          <button onClick={() => setAyudaAbierta((v) => !v)} className="ayuda-btn">
-            ? Ayuda
+          <button onClick={() => setAyudaAbierta((v) => !v)} className="ini-icono-btn" aria-label="Ayuda" title="Ayuda" aria-pressed={ayudaAbierta}>
+            <span aria-hidden>?</span>
           </button>
         </div>
       </div>
 
-      <div style={{ marginBottom: 16 }} />
-
-      {cumplesHoy.length > 0 && (
-        <button type="button" onClick={() => setCumpleSeleccionado(cumplesHoy[0])} className="home-birthday-card" style={{ width: "100%", marginBottom: 16 }}>
-          <span className="home-birthday-ic">🎂</span>
-          <div style={{ minWidth: 0, textAlign: "left" }}>
-            <b>¡Feliz cumpleaños, {cumplesHoy[0].nombre.split(" ")[0]}!</b>
-            <small style={{ display: "block" }}>
-              Sirve en {cumplesHoy[0].area}
-              {cumplesHoy.length > 1 ? ` · +${cumplesHoy.length - 1} más hoy` : ""}
-            </small>
-          </div>
-        </button>
-      )}
-
-      {proximosCumples.length > 0 && (
-        <div style={{ marginBottom: 14 }}>
-          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em" }}>🎁 PRÓXIMOS CUMPLEAÑOS</p>
-          <div className="home-cumples-strip">
-            {proximosCumples.map((c, i) => (
-              <button key={i} type="button" onClick={() => setCumpleSeleccionado(c)} className="home-cumple-chip">
-                <span className="home-cumple-avatar">
-                  {c.foto_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
-                  ) : (
-                    iniciales(c.nombre)
-                  )}
-                </span>
-                <small>{c.nombre.split(" ")[0]}</small>
-                <small className="muted">{c.faltan === 1 ? "mañana" : `en ${c.faltan}d`}</small>
-              </button>
-            ))}
-            <button type="button" onClick={() => router.push("/cumpleanos")} className="home-cumple-chip">
-              <span className="home-cumple-avatar home-cumple-avatar-mas">Ver</span>
-              <small>todos</small>
-            </button>
-          </div>
-        </div>
-      )}
-
-        <div className="home-actions">
-          <button
-            type="button"
-            onClick={() => router.push("/merch")}
-            className={`home-action-card home-action-gold${productoMerch?.foto ? " home-action-card--photo" : ""}`}
-          >
-            {productoMerch?.foto ? (
-              <Image src={productoMerch.foto} alt="" fill sizes="50vw" className="home-action-img" />
-            ) : (
-              <span className="home-action-emoji">🛍️</span>
-            )}
-            <b>{productoMerch ? productoMerch.nombre : "Catálogo Merch"}</b>
-            <small>{productoMerch ? peso(productoMerch.precio) : "Mira qué hay disponible"}</small>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => router.push(proximo ? "/encuentros" : "/merch")}
-            className="home-action-card home-action-dark"
-            disabled={!proximo}
-          >
-            <span className="home-action-emoji">📅</span>
-            <b>Próximo encuentro</b>
-            <small>{proximo ? `${proximo.encuentro} · ${proximo.hoy ? "Hoy" : fechaLarga(proximo.fecha)}` : "Nada agendado"}</small>
-          </button>
-        </div>
-
       {ayudaAbierta && (
-        <div className="tarjeta" style={{ marginBottom: 12 }}>
+        <div className="tarjeta" style={{ marginBottom: 14 }}>
           {ayudaOk ? (
             <p className="ok" style={{ margin: 0 }}>Mensaje enviado. Gracias por avisar.</p>
           ) : (
             <>
-              <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>CUÉNTANOS QUÉ PASA</p>
+              <p className="ini-sec-tit" style={{ marginTop: 0 }}>Cuéntanos qué pasa</p>
               <div className="campo">
                 <select value={ayudaTipo} onChange={(e) => setAyudaTipo(e.target.value)}>
                   {TIPOS_AYUDA.map((t) => <option key={t} value={t}>{t}</option>)}
@@ -290,9 +241,114 @@ export default function InicioPage() {
         </div>
       )}
 
+      {cumplesHoy.length > 0 && (
+        <button type="button" onClick={() => setCumpleSeleccionado(cumplesHoy[0])} className="home-birthday-card" style={{ width: "100%", marginBottom: 16 }}>
+          <span className="home-birthday-ic">🎂</span>
+          <div style={{ minWidth: 0, textAlign: "left" }}>
+            <b>¡Feliz cumpleaños, {cumplesHoy[0].nombre.split(" ")[0]}!</b>
+            <small style={{ display: "block" }}>
+              Sirve en {cumplesHoy[0].area}
+              {cumplesHoy.length > 1 ? ` · +${cumplesHoy.length - 1} más hoy` : ""}
+            </small>
+          </div>
+        </button>
+      )}
+
+      {/* Próximo encuentro: pieza protagonista, con fecha grande y cuenta
+       * regresiva. Mismo destino y misma condición de antes. */}
+      <button
+        type="button"
+        onClick={() => router.push(proximo ? "/encuentros" : "/merch")}
+        className="ini-encuentro"
+        disabled={!proximo}
+      >
+        <span className="ini-encuentro-fecha">
+          {partesProximo ? (
+            <>
+              <b>{partesProximo.dia}</b>
+              <small>{partesProximo.mes}</small>
+            </>
+          ) : (
+            <b>—</b>
+          )}
+        </span>
+        <span className="ini-encuentro-info">
+          <small className="ini-kicker">Próximo encuentro</small>
+          <b>{proximo ? proximo.encuentro : "Nada agendado"}</b>
+          {proximo && (
+            <span className="ini-encuentro-meta">
+              <span className={`ini-pill${proximo.hoy ? " vivo" : ""}`}>
+                {proximo.hoy ? "Hoy" : diasProximo === 1 ? "Mañana" : diasProximo != null && diasProximo > 0 ? `En ${diasProximo} días` : fechaLarga(proximo.fecha)}
+              </span>
+              <span className="muted">{partesProximo?.semana}</span>
+            </span>
+          )}
+        </span>
+        {proximo && <span className="ini-chev" aria-hidden>›</span>}
+      </button>
+
+      <div className={`ini-bento${miAdministracion ? "" : " uno"}`}>
+        <button
+          type="button"
+          onClick={() => router.push("/merch")}
+          className={`ini-tile ini-merch${productoMerch?.foto ? " con-foto" : ""}`}
+        >
+          {productoMerch?.foto ? (
+            <Image src={productoMerch.foto} alt="" fill sizes="(max-width: 600px) 100vw, 380px" className="ini-merch-img" />
+          ) : (
+            <span className="ini-tile-ic">🛍️</span>
+          )}
+          <span className="ini-tile-txt">
+            <small className="ini-kicker">Merch</small>
+            <b>{productoMerch ? productoMerch.nombre : "Catálogo Merch"}</b>
+            <small>{productoMerch ? peso(productoMerch.precio) : "Mira qué hay disponible"}</small>
+          </span>
+        </button>
+
+        {miAdministracion && (
+          <button type="button" className="ini-tile ini-admin" onClick={() => router.push("/administracion-semanal")}>
+            <span className="ini-tile-ic azul"><Icono id="asistencia" size={20} /></span>
+            <span className="ini-tile-txt">
+              <small className="ini-kicker">Esta semana</small>
+              <b>Administras</b>
+              <small>Te toca en {miAdministracion.campus}</small>
+            </span>
+          </button>
+        )}
+      </div>
+
+      {proximosCumples.length > 0 && (
+        <section style={{ marginBottom: 18 }}>
+          <div className="ini-sec">
+            <p className="ini-sec-tit">Próximos cumpleaños</p>
+            <button type="button" className="ini-link" onClick={() => router.push("/cumpleanos")}>Ver todos ›</button>
+          </div>
+          <div className="home-cumples-strip ini-stories">
+            {proximosCumples.map((c, i) => (
+              <button key={i} type="button" onClick={() => setCumpleSeleccionado(c)} className="home-cumple-chip">
+                <span className="ini-ring">
+                  <span className="home-cumple-avatar">
+                    {c.foto_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                    ) : (
+                      iniciales(c.nombre)
+                    )}
+                  </span>
+                </span>
+                <small>{c.nombre.split(" ")[0]}</small>
+                <small className="muted">{c.faltan === 1 ? "mañana" : `en ${c.faltan}d`}</small>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
       {!!totalAvisos && (
-        <div className="tarjeta" style={{ marginBottom: 12, borderColor: "var(--danger)" }}>
-          <p className="muted" style={{ margin: "0 0 10px", fontSize: "0.75rem" }}>PENDIENTES</p>
+        <section className="ini-pend">
+          <div className="ini-sec">
+            <p className="ini-sec-tit">Pendientes <span className="ini-count">{totalAvisos}</span></p>
+          </div>
           {(avisos!.encuentros.length > 0 || avisos!.cierres.length > 0 || avisos!.autorizaciones > 0) && (
             <div className="eco-cards" style={{ marginBottom: 10 }}>
               {avisos!.encuentros.length > 0 && (
@@ -315,41 +371,37 @@ export default function InicioPage() {
               )}
             </div>
           )}
-          {avisos!.encuentros.map((e) => (
-            <p key={e.key} style={{ margin: "4px 0", fontSize: "0.85rem", cursor: "pointer" }} onClick={() => router.push(`/encuentros/${encodeURIComponent(e.key)}`)}>
-              Hay un encuentro pendiente — {e.encuentro} · {e.campus} · {e.fecha} · falta finalizarlo
-            </p>
-          ))}
-          {avisos!.notas.map((n) => (
-            <p key={n.key} style={{ margin: "4px 0", fontSize: "0.85rem", cursor: "pointer" }} onClick={() => router.push("/equipos")}>
-              Nota sin cerrar de {n.area} del {n.fecha} · {n.campus}
-            </p>
-          ))}
-          {avisos!.cierres.map((c, i) => (
-            <p
-              key={i}
-              style={{ margin: "4px 0", fontSize: "0.85rem", cursor: "pointer" }}
-              onClick={() => router.push(c.area === "Campus" ? "/finanzas" : "/fondos")}
-            >
-              Falta cerrar el mes — {c.area === "Campus" ? "Finanzas del campus" : `Fondo de ${c.area}`} · {mesTitulo(c.mes)} · Campus {c.campus}
-            </p>
-          ))}
-          {!!avisos!.autorizaciones && (
-            <p style={{ margin: "4px 0", fontSize: "0.85rem", cursor: "pointer" }} onClick={() => router.push("/soporte")}>
-              {avisos!.autorizaciones} autorización{avisos!.autorizaciones > 1 ? "es" : ""} de fondos esperan tu acción — toca para revisar
-            </p>
-          )}
-        </div>
-      )}
-
-      {miAdministracion && (
-        <div className="sirves" style={{ marginBottom: 12, cursor: "pointer" }} onClick={() => router.push("/administracion-semanal")}>
-          <span className="ic"><Icono id="asistencia" size={20} /></span>
-          <div>
-            <b>Esta semana administras</b>
-            <span>Te toca administrar en {miAdministracion.campus}</span>
+          <div className="ini-lista">
+            {avisos!.encuentros.map((e) => (
+              <button type="button" key={e.key} className="ini-row" onClick={() => router.push(`/encuentros/${encodeURIComponent(e.key)}`)}>
+                <i className="dot warn" />
+                <span>Hay un encuentro pendiente — {e.encuentro} · {e.campus} · {e.fecha} · falta finalizarlo</span>
+                <em aria-hidden>›</em>
+              </button>
+            ))}
+            {avisos!.notas.map((n) => (
+              <button type="button" key={n.key} className="ini-row" onClick={() => router.push("/equipos")}>
+                <i className="dot info" />
+                <span>Nota sin cerrar de {n.area} del {n.fecha} · {n.campus}</span>
+                <em aria-hidden>›</em>
+              </button>
+            ))}
+            {avisos!.cierres.map((c, i) => (
+              <button type="button" key={i} className="ini-row" onClick={() => router.push(c.area === "Campus" ? "/finanzas" : "/fondos")}>
+                <i className="dot gold" />
+                <span>Falta cerrar el mes — {c.area === "Campus" ? "Finanzas del campus" : `Fondo de ${c.area}`} · {mesTitulo(c.mes)} · Campus {c.campus}</span>
+                <em aria-hidden>›</em>
+              </button>
+            ))}
+            {!!avisos!.autorizaciones && (
+              <button type="button" className="ini-row" onClick={() => router.push("/soporte")}>
+                <i className="dot bad" />
+                <span>{avisos!.autorizaciones} autorización{avisos!.autorizaciones > 1 ? "es" : ""} de fondos esperan tu acción — toca para revisar</span>
+                <em aria-hidden>›</em>
+              </button>
+            )}
           </div>
-        </div>
+        </section>
       )}
 
       {cumpleSeleccionado && (
