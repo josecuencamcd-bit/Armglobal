@@ -25,6 +25,17 @@ export function esAlto(p: PerfilVisibilidad) {
 export function esFin(p: PerfilVisibilidad) {
   return esAlto(p) || tiene(p, "Administrador");
 }
+/** Quién llena Reporte/Checklist/Aportes de un encuentro puntual: la
+ * herramienta de quien administra esa semana. Un rol alto (Ministro) o
+ * Administrador la tiene siempre; un Pastor/Pastor de campus/Pastor
+ * principal SOLO si además tiene Administrador — sin ese rol no es quien
+ * administra el encuentro ese día, así que no corresponde mostrársela
+ * (José: "pastor principal no tiene administración... por lo cual no le
+ * debería aparecer... solo afectaría cuando el pastor tenga administración"). */
+export function puedeLlenarEncuentro(p: PerfilVisibilidad) {
+  if (esPastorC(p)) return tiene(p, "Administrador");
+  return esFin(p);
+}
 export function esPanorama(p: PerfilVisibilidad) {
   return esPastorC(p) || tiene(p, "Admin app");
 }
@@ -163,14 +174,17 @@ export const CLAVE_A_MODULO_APP: Record<string, string> = {
 /**
  * Puerto de ADMIN_SUBNAV + adminSubnavPara() del client.js viejo, con un
  * ajuste pedido por José: los roles suman, no reemplazan — si alguien pasa
- * a Pastor pero sigue siendo Administrador/Líder, el perfil se AMPLÍA (ve
- * también lo de Pastor), nunca se le quita lo que ya veía. Por eso
- * Reporte/Checklist/Aportes (antes exclusivos de Ministro/Administrador)
- * ahora se muestran a cualquiera que cumpla esFin(), tenga o no además
- * Pastor — Administración semanal/Fondos/Reportes/Fechas de encuentro
- * siguen siendo exclusivos de Pastor/Pastor de campus/Pastor principal. El
- * campus en esta migración ya es el `campusActivo` global (el selector del
- * header), no uno propio de esta pantalla.
+ * a Pastor pero sigue siendo Administrador, el perfil se AMPLÍA (ve
+ * también lo de Pastor), nunca se le quita la herramienta de administrar
+ * el encuentro que ya tenía. Por eso Reporte/Checklist/Aportes ahora usan
+ * puedeLlenarEncuentro(): para un Pastor/Pastor de campus/Pastor principal
+ * SIN Administrador siguen ocultos (Pastor principal, por ejemplo, no
+ * administra el encuentro), pero para uno CON Administrador se muestran
+ * igual que a cualquier Ministro/Administrador — Administración semanal/
+ * Fondos/Reportes/Fechas de encuentro siguen siendo exclusivos de
+ * Pastor/Pastor de campus/Pastor principal. El campus en esta migración ya
+ * es el `campusActivo` global (el selector del header), no uno propio de
+ * esta pantalla.
  */
 export function adminSubnav(p: PerfilVisibilidad, campus: "Punta Arenas" | "Puerto Natales"): { clave: string; label: string; href: string }[] {
   const items: { clave: string; label: string; href: string; ok: boolean }[] = [
@@ -184,12 +198,12 @@ export function adminSubnav(p: PerfilVisibilidad, campus: "Punta Arenas" | "Puer
     { clave: "visitas", label: "Conexión", href: "/visitas", ok: esFin(p) && (esAlto(p) || tiene(p, "Administrador") || esConex(p)) },
     { clave: "solicitudes", label: "Bajas", href: "/bajas", ok: esFin(p) && !esAppAdmin(p) },
     { clave: "equipostats", label: "Estadísticas", href: "/estadisticas", ok: esFin(p) && esLider(p) && !esPanorama(p) },
-    { clave: "reporte", label: "Reporte", href: "/encuentros", ok: esFin(p) },
-    { clave: "aportes", label: "Aportes", href: "/encuentros/aportes", ok: esFin(p) },
-    { clave: "checklist", label: "Checklist", href: "/encuentros/checklist", ok: esFin(p) },
+    { clave: "reporte", label: "Reporte", href: "/encuentros", ok: puedeLlenarEncuentro(p) },
+    { clave: "aportes", label: "Aportes", href: "/encuentros/aportes", ok: puedeLlenarEncuentro(p) },
+    { clave: "checklist", label: "Checklist", href: "/encuentros/checklist", ok: puedeLlenarEncuentro(p) },
     // Aporte anual, separado de los Aportes de un encuentro puntual — mismo
     // gate que "aportes"/"reporte"/"checklist".
-    { clave: "amor", label: "Amor por la Casa", href: "/amor-por-la-casa", ok: esFin(p) },
+    { clave: "amor", label: "Amor por la Casa", href: "/amor-por-la-casa", ok: puedeLlenarEncuentro(p) },
   ];
   return items.filter((x) => x.ok);
 }
