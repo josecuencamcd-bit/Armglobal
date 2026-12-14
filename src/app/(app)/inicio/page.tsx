@@ -243,14 +243,23 @@ export default function InicioPage() {
 
       {cumplesHoy.length > 0 && (
         <button type="button" onClick={() => setCumpleSeleccionado(cumplesHoy[0])} className="home-birthday-card" style={{ width: "100%", marginBottom: 16 }}>
-          <span className="home-birthday-ic">🎂</span>
+          <span className="home-birthday-foto">
+            {cumplesHoy[0].foto_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={cumplesHoy[0].foto_url} alt="" />
+            ) : (
+              <span className="home-birthday-ic">🎂</span>
+            )}
+          </span>
           <div style={{ minWidth: 0, textAlign: "left" }}>
+            <small className="ini-kicker" style={{ color: "inherit", opacity: 0.75 }}>Cumpleaños de hoy</small>
             <b>¡Feliz cumpleaños, {cumplesHoy[0].nombre.split(" ")[0]}!</b>
             <small style={{ display: "block" }}>
               Sirve en {cumplesHoy[0].area}
               {cumplesHoy.length > 1 ? ` · +${cumplesHoy.length - 1} más hoy` : ""}
             </small>
           </div>
+          <span className="ini-chev" aria-hidden>›</span>
         </button>
       )}
 
@@ -287,35 +296,36 @@ export default function InicioPage() {
         {proximo && <span className="ini-chev" aria-hidden>›</span>}
       </button>
 
-      <div className={`ini-bento${miAdministracion ? "" : " uno"}`}>
-        <button
-          type="button"
-          onClick={() => router.push("/merch")}
-          className={`ini-tile ini-merch${productoMerch?.foto ? " con-foto" : ""}`}
-        >
+      {/* Merch: tarjeta vertical tipo producto — la foto manda arriba,
+       * el precio y el nombre van abajo como en una vitrina. */}
+      <button type="button" onClick={() => router.push("/merch")} className="ini-tile ini-merch-v">
+        <span className="ini-merch-v-foto">
           {productoMerch?.foto ? (
-            <Image src={productoMerch.foto} alt="" fill sizes="(max-width: 600px) 100vw, 380px" className="ini-merch-img" />
+            <Image src={productoMerch.foto} alt="" fill sizes="(max-width: 600px) 100vw, 420px" className="ini-merch-img" />
           ) : (
-            <span className="ini-tile-ic">🛍️</span>
+            <span className="ini-tile-ic" style={{ fontSize: "1.8rem" }}>🛍️</span>
           )}
-          <span className="ini-tile-txt">
-            <small className="ini-kicker">Merch</small>
-            <b>{productoMerch ? productoMerch.nombre : "Catálogo Merch"}</b>
-            <small>{productoMerch ? peso(productoMerch.precio) : "Mira qué hay disponible"}</small>
-          </span>
-        </button>
+          {productoMerch && <span className="ini-merch-v-precio">{peso(productoMerch.precio)}</span>}
+        </span>
+        <span className="ini-tile-txt ini-merch-v-txt">
+          <small className="ini-kicker">Merch</small>
+          <b>{productoMerch ? productoMerch.nombre : "Catálogo Merch"}</b>
+          <small>{productoMerch ? "Ver en la tienda" : "Mira qué hay disponible"}</small>
+        </span>
+        <span className="ini-chev" aria-hidden>›</span>
+      </button>
 
-        {miAdministracion && (
-          <button type="button" className="ini-tile ini-admin" onClick={() => router.push("/administracion-semanal")}>
-            <span className="ini-tile-ic azul"><Icono id="asistencia" size={20} /></span>
-            <span className="ini-tile-txt">
-              <small className="ini-kicker">Esta semana</small>
-              <b>Administras</b>
-              <small>Te toca en {miAdministracion.campus}</small>
-            </span>
-          </button>
-        )}
-      </div>
+      {miAdministracion && (
+        <button type="button" className="ini-tile ini-admin ini-admin-franja" onClick={() => router.push("/administracion-semanal")}>
+          <span className="ini-tile-ic azul"><Icono id="asistencia" size={20} /></span>
+          <span className="ini-tile-txt">
+            <small className="ini-kicker">Esta semana</small>
+            <b>Administras</b>
+            <small>Te toca en {miAdministracion.campus}</small>
+          </span>
+          <span className="ini-chev" aria-hidden>›</span>
+        </button>
+      )}
 
       {proximosCumples.length > 0 && (
         <section style={{ marginBottom: 18 }}>

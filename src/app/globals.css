@@ -1754,3 +1754,68 @@ body {
 /* Botón principal: esquina cortada chica, para que combine con el resto
  * de la forma nueva en vez de ser una píldora genérica. */
 .boton { border-radius: 4px 16px 16px 16px; }
+
+/* =====================================================================
+ * FORMA NUEVA — remate (14-dic) — José: "el diseño es general", aplicar
+ * la misma forma en toda la app. Las pantallas de Fondos/Finanzas/
+ * Equipos ya heredan esto solo (usan .tarjeta/.eco-card globalmente).
+ * Esto cierra las piezas de Inicio que seguían con forma redonda clásica.
+ * ===================================================================== */
+.ini-merch, .ini-admin {
+  border-radius: 4px 22px 22px 22px;
+}
+.ini-encuentro-fecha { border-radius: 22px 0 0 4px; } /* ya estaba; se deja explícito tras el cambio de arriba */
+
+/* Avatar y foto de cumpleaños: mismo lenguaje de esquina cortada en vez
+ * de círculo perfecto, para que combine con tarjetas/botones/tiles. */
+.avatar, .home-cumple-avatar, .ini-ring .home-cumple-avatar {
+  border-radius: 4px 14px 14px 14px !important;
+}
+.ini-ring { border-radius: 4px 16px 16px 16px; padding: 3px; background: conic-gradient(from 200deg, var(--accent-2), var(--accent), var(--ok), var(--info), var(--accent-2)); }
+/* Las fotos circulares de personas en listas (Equipos, directorios) se
+ * mantienen redondas: son retratos de caras, no piezas de la interfaz,
+ * y un círculo sigue siendo lo más claro para una foto de alguien. */
+
+/* =====================================================================
+ * MERCH / CUMPLEAÑOS — mejora (14-dic) — José: "vamos bien, hay que
+ * seguir mejorando". Merch pasa de fila horizontal a tarjeta vertical
+ * de producto (foto arriba, info abajo); cumpleaños muestra la foto
+ * real de la persona; Administras baja a su propia franja para no
+ * forzar a Merch a la mitad del ancho. Mismo destino y misma data.
+ * ===================================================================== */
+
+/* Merch: vitrina vertical */
+.ini-merch-v { padding: 0; overflow: hidden; min-height: 0; margin-bottom: 12px; align-items: stretch; flex-direction: column; }
+.ini-merch-v-foto {
+  position: relative; height: 136px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(160deg, rgba(230, 181, 74, 0.16), rgba(230, 181, 74, 0.02) 60%), var(--surface-2);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.ini-merch-v-foto .ini-merch-img { object-fit: cover; }
+.ini-merch-v-precio {
+  position: absolute; right: 10px; bottom: 10px; padding: 4px 11px; border-radius: 999px;
+  background: var(--gold-grad); color: var(--accent-ink); font-weight: 700; font-size: 0.8rem; font-family: var(--font-num);
+  box-shadow: 0 6px 16px -6px rgba(230, 181, 74, 0.8);
+}
+.ini-merch-v-txt { flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 14px; gap: 10px; }
+.ini-merch-v-txt > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ini-merch-v .ini-chev { position: absolute; right: 14px; bottom: 16px; }
+.ini-merch-v { position: relative; }
+:root[data-tema="claro"] .ini-merch-v-foto { background: linear-gradient(160deg, rgba(185, 133, 31, 0.1), rgba(185, 133, 31, 0.02) 60%), var(--surface); }
+
+/* Administras: franja angosta de ancho completo, no comparte fila con
+ * Merch (Merch necesita el ancho entero para verse como producto). */
+.ini-admin-franja { flex-direction: row; align-items: center; min-height: 0; padding: 14px 16px; margin-bottom: 12px; gap: 12px; position: relative; }
+.ini-admin-franja .ini-tile-txt { gap: 2px; }
+.ini-admin-franja .ini-chev { margin-left: auto; }
+
+/* Cumpleaños: la foto real de la persona manda, no solo el emoji. */
+.home-birthday-card { align-items: center; }
+.home-birthday-foto {
+  flex: 0 0 auto; width: 48px; height: 48px; border-radius: 4px 14px 14px 14px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+.home-birthday-foto img { width: 100%; height: 100%; object-fit: cover; }
+.home-birthday-card .ini-chev { margin-left: auto; color: inherit; opacity: 0.8; }
