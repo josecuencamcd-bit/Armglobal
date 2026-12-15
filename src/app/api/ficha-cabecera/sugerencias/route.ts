@@ -20,6 +20,8 @@ const COLUMNAS_VALIDAS = [
   "siembra",
   "stand_merch",
   "stand_aplc",
+  "case_siembra",
+  "punto_siembra",
 ] as const;
 type Columna = (typeof COLUMNAS_VALIDAS)[number];
 

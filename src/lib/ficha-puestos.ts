@@ -89,6 +89,24 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     color: "#9db3e8",
     puestos: [{ puesto: "Voluntarios", max: 4 }],
   },
+  /**
+   * 15-dic, confirmado contra la planilla real (hoja "Fichas DOMINGO 6pm"
+   * de Google Sheets, no solo la foto): "Stand Oración" SÍ tiene nombres
+   * reales en Vol. 1/Vol. 2 (ej. Luis Chavez, Deiry Chinchilla) — no es
+   * decorativo. Va en el pie de la ficha (sin banda de color, como en la
+   * planilla), por eso no tiene `color` real — se dibuja aparte, no con
+   * BloqueCatalogo. Sin encargado fijo todavía.
+   */
+  {
+    area: "Stand de Oración",
+    bloque: "Stand Oración",
+    encargado: "",
+    color: "#ffffff",
+    puestos: [
+      { puesto: "Vol. 1", max: 1 },
+      { puesto: "Vol. 2", max: 1 },
+    ],
+  },
 ];
 
 /** Áreas que ya tienen su catálogo de puestos fijos — las demás (Stand de

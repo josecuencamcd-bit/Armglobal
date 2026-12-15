@@ -90,6 +90,8 @@ const GuardarSchema = z.object({
   siembra: z.string().trim().max(200).optional(),
   stand_merch: z.string().trim().max(200).optional(),
   stand_aplc: z.string().trim().max(200).optional(),
+  case_siembra: z.string().trim().max(200).optional(),
+  punto_siembra: z.string().trim().max(200).optional(),
 });
 
 export async function POST(req: Request) {

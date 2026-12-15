@@ -1876,12 +1876,18 @@ export default function EquiposPage() {
 
       {mostrarVistaPrevia && ficha && (tienePuestosFijos || ficha.length > 0) && (
         <div style={{ marginBottom: 20 }}>
+          {/* 15-dic, José: el cuadro se achicaba al ancho del celular y el
+              encabezado se cortaba/envolvía mal. Ahora se dibuja siempre a
+              su ancho real (460px, el mismo de la imagen compartida) y el
+              celular scrollea horizontal, en vez de deformarlo. */}
+          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
           <div
             ref={vistaPreviaRef}
             style={{
               background: "#ffffff",
               color: "#1a1a1a",
-              maxWidth: 460,
+              width: 460,
+              minWidth: 460,
               fontFamily: "Arial, Helvetica, sans-serif",
               fontSize: 12,
               border: "2px solid #1a1a1a",
@@ -1984,6 +1990,7 @@ export default function EquiposPage() {
             <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0", borderTop: "1px solid #1a1a1a" }}>
               Generado desde la app · {new Date().toLocaleDateString("es-CL")}
             </div>
+          </div>
           </div>
           <button
             className="boton"

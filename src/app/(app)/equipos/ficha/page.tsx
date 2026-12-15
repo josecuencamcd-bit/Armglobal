@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useCallback, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback, Suspense, type ReactNode } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { proximaFecha } from "@/lib/sesiones";
@@ -23,6 +23,8 @@ type Cabecera = {
   lider_voluntariado: string | null;
   stand_merch: string | null;
   stand_aplc: string | null;
+  case_siembra: string | null;
+  punto_siembra: string | null;
   predicador: string | null;
   cerrada: boolean;
   cerrada_por: string | null;
@@ -124,6 +126,23 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
   );
 }
 
+/** Caja plana del pie (Stand Oración / Stand APLC) — sin banda de color,
+ * solo título + borde, igual que esas dos cajas en la planilla real. */
+function CajaPie({
+  titulo, sinBordeSuperior, children,
+}: {
+  titulo: string;
+  sinBordeSuperior?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div style={{ padding: "8px 12px", borderTop: sinBordeSuperior ? "none" : undefined, flex: 1 }}>
+      <div style={{ fontWeight: 700, marginBottom: 4, fontSize: 11, textAlign: "center" }}>{titulo}</div>
+      <div style={{ fontSize: 11.5 }}>{children}</div>
+    </div>
+  );
+}
+
 /** Área SIN catálogo fijo todavía (Administración, Stand de Oración, Merch,
  * Amor por la Casa) — lista plana, solo aparece si tiene datos cargados.
  * Mismo código que antes, solo movido a componente para reutilizarlo. */
@@ -173,13 +192,17 @@ function BloqueLibre({
  * 15-dic) quiere poder rellenarla él mismo desde su perfil cuando no —
  * con un desplegable que se va guardando solo con cada nombre nuevo, en
  * vez de escribirlo a mano cada vez (ver /api/ficha-cabecera/sugerencias).
- * Stand Merch/APLC quedan manuales hasta que esos equipos tengan su propia
- * área con ficha, como ya tiene Voluntariado. */
+ * Stand Merch queda manual hasta que ese equipo tenga su propia área con
+ * ficha, como ya tiene Voluntariado. "Case de siembra"/"Punto de siembra"
+ * (recuadro "Stand APLC" del pie, confirmado contra la hoja real) quedan
+ * manuales también — Amor por la Casa es un registro aparte, una vez al
+ * año (construcción futura), así que esto no se conecta a esa área. */
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
   { key: "predicador", label: "Predicador" },
   { key: "lider_voluntariado", label: "Líderes de Voluntarios" },
   { key: "stand_merch", label: "Stand AR Merch" },
-  { key: "stand_aplc", label: "Stand APLC" },
+  { key: "case_siembra", label: "Case de siembra (Stand APLC)" },
+  { key: "punto_siembra", label: "Punto de siembra (Stand APLC)" },
 ];
 
 function fechaLegible(iso: string): string {
@@ -318,7 +341,8 @@ function FichaCompletaInner() {
       predicador: c2.predicador ?? "",
       lider_voluntariado: c2.lider_voluntariado ?? "",
       stand_merch: c2.stand_merch ?? "",
-      stand_aplc: c2.stand_aplc ?? "",
+      case_siembra: c2.case_siembra ?? "",
+      punto_siembra: c2.punto_siembra ?? "",
     });
     setError(null);
   }, []);
@@ -464,12 +488,19 @@ function FichaCompletaInner() {
     lineas.push(`*Administradores de Campus:* ${c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}`);
     lineas.push(`*Líderes de Voluntarios:* ${val(c?.cabecera?.lider_voluntariado)}`);
 
-    for (const { area, puestos } of porArea) {
+    for (const b of bloquesCatalogo) {
+      if (b.bloque === "Stand Oración") continue; // va en el pie, abajo
       lineas.push("");
-      lineas.push(`*${area.toUpperCase()}*`);
-      const encargadoArea = puestos.find((p) => p.encargado)?.encargado;
-      if (encargadoArea) lineas.push(`Encargado: ${encargadoArea}`);
-      for (const p of puestos) {
+      lineas.push(`*${b.bloque.toUpperCase()}*`);
+      lineas.push(`Encargado: ${b.encargado}`);
+      for (const p of b.puestos) {
+        lineas.push(`- ${p.puesto}: ${p.nombres.length > 0 ? p.nombres.join(", ") : "— sin asignar —"}`);
+      }
+    }
+    for (const entry of areasLibres) {
+      lineas.push("");
+      lineas.push(`*${entry.area.toUpperCase()}*`);
+      for (const p of entry.puestos) {
         lineas.push(`- ${p.puesto}: ${p.nombres.length > 0 ? p.nombres.join(", ") : "— sin asignar —"}`);
       }
     }
@@ -477,12 +508,18 @@ function FichaCompletaInner() {
     lineas.push("");
     lineas.push(`*Predicador:* ${val(c?.predicador)}`);
     lineas.push(`*Siembra, Info y Despedida:* ${val(c?.siembra)} / ${val(c?.despedida)}`);
+    const standOracion = bloquesCatalogo.find((b) => b.bloque === "Stand Oración");
+    if (standOracion) {
+      lineas.push(`*Stand Oración:* ${standOracion.puestos.map((p) => p.nombres[0]).filter(Boolean).join(" y ") || "— sin asignar —"}`);
+    }
     lineas.push(`*Producción*`);
     lineas.push(`Productor General: ${val(c?.productorGeneral)}`);
     lineas.push(`Encargados Técnicos de Campus: ${val(c?.encargadosTecnicos)}`);
     lineas.push(`Productor Responsable del Encuentro: ${val(c?.productorEncuentro)}`);
     lineas.push(`Stand AR Merch: ${val(c?.cabecera?.stand_merch)}`);
-    lineas.push(`Stand APLC: ${val(c?.cabecera?.stand_aplc)}`);
+    lineas.push(`*Stand APLC*`);
+    lineas.push(`Case de siembra: ${val(c?.cabecera?.case_siembra)}`);
+    lineas.push(`Punto de siembra: ${val(c?.cabecera?.punto_siembra)}`);
 
     window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join("\n"))}`, "_blank");
   }
@@ -525,10 +562,17 @@ function FichaCompletaInner() {
 
       {!cargando && (
         <>
+          {/* 15-dic, José: "no cumple con las medidas... la parte de arriba
+              es un desastre" — el motivo era que el cuadro se achicaba al
+              ancho del celular y el encabezado se cortaba/envolvía mal.
+              Ahora el cuadro SIEMPRE se dibuja a su ancho real (680px, el
+              mismo que la imagen que se descarga/comparte) y el celular
+              scrollea horizontal para verlo completo, en vez de deformarlo. */}
+          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
           <div
             ref={visorRef}
             style={{
-              background: "#ffffff", color: "#1a1a1a", maxWidth: 680,
+              background: "#ffffff", color: "#1a1a1a", width: 680, minWidth: 680,
               fontFamily: "Arial, Helvetica, sans-serif", fontSize: 12,
               border: "2px solid #1a1a1a", borderRadius: 6, overflow: "hidden",
             }}
@@ -601,9 +645,6 @@ function FichaCompletaInner() {
             {bloquesCatalogo.filter((b) => b.area === "Conexión").map((b) => (
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
-            {areaLibre("Stand de Oración") && (
-              <BloqueLibre entry={areaLibre("Stand de Oración")!} idx={1} />
-            )}
             {bloquesCatalogo.filter((b) => b.bloque === "Sala de Bebés").map((b) => (
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
@@ -614,32 +655,52 @@ function FichaCompletaInner() {
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
             {areasLibres
-              .filter((x) => x.area !== "Administración" && x.area !== "Stand de Oración")
+              .filter((x) => x.area !== "Administración")
               .map((entry, i) => (
                 <BloqueLibre key={entry.area} entry={entry} idx={i + 2} />
               ))}
 
-            {/* Pie — predicador/siembra y producción, lado a lado como en la ficha en papel */}
+            {/* Pie — predicador/siembra y Stand Oración, luego Producción y
+                Stand AR Merch/APLC, lado a lado como en la ficha en papel
+                (confirmado contra la hoja real "Fichas DOMINGO 6pm", no
+                solo la foto: Vol. 1/Vol. 2 de Stand Oración SÍ llevan
+                nombre real; los "Vol. N" de Stand APLC son solo un rótulo,
+                siempre vacíos en la planilla real). */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "2px solid #1a1a1a" }}>
               <div style={{ padding: "8px 12px", borderRight: "1px solid #1a1a1a", lineHeight: 1.7 }}>
                 <div><b>Predicador:</b> {vacio(c?.predicador)}</div>
                 <div><b>Siembra, Info y Despedida:</b> {vacio(c?.siembra)} / {vacio(c?.despedida)}</div>
               </div>
+              <CajaPie titulo="Stand Oración">
+                {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p) => (
+                  <span key={p.puesto} style={{ marginRight: 14 }}>
+                    <b>{p.puesto}</b> {p.nombres[0] || "—"}
+                  </span>
+                ))}
+              </CajaPie>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #1a1a1a" }}>
               <div style={{ padding: "8px 12px", lineHeight: 1.7 }}>
                 <div style={{ fontWeight: 700, marginBottom: 2 }}>Producción</div>
                 <div>Productor General: {vacio(c?.productorGeneral)}</div>
                 <div>Encargados Técnicos de Campus: {vacio(c?.encargadosTecnicos)}</div>
                 <div>Productor Responsable del Encuentro: {vacio(c?.productorEncuentro)}</div>
               </div>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #1a1a1a" }}>
-              <div style={{ padding: "6px 12px", borderRight: "1px solid #1a1a1a" }}><b>Stand AR Merch:</b> {vacio(c?.cabecera?.stand_merch)}</div>
-              <div style={{ padding: "6px 12px" }}><b>Stand APLC:</b> {vacio(c?.cabecera?.stand_aplc)}</div>
+              <div style={{ display: "flex", flexDirection: "column" }}>
+                <div style={{ padding: "8px 12px", borderBottom: "1px solid #1a1a1a" }}>
+                  <b>Stand AR Merch:</b> {vacio(c?.cabecera?.stand_merch)}
+                </div>
+                <CajaPie titulo="Stand APLC" sinBordeSuperior>
+                  <div>Case de siembra: {vacio(c?.cabecera?.case_siembra)}</div>
+                  <div>Punto de siembra: {vacio(c?.cabecera?.punto_siembra)}</div>
+                </CajaPie>
+              </div>
             </div>
 
             <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0", borderTop: "1px solid #1a1a1a" }}>
               Generado desde la app · {new Date().toLocaleDateString("es-CL")}
             </div>
+          </div>
           </div>
 
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>

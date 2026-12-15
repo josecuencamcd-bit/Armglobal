@@ -562,6 +562,7 @@ export type Database = {
       ficha_cabecera: {
         Row: {
           actualizado: string
+          case_siembra: string | null
           cerrada: boolean
           cerrada_en: string | null
           cerrada_por: string | null
@@ -573,6 +574,7 @@ export type Database = {
           predicador: string | null
           productor_general: string | null
           productor_responsable: string | null
+          punto_siembra: string | null
           servicio: string
           siembra: string | null
           stand_aplc: string | null
@@ -581,6 +583,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actualizado?: string
+          case_siembra?: string | null
           cerrada?: boolean
           cerrada_en?: string | null
           cerrada_por?: string | null
@@ -592,6 +595,7 @@ export type Database = {
           predicador?: string | null
           productor_general?: string | null
           productor_responsable?: string | null
+          punto_siembra?: string | null
           servicio: string
           siembra?: string | null
           stand_aplc?: string | null
@@ -599,6 +603,7 @@ export type Database = {
         }
         Update: {
           actualizado?: string
+          case_siembra?: string | null
           cerrada?: boolean
           cerrada_en?: string | null
           cerrada_por?: string | null
@@ -610,6 +615,7 @@ export type Database = {
           predicador?: string | null
           productor_general?: string | null
           productor_responsable?: string | null
+          punto_siembra?: string | null
           servicio?: string
           siembra?: string | null
           stand_aplc?: string | null
