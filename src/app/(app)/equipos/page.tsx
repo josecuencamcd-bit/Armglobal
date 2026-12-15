@@ -722,6 +722,84 @@ export default function EquiposPage() {
     await cargarFicha(area, servicio, fechaFicha);
   }
 
+  // 15-dic, José (voz): en vez de ir puesto por puesto, mostrar de una vez
+  // la lista de DISPONIBLES para ese encuentro y, al lado de cada nombre,
+  // un selector con el puesto que tiene asignado — así se ve de un vistazo
+  // quién falta y nadie queda repetido. Aplica a cualquier equipo con
+  // encuesta de disponibilidad, no solo a los de puestos fijos.
+  const conteoPorPuesto = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const f of ficha ?? []) {
+      const clave = f.puesto.trim();
+      mapa.set(clave, (mapa.get(clave) ?? 0) + 1);
+    }
+    return mapa;
+  }, [ficha]);
+
+  const asignacionPorPersona = useMemo(() => {
+    const mapa = new Map<number, { fichaId: number; puesto: string }>();
+    for (const i of lista ?? []) {
+      const fila = (ficha ?? []).find(
+        (f) => (f.nombre ?? "").trim().toLowerCase() === i.nombre.trim().toLowerCase()
+      );
+      if (fila) mapa.set(i.id, { fichaId: fila.id, puesto: fila.puesto });
+    }
+    return mapa;
+  }, [lista, ficha]);
+
+  const disponiblesParaAsignar = useMemo(() => {
+    const clave = ENCUENTRO_DE_SERVICIO[servicio];
+    return resumen?.porEncuentro.find((e) => e.clave === clave)?.disponibles ?? [];
+  }, [resumen, servicio]);
+
+  const [asignandoId, setAsignandoId] = useState<number | null>(null);
+
+  async function asignarDesdeDisponibles(persona: PersonaDisponible, puestoNuevo: string) {
+    const actual = asignacionPorPersona.get(persona.id);
+    if (puestoNuevo === (actual?.puesto ?? "")) return;
+    setAsignandoId(persona.id);
+    setError(null);
+    try {
+      if (!puestoNuevo) {
+        if (!actual) return;
+        const res = await fetch(`/api/fichas-servicio/${actual.fichaId}`, { method: "DELETE" });
+        const json = await res.json();
+        if (!json.ok) { setError(json.error); return; }
+      } else {
+        const max = tienePuestosFijos ? puestoAMax.get(puestoNuevo) ?? 3 : 3;
+        const ocupado = conteoPorPuesto.get(puestoNuevo) ?? 0;
+        if (ocupado >= max) {
+          setError(`"${puestoNuevo}" ya tiene ${max} persona${max === 1 ? "" : "s"} asignada${max === 1 ? "" : "s"} — ese es el máximo por puesto.`);
+          return;
+        }
+        const encargado = tienePuestosFijos ? puestoAEncargado.get(puestoNuevo) : undefined;
+        if (actual) {
+          const res = await fetch(`/api/fichas-servicio/${actual.fichaId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ puesto: puestoNuevo, ...(encargado ? { encargado } : {}) }),
+          });
+          const json = await res.json();
+          if (!json.ok) { setError(json.error); return; }
+        } else {
+          const res = await fetch("/api/fichas-servicio", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              servicio, tipo: area, area, fecha: fechaFicha,
+              puesto: puestoNuevo, nombre: persona.nombre, encargado: encargado || undefined,
+            }),
+          });
+          const json = await res.json();
+          if (!json.ok) { setError(json.error); return; }
+        }
+      }
+      await cargarFicha(area, servicio, fechaFicha);
+    } finally {
+      setAsignandoId(null);
+    }
+  }
+
   async function editarNombreFicha(id: number, nombre: string) {
     const res = await fetch(`/api/fichas-servicio/${id}`, {
       method: "PATCH",
@@ -1586,6 +1664,63 @@ export default function EquiposPage() {
               {resumen.sinDisponibilidad.map((p) => p.nombre).join(", ") || "Nadie marcó esta opción."}
             </div>
           )}
+        </div>
+      )}
+
+      {/* 15-dic, José (voz): en vez de ir agregando puesto por puesto, de
+          una vez la lista de quién respondió disponible para ESTE
+          encuentro, y al lado de cada nombre el puesto que tiene asignado
+          — se ve de un vistazo quién falta y nadie queda repetido. */}
+      {!AREAS_SOLO_LISTADO.has(area) && puedeArmarFichaAqui && AREAS_DISPONIBILIDAD.includes(area as (typeof AREAS_DISPONIBILIDAD)[number]) && (
+        <div className="tarjeta" style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>
+            Disponibles para {servicio} · {fechaLegibleFicha(fechaFicha)}
+          </div>
+          {disponiblesParaAsignar.length === 0 && (
+            <p className="muted" style={{ fontSize: "0.82rem" }}>
+              Nadie respondió disponible para este encuentro todavía — puedes agregar igual con &quot;Agregar puesto&quot; más abajo.
+            </p>
+          )}
+          {disponiblesParaAsignar.map((p) => {
+            const actual = asignacionPorPersona.get(p.id);
+            return (
+              <div className="fila" key={p.id} style={{ gap: 8, flexWrap: "wrap" }}>
+                <div>{p.nombre}</div>
+                {tienePuestosFijos ? (
+                  <select
+                    value={actual?.puesto ?? ""}
+                    disabled={asignandoId === p.id}
+                    onChange={(e) => asignarDesdeDisponibles(p, e.target.value)}
+                    style={{ maxWidth: 220 }}
+                  >
+                    <option value="">— sin asignar —</option>
+                    {bloquesArea.map((b) => (
+                      <optgroup key={b.bloque} label={b.bloque}>
+                        {b.puestos.map((pu) => {
+                          const ocupado = conteoPorPuesto.get(pu.puesto) ?? 0;
+                          const lleno = ocupado >= pu.max && actual?.puesto !== pu.puesto;
+                          return (
+                            <option key={pu.puesto} value={pu.puesto} disabled={lleno}>
+                              {pu.puesto}{lleno ? " (completo)" : ""}
+                            </option>
+                          );
+                        })}
+                      </optgroup>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    key={`${p.id}-${actual?.puesto ?? ""}`}
+                    defaultValue={actual?.puesto ?? ""}
+                    placeholder="Puesto (opcional)"
+                    disabled={asignandoId === p.id}
+                    style={{ maxWidth: 220 }}
+                    onBlur={(e) => asignarDesdeDisponibles(p, e.target.value.trim())}
+                  />
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
