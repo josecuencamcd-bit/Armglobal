@@ -1343,7 +1343,7 @@ textarea:focus-visible, [tabindex]:focus-visible { outline-color: var(--info); }
 }
 .home-action-gold { border-color: rgba(230, 181, 74, 0.32); }
 .home-birthday-card { border-radius: var(--r-lg); box-shadow: 0 14px 34px -18px rgba(230, 181, 74, 0.7); }
-.home-cumple-avatar { box-shadow: 0 0 0 3px var(--bg), 0 0 14px -4px rgba(230, 181, 74, 0.8); }
+.home-cumple-avatar { box-shadow: 0 0 0 2px var(--bg); }
 .avatar { box-shadow: 0 0 0 2px var(--bg), 0 0 18px -4px rgba(230, 181, 74, 0.7); }
 .sync-status .punto { box-shadow: 0 0 8px var(--ok); }
 
@@ -1773,15 +1773,26 @@ body {
 }
 .ini-encuentro-fecha { border-radius: 22px 0 0 4px; } /* ya estaba; se deja explícito tras el cambio de arriba */
 
-/* Avatar y foto de cumpleaños: mismo lenguaje de esquina cortada en vez
- * de círculo perfecto, para que combine con tarjetas/botones/tiles. */
-.avatar, .home-cumple-avatar, .ini-ring .home-cumple-avatar {
+/* Avatar genérico (ícono de interfaz, no foto de cara): esquina cortada
+ * para combinar con tarjetas/botones/tiles. */
+.avatar {
   border-radius: 4px 14px 14px 14px !important;
 }
-.ini-ring { border-radius: 4px 16px 16px 16px; padding: 3px; background: conic-gradient(from 200deg, var(--accent-2), var(--accent), var(--ok), var(--info), var(--accent-2)); }
-/* Las fotos circulares de personas en listas (Equipos, directorios) se
- * mantienen redondas: son retratos de caras, no piezas de la interfaz,
- * y un círculo sigue siendo lo más claro para una foto de alguien. */
+/* 15-dic, José: "los cuadros de los cumpleaños no me gusta" — el anillo
+ * mezclaba dorado+verde+azul en una sola línea alrededor de una foto real
+ * (justo lo que pidió no hacer nunca), y además las dejaba con esquina
+ * cortada en vez de círculo. Las fotos de personas se mantienen redondas
+ * (Equipos, directorios, y ahora también cumpleaños) y el anillo pasa a
+ * ser un marco neutro, sin mezclar colores — ya no compite con la foto. */
+.home-cumple-avatar, .ini-ring .home-cumple-avatar {
+  border-radius: 50% !important;
+}
+.ini-ring {
+  border-radius: 50%;
+  padding: 2.5px;
+  background: var(--surface-2);
+  display: inline-flex;
+}
 
 /* =====================================================================
  * MERCH / CUMPLEAÑOS — mejora (14-dic) — José: "vamos bien, hay que
