@@ -40,6 +40,17 @@ const MESES_LARGO = [
 ];
 const MESES_CORTO = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
+// 15-dic, José: "un bordecito, el círculo... de acuerdo a la temporada en
+// que cumpleaños en el año" — anillo de un solo color (nunca mezclado),
+// según la estación en que cae el cumpleaños. Hemisferio sur (Chile):
+// verano dic-feb, otoño mar-may, invierno jun-ago, primavera sep-nov.
+function estacionDe(mes: number): "verano" | "otono" | "invierno" | "primavera" {
+  if (mes === 12 || mes <= 2) return "verano";
+  if (mes <= 5) return "otono";
+  if (mes <= 8) return "invierno";
+  return "primavera";
+}
+
 function iniciales(nombre: string): string {
   const partes = nombre.trim().split(/\s+/);
   return ((partes[0]?.[0] ?? "") + (partes[1]?.[0] ?? "")).toUpperCase();
@@ -343,7 +354,7 @@ export default function InicioPage() {
           <div className="home-cumples-strip ini-stories">
             {proximosCumples.map((c, i) => (
               <button key={i} type="button" onClick={() => setCumpleSeleccionado(c)} className="home-cumple-chip">
-                <span className="ini-ring">
+                <span className={`ini-ring ini-ring-${estacionDe(c.mes)}`}>
                   <span className="home-cumple-avatar">
                     {c.foto_url ? (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -414,13 +425,15 @@ export default function InicioPage() {
         <div className="hoja-fondo" onClick={() => setCumpleSeleccionado(null)}>
           <div className="tarjeta hoja-cuerpo" style={{ borderRadius: "16px 16px 0 0" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 10 }}>
-              <span className="home-cumple-avatar" style={{ width: 56, height: 56, fontSize: "1.1rem" }}>
-                {cumpleSeleccionado.foto_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={cumpleSeleccionado.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
-                ) : (
-                  iniciales(cumpleSeleccionado.nombre)
-                )}
+              <span className={`ini-ring ini-ring-${estacionDe(cumpleSeleccionado.mes)}`} style={{ padding: 3 }}>
+                <span className="home-cumple-avatar" style={{ width: 56, height: 56, fontSize: "1.1rem" }}>
+                  {cumpleSeleccionado.foto_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={cumpleSeleccionado.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} />
+                  ) : (
+                    iniciales(cumpleSeleccionado.nombre)
+                  )}
+                </span>
               </span>
               <div style={{ minWidth: 0 }}>
                 <p style={{ fontWeight: 700, fontSize: "1.05rem", margin: 0 }}>{cumpleSeleccionado.nombre}</p>

@@ -1793,6 +1793,14 @@ body {
   background: var(--surface-2);
   display: inline-flex;
 }
+/* 15-dic, José: "un bordecito... de acuerdo a la temporada en que
+ * cumpleaños" — un solo color por anillo (nunca mezclado), según la
+ * estación en la que cae el cumpleaños. Hemisferio sur (Chile): verano
+ * dic-feb, otoño mar-may, invierno jun-ago, primavera sep-nov. */
+.ini-ring-verano { background: #4f8ff0; }     /* azul cielo/mar */
+.ini-ring-otono { background: #c0783a; }      /* terracota/ámbar, hojas */
+.ini-ring-invierno { background: #d7dde3; }   /* blanco/plateado, nieve */
+.ini-ring-primavera { background: #e883a8; }  /* rosado floral */
 
 /* =====================================================================
  * MERCH / CUMPLEAÑOS — mejora (14-dic) — José: "vamos bien, hay que
