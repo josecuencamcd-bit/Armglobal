@@ -617,6 +617,31 @@ export type Database = {
         }
         Relationships: []
       }
+      fichas_bloqueo_area: {
+        Row: {
+          actualizado: string
+          area: Database["public"]["Enums"]["area_t"]
+          bloqueada: boolean
+          campus: string
+          por: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado?: string
+          area: Database["public"]["Enums"]["area_t"]
+          bloqueada?: boolean
+          campus: string
+          por?: string | null
+        }
+        Update: {
+          actualizado?: string
+          area?: Database["public"]["Enums"]["area_t"]
+          bloqueada?: boolean
+          campus?: string
+          por?: string | null
+        }
+        Relationships: []
+      }
       fichas_servicio: {
         Row: {
           actualizado: string

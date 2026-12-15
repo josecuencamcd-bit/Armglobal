@@ -607,6 +607,36 @@ export default function EquiposPage() {
     for (const b of bloquesArea) for (const p of b.puestos) mapa.set(p.puesto, b.encargado);
     return mapa;
   }, [bloquesArea]);
+  // 15-dic, José (voz): botón para que él (Pastor/Admin app) bloquee
+  // puntualmente que el líder de un equipo arme su propia ficha — ej. Sala
+  // de Bebés, que él arma con gente de Voluntariado mientras no haya
+  // liderazgo propio. El bloqueo nunca afecta a altoResponsable (quien
+  // bloquea siempre puede seguir armando cualquier ficha).
+  const [fichaBloqueada, setFichaBloqueada] = useState(false);
+  const [guardandoBloqueo, setGuardandoBloqueo] = useState(false);
+  useEffect(() => {
+    if (!tienePuestosFijos) { setFichaBloqueada(false); return; }
+    fetch(`/api/fichas-servicio/bloqueo?campus=${encodeURIComponent(campus)}&area=${encodeURIComponent(area)}`)
+      .then((r) => r.json())
+      .then((j) => setFichaBloqueada(j.ok ? j.data.bloqueada : false))
+      .catch(() => setFichaBloqueada(false));
+  }, [campus, area, tienePuestosFijos]);
+
+  async function alternarBloqueoFicha() {
+    setGuardandoBloqueo(true);
+    const res = await fetch("/api/fichas-servicio/bloqueo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ campus, area, bloqueada: !fichaBloqueada }),
+    });
+    const json = await res.json();
+    setGuardandoBloqueo(false);
+    if (!json.ok) { setError(json.error); return; }
+    setFichaBloqueada(json.data.bloqueada);
+  }
+
+  const puedeArmarFichaAqui = puedeGestionarAreaActual && (altoResponsable || !fichaBloqueada);
+
   const puestoAMax = useMemo(() => {
     const mapa = new Map<string, number>();
     for (const b of bloquesArea) for (const p of b.puestos) mapa.set(p.puesto, p.max);
@@ -1427,6 +1457,30 @@ export default function EquiposPage() {
           : `Quién sirve en ${area} para un servicio y fecha puntual.`}
       </p>
 
+      {/* 15-dic: solo el Pastor/Admin app ve y toca este interruptor — bloquea
+          puntualmente que el líder de este equipo arme su propia ficha. */}
+      {altoResponsable && tienePuestosFijos && (
+        <button
+          type="button"
+          className="chip"
+          aria-pressed={fichaBloqueada}
+          onClick={alternarBloqueoFicha}
+          disabled={guardandoBloqueo}
+          style={{ marginBottom: 10, width: "fit-content" }}
+        >
+          {guardandoBloqueo
+            ? "Guardando…"
+            : fichaBloqueada
+            ? `🔒 Ficha bloqueada para el líder de ${area} — solo tú la armas`
+            : `Bloquear ficha para el líder de ${area}`}
+        </button>
+      )}
+      {!altoResponsable && tienePuestosFijos && fichaBloqueada && (
+        <p className="muted" style={{ fontSize: "0.82rem" }}>
+          La construcción de esta ficha está a cargo del Administrador por ahora.
+        </p>
+      )}
+
       {!AREAS_SOLO_LISTADO.has(area) && (
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           <div className="campo" style={{ flex: 1, minWidth: 160 }}>
@@ -1493,7 +1547,7 @@ export default function EquiposPage() {
         </div>
       )}
 
-      {!AREAS_SOLO_LISTADO.has(area) && (
+      {!AREAS_SOLO_LISTADO.has(area) && puedeArmarFichaAqui && (
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
         <button className="boton" onClick={() => setMostrarFormFicha((v) => !v)}>
           {mostrarFormFicha ? "Cerrar" : "Agregar puesto"}
@@ -1504,7 +1558,7 @@ export default function EquiposPage() {
       </div>
       )}
 
-      {!AREAS_SOLO_LISTADO.has(area) && mostrarFormFicha && (
+      {!AREAS_SOLO_LISTADO.has(area) && puedeArmarFichaAqui && mostrarFormFicha && (
         <form className="tarjeta" action={(fd) => crearFicha(fd)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="campo">
             <label>Puesto</label>
