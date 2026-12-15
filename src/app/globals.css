@@ -551,7 +551,19 @@ textarea:focus-visible,
   border-color: transparent;
   font-weight: 700;
 }
-.chip.chip-off { background: rgba(220,38,38,.12); color: #f87171; border-color: rgba(220,38,38,.4); text-decoration: line-through; }
+/* 15-dic, José: "no se puede evidenciar si está seleccionada o no" — el
+ * chip "Sin Disponibilidad" tenía el mismo rojo fijo estuviera o no
+ * presionado, porque .chip.chip-off y .chip[aria-pressed="true"] empatan
+ * en especificidad y esta ganaba siempre por venir después, sin mirar el
+ * estado. Ahora el estado SIN presionar es un contorno tenue (como
+ * cualquier chip sin elegir) y presionado pasa a relleno sólido rojo,
+ * con la misma lógica de contraste que el resto de los chips dorados. */
+.chip.chip-off { background: rgba(220,38,38,.12); color: #f87171; border-color: rgba(220,38,38,.4); }
+.chip.chip-off[aria-pressed="true"] {
+  background: #dc2626; color: #fff; border-color: transparent; font-weight: 700;
+  text-decoration: line-through;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 0 16px -4px rgba(220,38,38,.7);
+}
 /* Chip que envuelve un checkbox nativo (ej. "equipos adicionales" en Mi
  * equipo) — mismo look que un chip con aria-pressed, pero reaccionando al
  * :checked del input en vez de un atributo que un <label> no puede tener. */
