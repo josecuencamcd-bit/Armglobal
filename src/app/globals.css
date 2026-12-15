@@ -611,7 +611,8 @@ textarea:focus-visible,
 .cum-top-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
 .cum-top-card {
   flex: 0 0 auto; width: 128px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 10px; cursor: pointer; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--hud-line); border-radius: var(--r-lg); padding: 14px 10px; cursor: pointer; color: var(--ink);
+  box-shadow: var(--card-shadow);
 }
 .cum-top-avatar {
   width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
@@ -683,9 +684,9 @@ button.eco-card.kpi-click:active { opacity: 0.8; }
   font-family: var(--font-num); font-size: 0.74rem; letter-spacing: 0.04em;
 }
 button.reu-chip { cursor: pointer; }
-.reu-res { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; }
+.reu-res { display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--card-shadow); }
 .reu-res button {
-  text-align: left; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line);
+  text-align: left; padding: 10px 12px; background: transparent; border: 1px solid var(--hud-line);
   border-bottom-width: 0; color: var(--ink); font: inherit; min-height: 44px; cursor: pointer;
 }
 .reu-res button:last-child { border-bottom-width: 1px; }
@@ -1641,14 +1642,17 @@ body {
 
 /* Vidrio esmerilado real en toda tarjeta/panel — hoy casi todo era color
  * sólido con un borde fino, por eso se sentía sin volumen. */
-.tarjeta, .eco-card, .ini-tile, .ini-encuentro, .hero-card, .nav-sheet-card, .perfil-dropdown {
+.tarjeta, .eco-card, .ini-tile, .ini-encuentro, .hero-card, .nav-sheet-card, .perfil-dropdown,
+.cum-card, .cum-top-card, .reu-res, .avisado {
   background-color: rgba(23, 26, 31, 0.6) !important;
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
 }
 :root[data-tema="claro"] .tarjeta, :root[data-tema="claro"] .eco-card,
 :root[data-tema="claro"] .ini-tile, :root[data-tema="claro"] .ini-encuentro,
-:root[data-tema="claro"] .nav-sheet-card, :root[data-tema="claro"] .perfil-dropdown {
+:root[data-tema="claro"] .nav-sheet-card, :root[data-tema="claro"] .perfil-dropdown,
+:root[data-tema="claro"] .cum-card, :root[data-tema="claro"] .cum-top-card,
+:root[data-tema="claro"] .reu-res, :root[data-tema="claro"] .avisado {
   background-color: rgba(255, 255, 255, 0.72) !important;
 }
 .brandbar { background: rgba(7, 8, 10, 0.5) !important; -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%); }
@@ -1688,8 +1692,14 @@ body {
  * ===================================================================== */
 
 /* Firma visual: esquina cortada en vez de rectángulo con las 4 puntas
- * redondeadas igual que cualquier app. Se aplica a tarjetas y tiles. */
-.tarjeta, .ini-tile, .nav-sheet-item, .eco-card {
+ * redondeadas igual que cualquier app. Se aplica a tarjetas y tiles.
+ * 15-dic, José: "rediseña todas las tarjetas... que sean todas el mismo
+ * diseño en cada pantalla" — faltaban sumarse .cum-card/.cum-top-card
+ * (cumpleaños), .reu-res (reuniones) y .avisado/.hero-card, que se habían
+ * quedado con esquina 100% redonda (var(--r-lg)) mientras el resto de la
+ * app ya usaba esta firma; ahora comparten exactamente la misma forma. */
+.tarjeta, .ini-tile, .nav-sheet-item, .eco-card,
+.cum-card, .cum-top-card, .reu-res, .avisado, .hero-card {
   border-radius: 4px 22px 22px 22px;
 }
 
