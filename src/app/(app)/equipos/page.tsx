@@ -2035,15 +2035,16 @@ export default function EquiposPage() {
         <p className="muted">Sin puestos cargados para {servicio} · {fechaFicha}.</p>
       )}
       {ficha?.map((f) => (
-        <div className="fila" key={f.id}>
-          <div>
-            <div>{f.puesto}</div>
-            <div className="muted" style={{ fontSize: "0.78rem" }}>{f.encargado || ""}</div>
+        <div className="fila" key={f.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10, alignItems: "center" }}>
+          <div style={{ overflow: "hidden" }}>
+            <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.puesto}</div>
+            {f.encargado && <div className="muted" style={{ fontSize: "0.78rem" }}>{f.encargado}</div>}
           </div>
           <input
+            className="input-suelto"
             defaultValue={f.nombre ?? ""}
             placeholder="Nombre"
-            style={{ maxWidth: 160 }}
+            style={{ width: 160, fontSize: "0.82rem" }}
             onBlur={(e) => {
               if (e.target.value !== (f.nombre ?? "")) editarNombreFicha(f.id, e.target.value);
             }}
