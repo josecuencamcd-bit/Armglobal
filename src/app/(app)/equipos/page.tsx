@@ -1690,16 +1690,28 @@ export default function EquiposPage() {
           {disponiblesParaAsignar.map((p) => {
             const actual = asignacionPorPersona.get(p.id);
             return (
-              <div className="fila" key={p.id} style={{ gap: 8, flexWrap: "wrap" }}>
-                <div>{p.nombre}</div>
+              <div
+                className="fila"
+                key={p.id}
+                style={{ gap: 10, display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center" }}
+              >
+                <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {p.nombre}
+                  {actual && (
+                    <span className="muted" style={{ fontSize: "0.72rem", display: "block" }}>
+                      {actual.puesto}
+                    </span>
+                  )}
+                </div>
                 {tienePuestosFijos ? (
                   <select
+                    className="input-suelto"
                     value={actual?.puesto ?? ""}
                     disabled={asignandoId === p.id}
                     onChange={(e) => asignarDesdeDisponibles(p, e.target.value)}
-                    style={{ maxWidth: 220 }}
+                    style={{ width: 190, fontSize: "0.82rem" }}
                   >
-                    <option value="">— sin asignar —</option>
+                    <option value="">— asignar puesto —</option>
                     {bloquesArea.map((b) => (
                       <optgroup key={b.bloque} label={b.bloque}>
                         {b.puestos.map((pu) => {
@@ -1716,11 +1728,12 @@ export default function EquiposPage() {
                   </select>
                 ) : (
                   <input
+                    className="input-suelto"
                     key={`${p.id}-${actual?.puesto ?? ""}`}
                     defaultValue={actual?.puesto ?? ""}
                     placeholder="Puesto (opcional)"
                     disabled={asignandoId === p.id}
-                    style={{ maxWidth: 220 }}
+                    style={{ width: 190, fontSize: "0.82rem" }}
                     onBlur={(e) => asignarDesdeDisponibles(p, e.target.value.trim())}
                   />
                 )}
@@ -1732,8 +1745,15 @@ export default function EquiposPage() {
 
       {!AREAS_SOLO_LISTADO.has(area) && puedeArmarFichaAqui && (
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
-        <button className="boton" onClick={() => setMostrarFormFicha((v) => !v)}>
-          {mostrarFormFicha ? "Cerrar" : "Agregar puesto"}
+        <button
+          className={AREAS_DISPONIBILIDAD.includes(area as (typeof AREAS_DISPONIBILIDAD)[number]) ? "boton-secundario" : "boton"}
+          onClick={() => setMostrarFormFicha((v) => !v)}
+        >
+          {mostrarFormFicha
+            ? "Cerrar"
+            : AREAS_DISPONIBILIDAD.includes(area as (typeof AREAS_DISPONIBILIDAD)[number])
+              ? "Agregar puesto manual"
+              : "Agregar puesto"}
         </button>
         <button className="boton" onClick={() => setMostrarVistaPrevia((v) => !v)} disabled={ficha?.length === 0}>
           {mostrarVistaPrevia ? "Ocultar vista previa" : "Vista previa / imagen"}
