@@ -178,6 +178,18 @@ type Ficha = {
   encargado: string | null;
 };
 
+/** Cabecera real de la ficha (Fecha/Horario/Pastores/Administradores/
+ * Líderes de Voluntarios) — mismos datos que ya usa la ficha completa en
+ * /equipos/ficha, acá para que la vista previa por área se vea IGUAL que
+ * el Excel real y no un diseño aparte inventado por la app (José, 15-dic:
+ * "ya hay partes en la ficha que ya deberían estar definidas"). */
+type CabeceraFicha = {
+  horario: string;
+  pastoresCampus: string[];
+  administradoresCampus: string[];
+  cabecera: { lider_voluntariado: string | null } | null;
+};
+
 type PersonaDisponible = { id: number; nombre: string };
 type ResumenEncuentro = { clave: string; fecha: string; etiqueta: string; disponibles: PersonaDisponible[] };
 type ResumenDisponibilidad = {
@@ -220,6 +232,7 @@ export default function EquiposPage() {
   const [fechaFicha, setFechaFicha] = useState(() => proximaFecha(ENCUENTRO_DE_SERVICIO[SERVICIOS[0]]));
   const [fechaTocada, setFechaTocada] = useState(false);
   const [ficha, setFicha] = useState<Ficha[] | null>(null);
+  const [cabeceraFicha, setCabeceraFicha] = useState<CabeceraFicha | null>(null);
   const [mostrarFormFicha, setMostrarFormFicha] = useState(false);
   const [guardandoFicha, setGuardandoFicha] = useState(false);
 
@@ -367,6 +380,18 @@ export default function EquiposPage() {
     setFicha(json.data.filter((x: Ficha) => x.area === a));
   }, []);
 
+  // Fecha/Horario/Pastores/Administradores de Campus/Líderes de Voluntarios
+  // — igual dato que ya usa la ficha completa, para que la vista previa por
+  // área no se invente un encabezado aparte.
+  const cargarCabeceraFicha = useCallback(async (serv: string, f: string, c: string) => {
+    const res = await fetch(
+      `/api/ficha-cabecera?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}&campus=${encodeURIComponent(c)}`
+    );
+    const json = await res.json();
+    if (!json.ok) { setCabeceraFicha(null); return; }
+    setCabeceraFicha(json.data);
+  }, []);
+
   /** Quién respondió la encuesta de disponibilidad de esta semana para este
    * equipo — solo existe para los 6 equipos con encuesta (AREAS_DISPONIBILIDAD);
    * Stand de Oración y Administración no la tienen, así que el resumen queda
@@ -484,7 +509,8 @@ export default function EquiposPage() {
 
   useEffect(() => {
     cargarFicha(area, servicio, fechaFicha);
-  }, [area, servicio, fechaFicha, cargarFicha]);
+    cargarCabeceraFicha(servicio, fechaFicha, campus);
+  }, [area, servicio, fechaFicha, campus, cargarFicha, cargarCabeceraFicha]);
 
   // Al cambiar de servicio, la fecha salta a la próxima ocurrencia real de
   // ese día (jueves/domingo que viene) en vez de quedarse en una fecha vieja
@@ -607,6 +633,22 @@ export default function EquiposPage() {
     for (const b of bloquesArea) for (const p of b.puestos) mapa.set(p.puesto, b.encargado);
     return mapa;
   }, [bloquesArea]);
+  // Igual idea que puestosAgrupados, pero por BLOQUE (Auditorio, Galería
+  // Central, etc.) y con el color/encargado fijo del catálogo — para que la
+  // vista previa por área se vea igual que la ficha real, no una lista
+  // plana inventada por la app.
+  const bloquesAgrupados = useMemo(() => {
+    const porPuesto = new Map<string, string[]>();
+    for (const f of ficha ?? []) {
+      const clave = f.puesto.trim();
+      if (!porPuesto.has(clave)) porPuesto.set(clave, []);
+      if (f.nombre?.trim()) porPuesto.get(clave)!.push(f.nombre.trim());
+    }
+    return bloquesArea.map((b) => ({
+      ...b,
+      puestos: b.puestos.map((p) => ({ ...p, nombres: porPuesto.get(p.puesto) ?? [] })),
+    }));
+  }, [ficha, bloquesArea]);
   // 15-dic, José (voz): botón para que él (Pastor/Admin app) bloquee
   // puntualmente que el líder de un equipo arme su propia ficha — ej. Sala
   // de Bebés, que él arma con gente de Voluntariado mientras no haya
@@ -1691,45 +1733,86 @@ export default function EquiposPage() {
         </form>
       )}
 
-      {mostrarVistaPrevia && ficha && ficha.length > 0 && (
+      {mostrarVistaPrevia && ficha && (tienePuestosFijos || ficha.length > 0) && (
         <div style={{ marginBottom: 20 }}>
           <div
             ref={vistaPreviaRef}
             style={{
               background: "#ffffff",
               color: "#1a1a1a",
-              padding: "24px 22px",
-              borderRadius: 10,
-              border: "1px solid #e2e2e2",
               maxWidth: 460,
               fontFamily: "Arial, Helvetica, sans-serif",
+              fontSize: 12,
+              border: "2px solid #1a1a1a",
+              borderRadius: 6,
+              overflow: "hidden",
             }}
           >
-            <div style={{ textAlign: "center", borderBottom: "3px solid #1a1a1a", paddingBottom: 10, marginBottom: 14 }}>
-              <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: 0.5 }}>FICHA DE SERVICIO</div>
-              <div style={{ fontSize: 13, color: "#555", marginTop: 2 }}>ARM Global · {campus}</div>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 14, color: "#333" }}>
-              <span><strong>{servicio}</strong></span>
-              <span>{fechaLegibleFicha(fechaFicha)}</span>
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "#1a1a1a", marginBottom: 10, textTransform: "uppercase" }}>
-              {area}
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              {puestosAgrupados.map((g) => (
-                <div key={g.puesto} style={{ borderBottom: "1px solid #eee", paddingBottom: 8 }}>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: "#1a1a1a" }}>{g.puesto}</div>
-                  {g.encargado && (
-                    <div style={{ fontSize: 11, color: "#777" }}>Encargado: {g.encargado}</div>
-                  )}
-                  <div style={{ fontSize: 13, color: "#333", marginTop: 2 }}>
-                    {g.nombres.length > 0 ? g.nombres.join(" · ") : "— sin asignar —"}
-                  </div>
+            {/* Encabezado real — mismos datos que la ficha completa, no
+                inventados acá (José, 15-dic: "ya deberían estar definidas"). */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderBottom: "2px solid #1a1a1a" }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4 }}>
+                  VOLUNTARIOS CAMPUS {campus.toUpperCase()}
                 </div>
-              ))}
+                <div style={{ fontSize: 10, color: "#555", marginTop: 1 }}>{servicio} · {fechaLegibleFicha(fechaFicha)}</div>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/icon-512.png" alt="arm global" style={{ height: 28, width: "auto", borderRadius: 4 }} />
             </div>
-            <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", marginTop: 16 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderBottom: "2px solid #1a1a1a", fontSize: 11 }}>
+              <div style={{ padding: "5px 10px", borderRight: "1px solid #1a1a1a" }}><b>Fecha:</b> {fechaLegibleFicha(fechaFicha)}</div>
+              <div style={{ padding: "5px 10px" }}><b>Horario:</b> {cabeceraFicha?.horario || "—"}</div>
+              <div style={{ padding: "5px 10px", borderTop: "1px solid #1a1a1a", borderRight: "1px solid #1a1a1a" }}>
+                <b>Pastores:</b> {cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}
+              </div>
+              <div style={{ padding: "5px 10px", borderTop: "1px solid #1a1a1a" }}>
+                <b>Administradores de Campus:</b> {cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}
+              </div>
+              {cabeceraFicha?.cabecera?.lider_voluntariado && (
+                <div style={{ padding: "5px 10px", borderTop: "1px solid #1a1a1a", gridColumn: "1 / -1" }}>
+                  <b>Líderes de Voluntarios:</b> {cabeceraFicha.cabecera.lider_voluntariado}
+                </div>
+              )}
+            </div>
+
+            {tienePuestosFijos ? (
+              bloquesAgrupados.map((b) => (
+                <div key={b.bloque}>
+                  <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", borderBottom: "1px solid #1a1a1a" }}>
+                    {b.bloque}
+                  </div>
+                  <div style={{ padding: "4px 10px", background: `${b.color}66`, borderBottom: "1px solid #1a1a1a", fontWeight: 600, fontSize: 11 }}>
+                    ENCARGADO DE ÁREA: <span style={{ fontWeight: 400 }}>{b.encargado}</span>
+                  </div>
+                  {b.puestos.map((p) => (
+                    <div key={p.puesto} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", fontSize: 11 }}>
+                      <div style={{ padding: "4px 10px", fontWeight: 600, background: `${b.color}33`, borderBottom: "1px solid #ddd", borderRight: "1px solid #ddd" }}>
+                        {p.puesto}
+                      </div>
+                      <div style={{ padding: "4px 10px", borderBottom: "1px solid #ddd", borderRight: "1px solid #ddd" }}>{p.nombres[0] ?? ""}</div>
+                      <div style={{ padding: "4px 10px", borderBottom: "1px solid #ddd" }}>{p.nombres[1] ?? ""}</div>
+                    </div>
+                  ))}
+                </div>
+              ))
+            ) : (
+              <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#1a1a1a", textTransform: "uppercase" }}>{area}</div>
+                {puestosAgrupados.map((g) => (
+                  <div key={g.puesto} style={{ borderBottom: "1px solid #eee", paddingBottom: 8 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: "#1a1a1a" }}>{g.puesto}</div>
+                    {g.encargado && (
+                      <div style={{ fontSize: 11, color: "#777" }}>Encargado: {g.encargado}</div>
+                    )}
+                    <div style={{ fontSize: 13, color: "#333", marginTop: 2 }}>
+                      {g.nombres.length > 0 ? g.nombres.join(" · ") : "— sin asignar —"}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0", borderTop: "1px solid #1a1a1a" }}>
               Generado desde la app · {new Date().toLocaleDateString("es-CL")}
             </div>
           </div>
