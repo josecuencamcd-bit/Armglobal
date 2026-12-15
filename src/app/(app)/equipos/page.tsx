@@ -1883,50 +1883,68 @@ export default function EquiposPage() {
               overflow: "hidden",
             }}
           >
-            {/* Encabezado real — mismos datos que la ficha completa, no
-                inventados acá (José, 15-dic: "ya deberían estar definidas"). */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderBottom: "2px solid #1a1a1a" }}>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4 }}>
-                  VOLUNTARIOS CAMPUS {campus.toUpperCase()}
+            {/* Encabezado idéntico a la planilla real: título + "arm global",
+                abajo campos con línea (no cuadrícula) — Fecha/Pastores/
+                Administradores a la izquierda, Horario/Líderes a la
+                derecha (José, 15-dic/foto de referencia: "debe verse
+                exactamente igual"). */}
+            <div style={{ padding: "12px 16px 10px", borderBottom: "2px solid #1a1a1a" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+                <div>
+                  <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.2 }}>
+                    VOLUNTARIOS CAMPUS {campus.toUpperCase()}
+                  </div>
+                  <div style={{ fontSize: 10.5, color: "#444", marginTop: 1 }}>Campus {campus}</div>
                 </div>
-                <div style={{ fontSize: 10, color: "#555", marginTop: 1 }}>{servicio} · {fechaLegibleFicha(fechaFicha)}</div>
-              </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/icon-512.png" alt="arm global" style={{ height: 28, width: "auto", borderRadius: 4 }} />
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderBottom: "2px solid #1a1a1a", fontSize: 11 }}>
-              <div style={{ padding: "5px 10px", borderRight: "1px solid #1a1a1a" }}><b>Fecha:</b> {fechaLegibleFicha(fechaFicha)}</div>
-              <div style={{ padding: "5px 10px" }}><b>Horario:</b> {cabeceraFicha?.horario || "—"}</div>
-              <div style={{ padding: "5px 10px", borderTop: "1px solid #1a1a1a", borderRight: "1px solid #1a1a1a" }}>
-                <b>Pastores:</b> {cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}
-              </div>
-              <div style={{ padding: "5px 10px", borderTop: "1px solid #1a1a1a" }}>
-                <b>Administradores de Campus:</b> {cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}
-              </div>
-              {cabeceraFicha?.cabecera?.lider_voluntariado && (
-                <div style={{ padding: "5px 10px", borderTop: "1px solid #1a1a1a", gridColumn: "1 / -1" }}>
-                  <b>Líderes de Voluntarios:</b> {cabeceraFicha.cabecera.lider_voluntariado}
+                <div style={{ fontWeight: 700, fontSize: 15 }}>
+                  arm <span style={{ fontWeight: 800 }}>global</span>
                 </div>
-              )}
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", columnGap: 14, fontSize: 10.5 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Fecha:</b><span>{fechaLegibleFicha(fechaFicha)}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Pastores:</b><span>{cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Administradores de Campus:</b><span>{cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}</span>
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Horario:</b><span>{cabeceraFicha?.horario || "—"}</span>
+                  </div>
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Líderes de Voluntarios:</b>
+                    <span>{cabeceraFicha?.cabecera?.lider_voluntariado || "—"}</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {tienePuestosFijos ? (
               bloquesAgrupados.map((b) => (
                 <div key={b.bloque}>
-                  <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", borderBottom: "1px solid #1a1a1a" }}>
+                  <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a", borderTop: "none" }}>
                     {b.bloque}
                   </div>
-                  <div style={{ padding: "4px 10px", background: `${b.color}66`, borderBottom: "1px solid #1a1a1a", fontWeight: 600, fontSize: 11 }}>
-                    ENCARGADO DE ÁREA: <span style={{ fontWeight: 400 }}>{b.encargado}</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", fontSize: 11 }}>
+                    <div style={{ padding: "4px 10px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
+                      ENCARGADO DE ÁREA:
+                    </div>
+                    <div style={{ padding: "4px 10px", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none", fontWeight: 600, textAlign: "center" }}>
+                      {b.encargado}
+                    </div>
                   </div>
                   {b.puestos.map((p) => (
                     <div key={p.puesto} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", fontSize: 11 }}>
-                      <div style={{ padding: "4px 10px", fontWeight: 600, background: `${b.color}33`, borderBottom: "1px solid #ddd", borderRight: "1px solid #ddd" }}>
+                      <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
                         {p.puesto}
                       </div>
-                      <div style={{ padding: "4px 10px", borderBottom: "1px solid #ddd", borderRight: "1px solid #ddd" }}>{p.nombres[0] ?? ""}</div>
-                      <div style={{ padding: "4px 10px", borderBottom: "1px solid #ddd" }}>{p.nombres[1] ?? ""}</div>
+                      <div style={{ padding: "4px 10px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{p.nombres[0] ?? ""}</div>
+                      <div style={{ padding: "4px 10px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{p.nombres[1] ?? ""}</div>
                     </div>
                   ))}
                 </div>

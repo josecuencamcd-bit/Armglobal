@@ -99,6 +99,14 @@ function fechaLegible(iso: string): string {
   return `${d}/${m}/${y}`;
 }
 
+type PerfilRoles = { roles: string[] };
+function esPastorOAdmin(p: PerfilRoles): boolean {
+  return p.roles.some((r) => r === "Pastor principal" || r === "Pastor de campus" || r === "Pastor" || r === "Admin app");
+}
+
+type PersonaDirectorio = { correo: string; nombre: string };
+type SemanaAdmin = { semana: string; hasta: string; correos: string[]; nombres: string[] };
+
 function FichaCompletaInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -123,6 +131,87 @@ function FichaCompletaInner() {
   const [sugerencias, setSugerencias] = useState<Record<string, string[]>>({});
   const [cerrando, setCerrando] = useState(false);
   const visorRef = useRef<HTMLDivElement>(null);
+
+  // 15-dic, José (voz): el selector de "Administradores de Campus" de la
+  // semana va ACÁ (donde se llena la ficha), no en "Mi perfil" — lo llena
+  // normalmente el Pastor, y José (Admin app) como respaldo si el Pastor no
+  // lo hizo. Debajo queda la imagen lista para compartir.
+  const [puedeAdmins, setPuedeAdmins] = useState(false);
+  const [personasAdmin, setPersonasAdmin] = useState<PersonaDirectorio[]>([]);
+  const [semanaAdmin, setSemanaAdmin] = useState<SemanaAdmin | null>(null);
+  const [seleccionAdmin, setSeleccionAdmin] = useState<string[]>([]);
+  const [guardandoAdmin, setGuardandoAdmin] = useState(false);
+  const [generandoImagenAdmin, setGenerandoImagenAdmin] = useState(false);
+  const visorAdminRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    fetch("/api/perfil").then((r) => r.json()).then((j) => {
+      if (j.ok) setPuedeAdmins(esPastorOAdmin(j.data));
+    });
+  }, []);
+
+  const cargarAdministradores = useCallback(async (f: string, c: string) => {
+    const mes = f.slice(0, 7);
+    const res = await fetch(`/api/administracion-semanal?mes=${mes}&campus=${encodeURIComponent(c)}`);
+    const json = await res.json();
+    if (!json.ok) return;
+    setPersonasAdmin(json.data.personas);
+    const s = (json.data.semanas as SemanaAdmin[]).find((s) => f >= s.semana && f <= s.hasta) ?? null;
+    setSemanaAdmin(s);
+    setSeleccionAdmin(s?.correos ?? []);
+  }, []);
+
+  useEffect(() => {
+    if (puedeAdmins) cargarAdministradores(fecha, campus);
+  }, [puedeAdmins, fecha, campus, cargarAdministradores]);
+
+  function toggleAdmin(correo: string) {
+    setSeleccionAdmin((s) => (s.includes(correo) ? s.filter((c) => c !== correo) : [...s, correo]));
+  }
+
+  async function guardarAdministradores() {
+    if (!semanaAdmin) return;
+    setGuardandoAdmin(true);
+    const res = await fetch("/api/administracion-semanal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ semana: semanaAdmin.semana, campus, correos: seleccionAdmin }),
+    });
+    const json = await res.json();
+    setGuardandoAdmin(false);
+    if (!json.ok) { setError(json.error); return; }
+    await cargarAdministradores(fecha, campus);
+    await cargarFicha(servicio, fecha, campus);
+  }
+
+  async function descargarImagenAdmin() {
+    if (!visorAdminRef.current) return;
+    setGenerandoImagenAdmin(true);
+    setError(null);
+    try {
+      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await html2canvas(visorAdminRef.current, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+      const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("sin blob");
+      const nombreArchivo = `Administradores ${campus} - ${fecha}.png`.replace(/\//g, "-");
+      const file = new File([blob], nombreArchivo, { type: "image/png" });
+      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean; share?: (data: ShareData) => Promise<void> };
+      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
+        await nav.share({ files: [file], title: nombreArchivo });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nombreArchivo;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      setError("No se pudo generar la imagen. Intenta de nuevo.");
+    } finally {
+      setGenerandoImagenAdmin(false);
+    }
+  }
 
   const cargarFicha = useCallback(async (serv: string, f: string, c: string) => {
     setCargando(true);
@@ -326,17 +415,45 @@ function FichaCompletaInner() {
               border: "2px solid #1a1a1a", borderRadius: 6, overflow: "hidden",
             }}
           >
-            {/* Encabezado — franja con el nombre del documento + logo, igual que la ficha en papel */}
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderBottom: "2px solid #1a1a1a" }}>
-              <div>
-                <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.4 }}>
-                  VOLUNTARIOS CAMPUS {campus.toUpperCase()}
+            {/* Encabezado idéntico a la planilla real: título + "arm global",
+                campos con línea (no cuadrícula) — Fecha/Pastores/
+                Administradores a la izquierda, Horario/Líderes a la
+                derecha (José, foto de referencia: "debe verse exactamente
+                igual"). */}
+            <div style={{ padding: "12px 16px 10px", borderBottom: "2px solid #1a1a1a" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+                <div>
+                  <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: 0.2 }}>
+                    VOLUNTARIOS CAMPUS {campus.toUpperCase()}
+                  </div>
+                  <div style={{ fontSize: 11, color: "#444", marginTop: 1 }}>Campus {campus}</div>
                 </div>
-                <div style={{ fontSize: 11, color: "#555", marginTop: 1 }}>Campus {campus}</div>
-                <div style={{ fontSize: 11, color: "#555", marginTop: 1 }}>{servicio}</div>
+                <div style={{ fontWeight: 700, fontSize: 17 }}>
+                  arm <span style={{ fontWeight: 800 }}>global</span>
+                </div>
               </div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/icon-512.png" alt="arm global" style={{ height: 34, width: "auto", borderRadius: 4 }} />
+              <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", columnGap: 16, fontSize: 11.5 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Fecha:</b><span>{fechaLegible(fecha)}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Pastores:</b><span>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
+                  </div>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Administradores de Campus:</b><span>{c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}</span>
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Horario:</b><span>{c?.horario || "—"}</span>
+                  </div>
+                  <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", borderBottom: "1px solid #999", paddingBottom: 2 }}>
+                    <b>Líderes de Voluntarios:</b>
+                    <span>{vacio(c?.cabecera?.lider_voluntariado)}</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {c?.cabecera?.cerrada && (
@@ -344,21 +461,6 @@ function FichaCompletaInner() {
                 🔒 CERRADA{c.cabecera.cerrada_por ? ` · ${c.cabecera.cerrada_por}` : ""}
               </div>
             )}
-
-            {/* Datos del encuentro */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderBottom: "2px solid #1a1a1a" }}>
-              <div style={{ padding: "6px 12px", borderRight: "1px solid #1a1a1a" }}><b>Fecha:</b> {fechaLegible(fecha)}</div>
-              <div style={{ padding: "6px 12px" }}><b>Horario:</b> {c?.horario || "—"}</div>
-              <div style={{ padding: "6px 12px", borderTop: "1px solid #1a1a1a", borderRight: "1px solid #1a1a1a", gridColumn: "1 / 2" }}>
-                <b>Pastores:</b> {c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}
-              </div>
-              <div style={{ padding: "6px 12px", borderTop: "1px solid #1a1a1a" }}>
-                <b>Líderes de Voluntarios:</b> {vacio(c?.cabecera?.lider_voluntariado)}
-              </div>
-              <div style={{ padding: "6px 12px", borderTop: "1px solid #1a1a1a", gridColumn: "1 / -1" }}>
-                <b>Administradores de Campus:</b> {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
-              </div>
-            </div>
             {c && !c.deTecnica && (
               <div style={{ fontSize: 11, color: "#b45309", padding: "6px 12px", borderBottom: "1px solid #1a1a1a" }}>
                 No se pudo leer la planilla técnica — Predicador/Siembra/Producción quedan en lo último guardado manual.
@@ -374,25 +476,28 @@ function FichaCompletaInner() {
               );
               return (
                 <div key={area}>
-                  <div style={{ background: color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", borderTop: "1px solid #1a1a1a", borderBottom: "1px solid #1a1a1a" }}>
+                  <div style={{ background: color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a", borderTop: "none" }}>
                     {area}
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr" }}>
-                    <div style={{ gridColumn: "1 / -1", padding: "4px 12px", background: `${color}66`, borderBottom: "1px solid #1a1a1a", fontWeight: 600 }}>
-                      ENCARGADO DE ÁREA: <span style={{ fontWeight: 400 }}>{encargadoArea}</span>
+                    <div style={{ padding: "4px 12px", background: color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
+                      ENCARGADO DE ÁREA:
+                    </div>
+                    <div style={{ gridColumn: "2 / -1", padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+                      {encargadoArea}
                     </div>
                     {filas.length === 0 && (
-                      <div style={{ gridColumn: "1 / -1", padding: "4px 12px", color: "#777", borderBottom: "1px solid #ddd" }}>
+                      <div style={{ gridColumn: "1 / -1", padding: "4px 12px", color: "#777", border: "1px solid #1a1a1a", borderTop: "none" }}>
                         — sin puestos cargados —
                       </div>
                     )}
                     {filas.map((f, i) => (
                       <div key={`${f.puesto}-${i}`} style={{ display: "contents" }}>
-                        <div style={{ padding: "4px 12px", fontWeight: 600, background: `${color}33`, borderBottom: "1px solid #ddd", borderRight: "1px solid #ddd" }}>
+                        <div style={{ padding: "4px 12px", fontWeight: 700, background: color, border: "1px solid #1a1a1a", borderTop: "none" }}>
                           {f.puesto}
                         </div>
-                        <div style={{ padding: "4px 12px", borderBottom: "1px solid #ddd", borderRight: "1px solid #ddd" }}>{f.par[0] ?? ""}</div>
-                        <div style={{ padding: "4px 12px", borderBottom: "1px solid #ddd" }}>{f.par[1] ?? ""}</div>
+                        <div style={{ padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{f.par[0] ?? ""}</div>
+                        <div style={{ padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{f.par[1] ?? ""}</div>
                       </div>
                     ))}
                   </div>
@@ -467,6 +572,60 @@ function FichaCompletaInner() {
             <p className="muted" style={{ fontSize: "0.8rem", marginTop: 6 }}>
               La ficha de esta semana está cerrada — ningún líder de área puede editarla hasta que la reabras.
             </p>
+          )}
+
+          {puedeAdmins && semanaAdmin && (
+            <section className="tarjeta stack" style={{ marginTop: 14 }}>
+              <p style={{ fontWeight: 600, margin: 0 }}>Administradores de Campus de esta semana</p>
+              <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
+                Normalmente la llena el Pastor de Campus; si no lo hizo, tú (Admin app) puedes hacerlo de respaldo
+                acá mismo. Semana del {fechaLegible(semanaAdmin.semana)} al {fechaLegible(semanaAdmin.hasta)}.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {personasAdmin.map((p) => (
+                  <button
+                    key={p.correo}
+                    type="button"
+                    className="chip"
+                    aria-pressed={seleccionAdmin.includes(p.correo)}
+                    onClick={() => toggleAdmin(p.correo)}
+                  >
+                    {p.nombre}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="boton" onClick={guardarAdministradores} disabled={guardandoAdmin}>
+                {guardandoAdmin ? "Guardando…" : "Guardar administradores"}
+              </button>
+
+              <div
+                ref={visorAdminRef}
+                style={{
+                  background: "#ffffff", color: "#1a1a1a", maxWidth: 360, marginTop: 10,
+                  fontFamily: "Arial, Helvetica, sans-serif", fontSize: 12,
+                  border: "1px solid #e2e2e2", borderRadius: 8, padding: "14px 16px",
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: 13, textAlign: "center", borderBottom: "2px solid #1a1a1a", paddingBottom: 8, marginBottom: 8 }}>
+                  ADMINISTRADORES DE CAMPUS
+                </div>
+                <div style={{ fontSize: 11, color: "#555", textAlign: "center", marginBottom: 8 }}>
+                  {campus} · Semana del {fechaLegible(semanaAdmin.semana)} al {fechaLegible(semanaAdmin.hasta)}
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 600, textAlign: "center" }}>
+                  {personasAdmin.filter((p) => seleccionAdmin.includes(p.correo)).map((p) => p.nombre).join(" y ") || "— sin asignar —"}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="boton-secundario"
+                style={{ width: "auto", padding: "0 14px", marginTop: 8 }}
+                onClick={descargarImagenAdmin}
+                disabled={generandoImagenAdmin}
+              >
+                {generandoImagenAdmin ? "Generando…" : "Descargar / compartir imagen"}
+              </button>
+            </section>
           )}
 
           {editando && (

@@ -1,14 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { useCampus } from "@/lib/campus-context";
-import { esPastorC, esAppAdmin, type PerfilVisibilidad } from "@/lib/visibilidad-modulos";
 
 type MiPerfil = { nombre: string; correo: string; telefono: string | null; nacimiento: string | null; foto_url: string | null };
-
-type RespaldoCampus = { pastores: string[]; administradores: string[] };
 
 /** Reduce la imagen a un cuadrado chico y la comprime a JPEG hasta que
  * entre en el tope de 45000 caracteres que acepta /api/perfil (mismo
@@ -37,19 +32,7 @@ async function fotoADataUrl(file: File): Promise<string> {
  * (eso es solo de Admin app, en /perfiles). */
 export default function MiPerfilPage() {
   const supabase = createClient();
-  const { campusActivo } = useCampus();
   const [perfil, setPerfil] = useState<MiPerfil | null>(null);
-  const [altoResponsable, setAltoResponsable] = useState(false);
-
-  // 15-dic, José (voz): "los pastores son fijos, los administradores van
-  // variando semanalmente, son por turno" — respaldo fijo por campus que
-  // la ficha usa SOLO cuando la asignación automática de esa semana viene
-  // vacía (Pastor de campus/Admin app). El calendario semana a semana real
-  // sigue en /administracion-semanal (enlazado más abajo).
-  const [respaldoPastores, setRespaldoPastores] = useState("");
-  const [respaldoAdmins, setRespaldoAdmins] = useState("");
-  const [guardandoRespaldo, setGuardandoRespaldo] = useState(false);
-  const [mensajeRespaldo, setMensajeRespaldo] = useState<string | null>(null);
   const [telefono, setTelefono] = useState("");
   const [nacimiento, setNacimiento] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -84,42 +67,11 @@ export default function MiPerfilPage() {
     setPerfil(json.data);
     setTelefono(json.data.telefono ?? "");
     setNacimiento(json.data.nacimiento ?? "");
-    const p = json.data as PerfilVisibilidad;
-    setAltoResponsable(esPastorC(p) || esAppAdmin(p));
   }, []);
 
   useEffect(() => {
     cargar();
   }, [cargar]);
-
-  const cargarRespaldo = useCallback(async (c: string) => {
-    const res = await fetch(`/api/ficha-cabecera/respaldo-campus?campus=${encodeURIComponent(c)}`);
-    const json = await res.json();
-    if (!json.ok) return;
-    const d = json.data as RespaldoCampus;
-    setRespaldoPastores(d.pastores.join(", "));
-    setRespaldoAdmins(d.administradores.join(", "));
-  }, []);
-
-  useEffect(() => {
-    if (altoResponsable) cargarRespaldo(campusActivo);
-  }, [altoResponsable, campusActivo, cargarRespaldo]);
-
-  async function guardarRespaldo() {
-    setGuardandoRespaldo(true);
-    setMensajeRespaldo(null);
-    const pastores = respaldoPastores.split(",").map((s) => s.trim()).filter(Boolean);
-    const administradores = respaldoAdmins.split(",").map((s) => s.trim()).filter(Boolean);
-    const res = await fetch("/api/ficha-cabecera/respaldo-campus", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ campus: campusActivo, pastores, administradores }),
-    });
-    const json = await res.json();
-    setGuardandoRespaldo(false);
-    if (!json.ok) { setError(json.error); return; }
-    setMensajeRespaldo("Respaldo guardado.");
-  }
 
   async function guardar() {
     setGuardando(true);
@@ -286,51 +238,6 @@ export default function MiPerfilPage() {
               {cambiandoCorreo ? "…" : "Cambiar mi correo de acceso"}
             </button>
           </div>
-
-          {altoResponsable && (
-            <div className="tarjeta">
-              <p style={{ fontWeight: 600, margin: "0 0 4px" }}>Administración de campus</p>
-              <p className="muted" style={{ margin: "0 0 12px", fontSize: "0.8rem" }}>
-                Quién administra cada semana (y a quién le llega la alerta) se define semana a
-                semana, con imagen para compartir por WhatsApp, en el calendario mensual.
-              </p>
-              <Link
-                href="/administracion-semanal"
-                className="boton-secundario"
-                style={{ display: "inline-block", width: "auto", padding: "8px 14px", textDecoration: "none" }}
-              >
-                Abrir calendario de administradores →
-              </Link>
-
-              <p style={{ fontWeight: 600, margin: "18px 0 4px" }}>Respaldo fijo para la ficha</p>
-              <p className="muted" style={{ margin: "0 0 12px", fontSize: "0.8rem" }}>
-                Los pastores de campus casi no cambian; los administradores van rotando por
-                turno en el calendario de arriba. Esto NO reemplaza esa asignación semanal —
-                solo rellena el encabezado de la ficha si, para una semana puntual, esa
-                asignación viene vacía. Nombres separados por coma.
-              </p>
-              <div className="campo">
-                <label>Pastores de Campus</label>
-                <input
-                  value={respaldoPastores}
-                  onChange={(e) => setRespaldoPastores(e.target.value)}
-                  placeholder="Ej: Pr. Juan Pérez"
-                />
-              </div>
-              <div className="campo">
-                <label>Administradores de Campus</label>
-                <input
-                  value={respaldoAdmins}
-                  onChange={(e) => setRespaldoAdmins(e.target.value)}
-                  placeholder="Ej: Ana Soto, Pedro Ramírez"
-                />
-              </div>
-              {mensajeRespaldo && <p className="muted" style={{ fontSize: "0.8rem" }}>{mensajeRespaldo}</p>}
-              <button className="boton" onClick={guardarRespaldo} disabled={guardandoRespaldo}>
-                {guardandoRespaldo ? "Guardando…" : "Guardar respaldo"}
-              </button>
-            </div>
-          )}
         </>
       )}
     </div>
