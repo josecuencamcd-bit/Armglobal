@@ -1,0 +1,92 @@
+import type { Area } from "@/lib/visibilidad-modulos";
+
+/**
+ * 15-dic, José (voz, con foto de la ficha real del 20-dic-2026): los
+ * puestos de cada bloque de la ficha son FIJOS — lo único que cambia cada
+ * semana son los nombres de las personas. Antes el campo "Puesto" en Mi
+ * equipo era texto libre (cualquiera escribía "Cafetería", "cafetería",
+ * "Café"...), así que esto reemplaza ese input por un catálogo cerrado.
+ *
+ * Un bloque ≠ un área de la encuesta/permisos: "Auditorio" y "Galería
+ * Central" son dos bloques con encabezado propio en la ficha en papel, pero
+ * ambos los administra el equipo de Voluntariado (mismo encargado fijo), así
+ * que comparten `area: "Voluntariado"` para permisos aunque se muestren
+ * como dos recuadros separados — igual que en la foto real.
+ *
+ * `encargado` queda escrito una sola vez acá (no se asigna semana a semana,
+ * confirmado por voz): "el encargado de esa área, de los líderes son
+ * Dariana y Carlos [Tweens], Santiago y Dayana [Kids]... siempre va a ser
+ * ella la encargada" (Pra. Mariana Varela, Sala de Bebés).
+ *
+ * Sala de Bebés quedó agrupada bajo área "Kids" (la nursery depende del
+ * ministerio de niños) — asunción marcada para confirmar con José; si
+ * corresponde a otra área, es un solo cambio de `area` acá.
+ */
+export type PuestoFicha = { puesto: string; max: number };
+export type BloqueFicha = {
+  /** Área real de fichas_servicio/permisos (quién puede editar este bloque). */
+  area: Area;
+  /** Encabezado de color que se muestra en la ficha (puede repetirse para
+   * dos bloques de la misma área, como Auditorio/Galería Central). */
+  bloque: string;
+  /** Fijo, escrito una sola vez — no se asigna semana a semana. */
+  encargado: string;
+  puestos: PuestoFicha[];
+};
+
+export const BLOQUES_FICHA: BloqueFicha[] = [
+  {
+    area: "Voluntariado",
+    bloque: "Auditorio",
+    encargado: "Min. Jose Cuenca - Min. Ana Gabriela Varela",
+    puestos: [
+      { puesto: "Ingreso auditorio 1", max: 1 },
+      { puesto: "Ingreso auditorio 2", max: 1 },
+      { puesto: "Acomodadores", max: 3 },
+      { puesto: "Voluntarios Siembra", max: 2 },
+    ],
+  },
+  {
+    area: "Voluntariado",
+    bloque: "Galería Central",
+    encargado: "Min. Jose Cuenca - Min. Ana Gabriela Varela",
+    puestos: [
+      { puesto: "Ingreso Galería", max: 1 },
+      { puesto: "Letreros", max: 2 },
+      { puesto: "Cafetería", max: 2 },
+    ],
+  },
+  {
+    area: "Conexión",
+    bloque: "Equipo Conexión",
+    encargado: "Min. Cristian Ruiz - Min. Aline Parada",
+    puestos: [{ puesto: "Conexión", max: 4 }],
+  },
+  {
+    area: "Kids",
+    bloque: "Sala de Bebés",
+    encargado: "Pra. Mariana Varela",
+    puestos: [{ puesto: "Sala de Bebés", max: 2 }],
+  },
+  {
+    area: "Kids",
+    bloque: "AR Kids",
+    encargado: "Santiaga Medina - Dayana Moises",
+    puestos: [{ puesto: "Voluntarios", max: 4 }],
+  },
+  {
+    area: "Tweens",
+    bloque: "AR Tweens",
+    encargado: "Dariana Bonilla - Carlos Gonzalez",
+    puestos: [{ puesto: "Voluntarios", max: 4 }],
+  },
+];
+
+/** Áreas que ya tienen su catálogo de puestos fijos — las demás (Stand de
+ * Oración, Merch, Amor por la Casa, Administración) siguen con puesto de
+ * texto libre hasta que José confirme sus listas. */
+export const AREAS_CON_PUESTOS_FIJOS = new Set(BLOQUES_FICHA.map((b) => b.area));
+
+export function bloquesDeArea(area: string): BloqueFicha[] {
+  return BLOQUES_FICHA.filter((b) => b.area === area);
+}

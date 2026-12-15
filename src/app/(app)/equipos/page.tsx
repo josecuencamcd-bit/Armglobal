@@ -7,6 +7,14 @@ import { useCampus } from "@/lib/campus-context";
 import { VolverAdministracion } from "@/lib/volver-admin";
 import { AREAS_DISPONIBILIDAD, ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
 import { FONDO_AREAS, esFin, esResponsable, esPastorC, esAppAdmin, fondosMios } from "@/lib/visibilidad-modulos";
+import { bloquesDeArea, AREAS_CON_PUESTOS_FIJOS, type BloqueFicha } from "@/lib/ficha-puestos";
+
+/** 15-dic, José (voz): en Técnica y Worship la app NO arma ficha por
+ * puestos — ahí el líder arma su ficha por fuera (es "otra ficha distinta").
+ * La app solo le muestra, por encuentro (Jueves/Domingo AM/Domingo PM),
+ * quién se postuló en la encuesta de disponibilidad, como listado simple de
+ * consulta. */
+const AREAS_SOLO_LISTADO = new Set(["Técnica", "Worship"]);
 
 /** Merch es un equipo más (roster, cumpleaños, ficha de servicio y
  * asistencia), igual que Kids/Técnica/etc. (José, 2-dic: "integrar Merch
@@ -587,16 +595,36 @@ export default function EquiposPage() {
     }
   }
 
+  // 15-dic, José (voz, con la ficha real como referencia): los puestos de
+  // Voluntariado/Conexión/Kids/Tweens ya no son texto libre — catálogo fijo
+  // en ficha-puestos.ts (bloquesDeArea). El máximo por puesto y el
+  // encargado de cada bloque también quedan fijos ahí, en vez de escribirse
+  // a mano cada semana.
+  const bloquesArea = useMemo(() => bloquesDeArea(area), [area]);
+  const tienePuestosFijos = AREAS_CON_PUESTOS_FIJOS.has(area as BloqueFicha["area"]);
+  const puestoAEncargado = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const b of bloquesArea) for (const p of b.puestos) mapa.set(p.puesto, b.encargado);
+    return mapa;
+  }, [bloquesArea]);
+  const puestoAMax = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const b of bloquesArea) for (const p of b.puestos) mapa.set(p.puesto, p.max);
+    return mapa;
+  }, [bloquesArea]);
+
   async function crearFicha(fd: FormData) {
     const puesto = String(fd.get("puesto") ?? "").trim();
+    const max = tienePuestosFijos ? puestoAMax.get(puesto) ?? 3 : 3;
     const yaEnEstePuesto = (ficha ?? []).filter(
       (f) => f.puesto.trim().toLowerCase() === puesto.toLowerCase()
     ).length;
-    if (yaEnEstePuesto >= 3) {
-      setError(`"${puesto}" ya tiene 3 personas asignadas — ese es el máximo por puesto.`);
+    if (yaEnEstePuesto >= max) {
+      setError(`"${puesto}" ya tiene ${max} persona${max === 1 ? "" : "s"} asignada${max === 1 ? "" : "s"} — ese es el máximo por puesto.`);
       return;
     }
     const nombre = nombreLibre ? String(fd.get("nombre") ?? "").trim() : nombrePuesto;
+    const encargado = tienePuestosFijos ? puestoAEncargado.get(puesto) : (fd.get("encargado") as string | null) || undefined;
     setGuardandoFicha(true);
     const res = await fetch("/api/fichas-servicio", {
       method: "POST",
@@ -608,7 +636,7 @@ export default function EquiposPage() {
         fecha: fechaFicha,
         puesto,
         nombre: nombre || undefined,
-        encargado: fd.get("encargado") || undefined,
+        encargado: encargado || undefined,
       }),
     });
     const json = await res.json();
@@ -1390,35 +1418,41 @@ export default function EquiposPage() {
         );
       })}
 
-      <h2 className="titulo" style={{ fontSize: "1.05rem", marginTop: 28 }}>Ficha de servicio</h2>
+      <h2 className="titulo" style={{ fontSize: "1.05rem", marginTop: 28 }}>
+        {AREAS_SOLO_LISTADO.has(area) ? "Disponibilidad" : "Ficha de servicio"}
+      </h2>
       <p className="muted" style={{ fontSize: "0.82rem", marginTop: -8 }}>
-        Quién sirve en {area} para un servicio y fecha puntual.
+        {AREAS_SOLO_LISTADO.has(area)
+          ? `Quién se postuló en la encuesta por cada encuentro — la ficha de ${area} se arma por fuera de la app.`
+          : `Quién sirve en ${area} para un servicio y fecha puntual.`}
       </p>
 
-      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-        <div className="campo" style={{ flex: 1, minWidth: 160 }}>
-          <label>Servicio</label>
-          <select
-            value={servicio}
-            onChange={(e) => {
-              setServicio(e.target.value as (typeof SERVICIOS)[number]);
-              setFechaTocada(false);
-            }}
-          >
-            {SERVICIOS.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
+      {!AREAS_SOLO_LISTADO.has(area) && (
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <div className="campo" style={{ flex: 1, minWidth: 160 }}>
+            <label>Servicio</label>
+            <select
+              value={servicio}
+              onChange={(e) => {
+                setServicio(e.target.value as (typeof SERVICIOS)[number]);
+                setFechaTocada(false);
+              }}
+            >
+              {SERVICIOS.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+          <div className="campo" style={{ flex: 1, minWidth: 140 }}>
+            <label>Fecha</label>
+            <input
+              type="date"
+              value={fechaFicha}
+              onChange={(e) => { setFechaTocada(true); setFechaFicha(e.target.value); }}
+            />
+          </div>
         </div>
-        <div className="campo" style={{ flex: 1, minWidth: 140 }}>
-          <label>Fecha</label>
-          <input
-            type="date"
-            value={fechaFicha}
-            onChange={(e) => { setFechaTocada(true); setFechaFicha(e.target.value); }}
-          />
-        </div>
-      </div>
+      )}
 
       {resumen && (
         <div className="tarjeta" style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 8 }}>
@@ -1459,6 +1493,7 @@ export default function EquiposPage() {
         </div>
       )}
 
+      {!AREAS_SOLO_LISTADO.has(area) && (
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
         <button className="boton" onClick={() => setMostrarFormFicha((v) => !v)}>
           {mostrarFormFicha ? "Cerrar" : "Agregar puesto"}
@@ -1467,12 +1502,26 @@ export default function EquiposPage() {
           {mostrarVistaPrevia ? "Ocultar vista previa" : "Vista previa / imagen"}
         </button>
       </div>
+      )}
 
-      {mostrarFormFicha && (
+      {!AREAS_SOLO_LISTADO.has(area) && mostrarFormFicha && (
         <form className="tarjeta" action={(fd) => crearFicha(fd)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <div className="campo">
             <label>Puesto</label>
-            <input name="puesto" required />
+            {tienePuestosFijos ? (
+              <select name="puesto" required defaultValue="">
+                <option value="" disabled>— elegir puesto —</option>
+                {bloquesArea.map((b) => (
+                  <optgroup key={b.bloque} label={b.bloque}>
+                    {b.puestos.map((p) => (
+                      <option key={p.puesto} value={p.puesto}>{p.puesto}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            ) : (
+              <input name="puesto" required />
+            )}
           </div>
           <div className="campo">
             <label>Nombre</label>
@@ -1576,10 +1625,12 @@ export default function EquiposPage() {
               {nombreLibre ? "Elegir de la lista" : "Escribir otro nombre"}
             </button>
           </div>
-          <div className="campo">
-            <label>Encargado</label>
-            <input name="encargado" />
-          </div>
+          {!tienePuestosFijos && (
+            <div className="campo">
+              <label>Encargado</label>
+              <input name="encargado" />
+            </div>
+          )}
           <button className="boton" type="submit" disabled={guardandoFicha}>
             {guardandoFicha ? "Guardando…" : "Agregar"}
           </button>

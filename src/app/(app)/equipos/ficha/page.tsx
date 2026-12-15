@@ -22,6 +22,7 @@ type Cabecera = {
   lider_voluntariado: string | null;
   stand_merch: string | null;
   stand_aplc: string | null;
+  predicador: string | null;
   cerrada: boolean;
   cerrada_por: string | null;
 } | null;
@@ -78,11 +79,16 @@ function pares<T>(arr: T[], n: number): T[][] {
   return out;
 }
 
-/** Campos que siguen siendo manuales — Predicador/Siembra/Producción ya se
- * copian solos desde la planilla técnica (ver /api/ficha-cabecera). Stand
- * Merch/APLC quedan manuales hasta que esos equipos tengan su propia área
- * con ficha, como ya tiene Voluntariado. */
+/** Campos que siguen siendo manuales — Siembra/Producción ya se copian
+ * solos desde la planilla técnica (ver /api/ficha-cabecera). Predicador
+ * también se copia sola cuando la planilla respondió, pero José (voz,
+ * 15-dic) quiere poder rellenarla él mismo desde su perfil cuando no —
+ * con un desplegable que se va guardando solo con cada nombre nuevo, en
+ * vez de escribirlo a mano cada vez (ver /api/ficha-cabecera/sugerencias).
+ * Stand Merch/APLC quedan manuales hasta que esos equipos tengan su propia
+ * área con ficha, como ya tiene Voluntariado. */
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
+  { key: "predicador", label: "Predicador" },
   { key: "lider_voluntariado", label: "Líderes de Voluntarios" },
   { key: "stand_merch", label: "Stand AR Merch" },
   { key: "stand_aplc", label: "Stand APLC" },
@@ -112,6 +118,9 @@ function FichaCompletaInner() {
   const [editando, setEditando] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
   const [guardando, setGuardando] = useState(false);
+  // 15-dic: desplegable que se va guardando solo — nombres ya usados antes
+  // en cada campo manual, para no escribirlos de nuevo cada semana.
+  const [sugerencias, setSugerencias] = useState<Record<string, string[]>>({});
   const [cerrando, setCerrando] = useState(false);
   const visorRef = useRef<HTMLDivElement>(null);
 
@@ -129,6 +138,7 @@ function FichaCompletaInner() {
     setDatosCabecera(jsonCab.data);
     const c2 = jsonCab.data.cabecera ?? {};
     setForm({
+      predicador: c2.predicador ?? "",
       lider_voluntariado: c2.lider_voluntariado ?? "",
       stand_merch: c2.stand_merch ?? "",
       stand_aplc: c2.stand_aplc ?? "",
@@ -462,18 +472,34 @@ function FichaCompletaInner() {
           {editando && (
             <section className="tarjeta stack" style={{ marginTop: 14 }}>
               <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
-                Predicador, Siembra y Producción ya se copian solos desde la planilla técnica — esto es lo que queda manual.
+                Siembra y Producción ya se copian solos desde la planilla técnica. Predicador se copia sola cuando la
+                planilla respondió — si no, la rellenas tú acá. El resto queda manual. En cada campo, el desplegable
+                va guardando solo los nombres que ya usaste antes.
               </p>
-              {CAMPOS_MANUALES.map((campo) => (
-                <div className="campo" key={campo.key}>
-                  <label>{campo.label}</label>
-                  <input
-                    value={form[campo.key] ?? ""}
-                    onChange={(e) => setForm((f) => ({ ...f, [campo.key]: e.target.value }))}
-                    placeholder={campo.key === "lider_voluntariado" ? "Nombre y nombre" : undefined}
-                  />
-                </div>
-              ))}
+              {CAMPOS_MANUALES.map((campo) => {
+                const listId = `sugerencias-${campo.key}`;
+                return (
+                  <div className="campo" key={campo.key}>
+                    <label>{campo.label}</label>
+                    <input
+                      list={listId}
+                      value={form[campo.key] ?? ""}
+                      onChange={(e) => setForm((f) => ({ ...f, [campo.key]: e.target.value }))}
+                      onFocus={() => {
+                        if (sugerencias[campo.key]) return;
+                        fetch(`/api/ficha-cabecera/sugerencias?campo=${encodeURIComponent(campo.key)}`)
+                          .then((r) => r.json())
+                          .then((j) => { if (j.ok) setSugerencias((s) => ({ ...s, [campo.key]: j.data })); })
+                          .catch(() => {});
+                      }}
+                      placeholder={campo.key === "lider_voluntariado" ? "Nombre y nombre" : undefined}
+                    />
+                    <datalist id={listId}>
+                      {(sugerencias[campo.key] ?? []).map((n) => <option key={n} value={n} />)}
+                    </datalist>
+                  </div>
+                );
+              })}
               <button type="button" className="boton" onClick={guardarCabecera} disabled={guardando}>
                 {guardando ? "Guardando…" : "Guardar"}
               </button>
