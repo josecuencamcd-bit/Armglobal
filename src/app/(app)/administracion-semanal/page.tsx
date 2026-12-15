@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useCampus } from "@/lib/campus-context";
 import { VolverAdministracion } from "@/lib/volver-admin";
 
@@ -36,6 +36,13 @@ export default function AdministracionSemanalPage() {
   const [error, setError] = useState<string | null>(null);
   const [seleccion, setSeleccion] = useState<Record<string, string[]>>({});
   const [guardando, setGuardando] = useState<string | null>(null);
+
+  // 15-dic, José (voz): generar ahí mismo una imagen para compartir por
+  // WhatsApp con quiénes son los administradores de todo el mes, igual
+  // patrón que la ficha de servicio (descargarImagenFicha).
+  const [mostrarVistaPrevia, setMostrarVistaPrevia] = useState(false);
+  const [generandoImagen, setGenerandoImagen] = useState(false);
+  const vistaPreviaRef = useRef<HTMLDivElement>(null);
 
   const cargar = useCallback(async () => {
     const res = await fetch(`/api/administracion-semanal?mes=${mes}&campus=${encodeURIComponent(campusActivo)}`);
@@ -73,6 +80,39 @@ export default function AdministracionSemanalPage() {
     await cargar();
   }
 
+  async function descargarImagenAdministradores() {
+    if (!vistaPreviaRef.current) return;
+    setGenerandoImagen(true);
+    setError(null);
+    try {
+      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await html2canvas(vistaPreviaRef.current, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        useCORS: true,
+      });
+      const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("sin blob");
+      const nombreArchivo = `Administradores ${campusActivo} - ${mes}.png`.replace(/\//g, "-");
+      const file = new File([blob], nombreArchivo, { type: "image/png" });
+      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean; share?: (data: ShareData) => Promise<void> };
+      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
+        await nav.share({ files: [file], title: nombreArchivo });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nombreArchivo;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      setError("No se pudo generar la imagen. Intenta de nuevo.");
+    } finally {
+      setGenerandoImagen(false);
+    }
+  }
+
   if (!datos && !error) return <div className="contenedor">Cargando…</div>;
 
   return (
@@ -99,6 +139,60 @@ export default function AdministracionSemanalPage() {
         <b style={{ textTransform: "capitalize" }}>{mesTitulo(mes)}</b>
         <button type="button" className="boton-secundario" style={{ width: "auto", minHeight: 36, padding: "0 14px" }} onClick={() => setMes((m) => mesMover(m, 1))}>›</button>
       </div>
+
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
+        <button
+          type="button"
+          className="boton-secundario"
+          style={{ width: "auto", minHeight: 36, padding: "0 14px" }}
+          onClick={() => setMostrarVistaPrevia((v) => !v)}
+        >
+          {mostrarVistaPrevia ? "Ocultar vista previa" : "Vista previa / imagen del mes"}
+        </button>
+      </div>
+
+      {mostrarVistaPrevia && datos && (
+        <div style={{ marginBottom: 20 }}>
+          <div
+            ref={vistaPreviaRef}
+            style={{
+              background: "#ffffff", color: "#1a1a1a", padding: "22px 20px", borderRadius: 10,
+              border: "1px solid #e2e2e2", maxWidth: 420, fontFamily: "Arial, Helvetica, sans-serif",
+            }}
+          >
+            <div style={{ textAlign: "center", borderBottom: "3px solid #1a1a1a", paddingBottom: 10, marginBottom: 14 }}>
+              <div style={{ fontSize: 16, fontWeight: 700, letterSpacing: 0.4 }}>ADMINISTRADORES DE CAMPUS</div>
+              <div style={{ fontSize: 13, color: "#555", marginTop: 2, textTransform: "capitalize" }}>
+                {campusActivo} · {mesTitulo(mes)}
+              </div>
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {datos.semanas.map((s) => (
+                <div key={s.semana} style={{ borderBottom: "1px solid #eee", paddingBottom: 8 }}>
+                  <div style={{ fontSize: 12, fontWeight: 600, color: "#1a1a1a" }}>
+                    Semana del {fechaCorta(s.semana)} al {fechaCorta(s.hasta)}
+                  </div>
+                  <div style={{ fontSize: 13, color: "#333", marginTop: 2 }}>
+                    {s.nombres.length > 0 ? s.nombres.join(" y ") : "— sin asignar —"}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", marginTop: 16 }}>
+              Generado desde la app · {new Date().toLocaleDateString("es-CL")}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="boton-secundario"
+            style={{ width: "auto", minHeight: 36, padding: "0 14px", marginTop: 10 }}
+            onClick={descargarImagenAdministradores}
+            disabled={generandoImagen}
+          >
+            {generandoImagen ? "Generando…" : "Descargar / compartir imagen"}
+          </button>
+        </div>
+      )}
 
       <div className="stack">
         {datos?.semanas.map((s) => (

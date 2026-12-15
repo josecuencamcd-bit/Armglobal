@@ -617,6 +617,31 @@ export type Database = {
         }
         Relationships: []
       }
+      ficha_respaldo_campus: {
+        Row: {
+          actualizado: string | null
+          administradores: string[]
+          campus: Database["public"]["Enums"]["campus_t"]
+          pastores: string[]
+          por: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado?: string | null
+          administradores?: string[]
+          campus: Database["public"]["Enums"]["campus_t"]
+          pastores?: string[]
+          por?: string | null
+        }
+        Update: {
+          actualizado?: string | null
+          administradores?: string[]
+          campus?: Database["public"]["Enums"]["campus_t"]
+          pastores?: string[]
+          por?: string | null
+        }
+        Relationships: []
+      }
       fichas_bloqueo_area: {
         Row: {
           actualizado: string

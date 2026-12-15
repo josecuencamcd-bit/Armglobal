@@ -37,7 +37,7 @@ export async function GET(req: Request) {
   const supabase = await createClient();
   const semana = lunesDe(fecha);
 
-  const [{ data: cabecera, error: e1 }, { data: admin, error: e2 }, { data: pastores, error: e3 }, tecnica] = await Promise.all([
+  const [{ data: cabecera, error: e1 }, { data: admin, error: e2 }, { data: pastores, error: e3 }, tecnica, { data: respaldo }] = await Promise.all([
     supabase.from("ficha_cabecera").select("*").eq("servicio", servicio).eq("fecha", fecha).maybeSingle(),
     supabase.from("administracion_semanal").select("nombres").eq("campus", campus).eq("semana", semana).maybeSingle(),
     supabase
@@ -46,24 +46,32 @@ export async function GET(req: Request) {
       .or(`campus.eq.${campus},campus.is.null`)
       .contains("roles", ["Pastor de campus"]),
     fichaTecnicaDeServicio(servicio),
+    // Respaldo fijo por campus (José, 15-dic): "los pastores son fijos, los
+    // administradores van variando semanalmente, son por turno" — por eso
+    // esto NUNCA reemplaza a administracion_semanal/roles si ya trajeron
+    // algo; solo rellena cuando esa semana vino vacío, para que el
+    // encabezado no salga en blanco.
+    supabase.from("ficha_respaldo_campus").select("pastores, administradores").eq("campus", campus as never).maybeSingle(),
   ]);
   if (e1) return fromSupabaseError(e1);
   if (e2) return fromSupabaseError(e2);
   if (e3) return fromSupabaseError(e3);
 
   const pastoresNombres = (pastores ?? []).map((p) => p.nombre);
+  const administradoresCampus = admin?.nombres?.length ? admin.nombres : (respaldo?.administradores ?? []);
+  const pastoresCampus = pastoresNombres.length ? pastoresNombres : (respaldo?.pastores ?? []);
 
   return ok({
     cabecera: cabecera ?? null,
-    administradoresCampus: admin?.nombres ?? [],
-    pastoresCampus: pastoresNombres,
+    administradoresCampus,
+    pastoresCampus,
     horario: horarioDeServicio(servicio),
     // Si la planilla técnica no respondió (red, hoja sin mapear), cada
     // campo cae a lo guardado manual en ficha_cabecera, y despedida cae a
-    // los pastores de campus.
+    // los pastores de campus (ya con el respaldo fijo incluido).
     predicador: tecnica?.predicador || cabecera?.predicador || "",
     siembra: tecnica?.siembra || cabecera?.siembra || "",
-    despedida: tecnica?.despedida || (pastoresNombres.length > 0 ? pastoresNombres.join(" y ") : ""),
+    despedida: tecnica?.despedida || (pastoresCampus.length > 0 ? pastoresCampus.join(" y ") : ""),
     productorGeneral: tecnica?.productorGeneral || cabecera?.productor_general || "",
     encargadosTecnicos: tecnica?.encargadosTecnicos || cabecera?.encargados_tecnicos || "",
     productorEncuentro: tecnica?.productorEncuentro || cabecera?.productor_responsable || "",
