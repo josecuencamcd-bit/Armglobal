@@ -606,7 +606,7 @@ textarea:focus-visible,
 .cum-avatar {
   flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; overflow: hidden;
   display: flex; align-items: center; justify-content: center; background: var(--bg);
-  border: 2px solid var(--gold); color: var(--gold); font-weight: 700; font-size: 0.72rem;
+  box-shadow: 0 0 0 2px var(--bg); color: var(--gold); font-weight: 700; font-size: 0.72rem;
 }
 .cum-top-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
 .cum-top-card {
@@ -615,7 +615,7 @@ textarea:focus-visible,
 }
 .cum-top-avatar {
   width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
-  background: var(--bg); border: 2px solid var(--gold); color: var(--gold); font-weight: 700; margin-bottom: 4px;
+  background: var(--bg); box-shadow: 0 0 0 2px var(--bg); color: var(--gold); font-weight: 700; margin-bottom: 4px;
 }
 .cum-top-card b { font-size: 0.72rem; color: var(--gold); text-transform: uppercase; letter-spacing: 0.03em; }
 .cum-top-nombre { font-size: 0.85rem; font-weight: 600; overflow-wrap: anywhere; }
@@ -1518,12 +1518,8 @@ textarea:focus-visible, [tabindex]:focus-visible { outline-color: var(--info); }
 /* Cumpleaños tipo historias */
 .ini-stories { gap: 14px; padding: 2px 2px 6px; }
 .ini-stories .home-cumple-chip { width: 66px; }
-.ini-ring {
-  padding: 2.5px; border-radius: 50%;
-  background: conic-gradient(from 200deg, var(--accent-2), var(--accent), var(--ok), var(--info), var(--accent-2));
-  display: inline-flex;
-}
-.ini-ring .home-cumple-avatar { width: 58px; height: 58px; border: 3px solid var(--bg); box-shadow: none; background: var(--surface-2); }
+/* Ver regla definitiva de .ini-ring y .ini-ring-<estacion> más abajo
+ * (sección MERCH / CUMPLEAÑOS) — un solo color por anillo, nunca mezclado. */
 
 /* Pendientes: filas accionables */
 .ini-pend { margin-bottom: 16px; }
@@ -1801,6 +1797,14 @@ body {
 .ini-ring-otono { background: #c0783a; }      /* terracota/ámbar, hojas */
 .ini-ring-invierno { background: #d7dde3; }   /* blanco/plateado, nieve */
 .ini-ring-primavera { background: #e883a8; }  /* rosado floral */
+
+/* 15-dic, José: "cuando uno le da a ver más cumpleaños se ve diferente...
+ * ahí se ve los círculos dorados" — la pantalla /cumpleanos (tira superior,
+ * lista por mes y detalle) tenía su propio borde dorado suelto en
+ * .cum-avatar/.cum-top-avatar. Se unifica: mismo anillo .ini-ring de un
+ * solo color según estación que en Inicio, para que se vea igual en
+ * todas las pantallas. */
+.ini-ring .cum-avatar, .ini-ring .cum-top-avatar { border-radius: 50% !important; }
 
 /* =====================================================================
  * MERCH / CUMPLEAÑOS — mejora (14-dic) — José: "vamos bien, hay que

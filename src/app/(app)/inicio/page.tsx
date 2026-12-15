@@ -7,6 +7,7 @@ import { useCampus } from "@/lib/campus-context";
 import { esFin, puedeSoporte, type PerfilVisibilidad } from "@/lib/visibilidad-modulos";
 import { Icono } from "@/lib/iconos";
 import { peso } from "@/lib/grafico-linea";
+import { estacionDe } from "@/lib/estaciones";
 
 /** Reemplaza vInicio() de Code.gs. A pedido de José (27-11), Home quedó
  * reducido a lo informativo/accionable: saludo + cumpleaños del día (ícono
@@ -39,17 +40,6 @@ const MESES_LARGO = [
   "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
 ];
 const MESES_CORTO = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-
-// 15-dic, José: "un bordecito, el círculo... de acuerdo a la temporada en
-// que cumpleaños en el año" — anillo de un solo color (nunca mezclado),
-// según la estación en que cae el cumpleaños. Hemisferio sur (Chile):
-// verano dic-feb, otoño mar-may, invierno jun-ago, primavera sep-nov.
-function estacionDe(mes: number): "verano" | "otono" | "invierno" | "primavera" {
-  if (mes === 12 || mes <= 2) return "verano";
-  if (mes <= 5) return "otono";
-  if (mes <= 8) return "invierno";
-  return "primavera";
-}
 
 function iniciales(nombre: string): string {
   const partes = nombre.trim().split(/\s+/);

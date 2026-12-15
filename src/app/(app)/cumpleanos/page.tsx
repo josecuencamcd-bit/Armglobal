@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { estacionDe } from "@/lib/estaciones";
 
 const MESES_LARGO = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -134,13 +135,15 @@ export default function CumpleanosPage() {
               <div className="cum-top-strip">
                 {datos.lista.slice(0, 12).map((i, idx) => (
                   <button key={i.nombre + idx} type="button" className="cum-top-card" onClick={() => setSeleccionado(i)}>
-                    <span className="cum-top-avatar">
-                      {i.foto_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
-                      ) : (
-                        iniciales(i.nombre)
-                      )}
+                    <span className={`ini-ring ini-ring-${estacionDe(i.mes)}`}>
+                      <span className="cum-top-avatar">
+                        {i.foto_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
+                        ) : (
+                          iniciales(i.nombre)
+                        )}
+                      </span>
                     </span>
                     <b>{i.dia} de {MESES_LARGO[i.mes - 1].toLowerCase()}</b>
                     <span className="cum-top-nombre">{i.nombre}</span>
@@ -188,13 +191,15 @@ export default function CumpleanosPage() {
         <div className="hoja-fondo" onClick={() => setSeleccionado(null)}>
           <div className="tarjeta hoja-cuerpo" style={{ borderRadius: "16px 16px 0 0" }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: "flex", gap: 12, alignItems: "center", marginBottom: 10 }}>
-              <span className="cum-top-avatar" style={{ width: 56, height: 56, fontSize: "1.1rem" }}>
-                {seleccionado.foto_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={seleccionado.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
-                ) : (
-                  iniciales(seleccionado.nombre)
-                )}
+              <span className={`ini-ring ini-ring-${estacionDe(seleccionado.mes)}`} style={{ padding: 3 }}>
+                <span className="cum-top-avatar" style={{ width: 56, height: 56, fontSize: "1.1rem" }}>
+                  {seleccionado.foto_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={seleccionado.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
+                  ) : (
+                    iniciales(seleccionado.nombre)
+                  )}
+                </span>
               </span>
               <p style={{ fontWeight: 700, fontSize: "1.05rem", margin: 0 }}>{seleccionado.nombre}</p>
             </div>
@@ -216,13 +221,15 @@ export default function CumpleanosPage() {
 function CardFila({ i, pasado, onClick }: { i: Item; pasado?: boolean; onClick?: () => void }) {
   return (
     <div className={`cum-card${i.hoy ? " hoy" : ""}${pasado ? " paso" : ""}`} onClick={onClick} style={{ cursor: onClick ? "pointer" : undefined }}>
-      <span className="cum-avatar">
-        {i.foto_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
-        ) : (
-          iniciales(i.nombre)
-        )}
+      <span className={`ini-ring ini-ring-${estacionDe(i.mes)}`} style={{ padding: 2 }}>
+        <span className="cum-avatar">
+          {i.foto_url ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={i.foto_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }} loading="lazy" decoding="async" />
+          ) : (
+            iniciales(i.nombre)
+          )}
+        </span>
       </span>
       <div className="cum-dia">
         <i>{MESES_LARGO[i.mes - 1].slice(0, 3)}</i>
