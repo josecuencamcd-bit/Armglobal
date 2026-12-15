@@ -142,6 +142,12 @@ function archivoAJpegDataUrl(file: File, maxDim = 1600, calidad = 0.82): Promise
   });
 }
 
+function pares<T>(arr: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length || out.length === 0; i += n) out.push(arr.slice(i, i + n));
+  return out;
+}
+
 function promedio(valores: (number | null)[]): number | null {
   const nums = valores.filter((v): v is number => v != null);
   if (!nums.length) return null;
@@ -1938,15 +1944,25 @@ export default function EquiposPage() {
                       {b.encargado}
                     </div>
                   </div>
-                  {b.puestos.map((p) => (
-                    <div key={p.puesto} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", fontSize: 11 }}>
-                      <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
-                        {p.puesto}
+                  {b.puestos.map((p) => {
+                    // 15-dic: igual que la ficha completa — puestos con
+                    // capacidad ≥4 (Conexión, Kids, Tweens) van en una fila
+                    // ancha de `max` columnas, igual que en la planilla real.
+                    const cols = p.max >= 4 ? p.max : 2;
+                    const filas = cols > 2 ? [p.nombres.slice(0, cols)] : pares(p.nombres, 2);
+                    return filas.map((fila, i) => (
+                      <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
+                        <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
+                          {p.puesto}
+                        </div>
+                        {Array.from({ length: cols }).map((_, c) => (
+                          <div key={c} style={{ padding: "4px 10px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+                            {fila[c] ?? ""}
+                          </div>
+                        ))}
                       </div>
-                      <div style={{ padding: "4px 10px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{p.nombres[0] ?? ""}</div>
-                      <div style={{ padding: "4px 10px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{p.nombres[1] ?? ""}</div>
-                    </div>
-                  ))}
+                    ));
+                  })}
                 </div>
               ))
             ) : (

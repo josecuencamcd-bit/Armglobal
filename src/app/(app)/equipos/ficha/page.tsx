@@ -6,6 +6,7 @@ import Link from "next/link";
 import { proximaFecha } from "@/lib/sesiones";
 import { ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
 import { useCampus } from "@/lib/campus-context";
+import { BLOQUES_FICHA, AREAS_CON_PUESTOS_FIJOS, type BloqueFicha } from "@/lib/ficha-puestos";
 
 type Ficha = {
   id: number;
@@ -77,6 +78,93 @@ function pares<T>(arr: T[], n: number): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < arr.length || out.length === 0; i += n) out.push(arr.slice(i, i + n));
   return out;
+}
+
+type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
+  puestos: { puesto: string; max: number; nombres: string[] }[];
+};
+
+/** Un bloque del catálogo fijo (Auditorio, Galería Central, etc.) — siempre
+ * se dibuja completo, con todos sus puestos, vacíos si nadie quedó
+ * asignado todavía (igual que la planilla real, que nunca esconde un
+ * bloque). Puestos con capacidad ≥4 (Conexión, Kids, Tweens) van en UNA
+ * fila ancha de `max` columnas, igual que en la ficha real; el resto se
+ * empareja de a 2 por fila como siempre. */
+function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
+  return (
+    <div>
+      <div style={{ background: b.color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a", borderTop: "none" }}>
+        {b.bloque}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr" }}>
+        <div style={{ padding: "4px 12px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
+          ENCARGADO DE ÁREA:
+        </div>
+        <div style={{ gridColumn: "2 / -1", padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+          {b.encargado}
+        </div>
+      </div>
+      {b.puestos.map((p) => {
+        const cols = p.max >= 4 ? p.max : 2;
+        const filas = cols > 2 ? [p.nombres.slice(0, cols)] : pares(p.nombres, 2);
+        return filas.map((fila, i) => (
+          <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
+            <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
+              {p.puesto}
+            </div>
+            {Array.from({ length: cols }).map((_, c) => (
+              <div key={c} style={{ padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+                {fila[c] ?? ""}
+              </div>
+            ))}
+          </div>
+        ));
+      })}
+    </div>
+  );
+}
+
+/** Área SIN catálogo fijo todavía (Administración, Stand de Oración, Merch,
+ * Amor por la Casa) — lista plana, solo aparece si tiene datos cargados.
+ * Mismo código que antes, solo movido a componente para reutilizarlo. */
+function BloqueLibre({
+  entry, idx,
+}: {
+  entry: { area: string; puestos: { puesto: string; encargado: string; nombres: string[] }[] };
+  idx: number;
+}) {
+  const color = colorDeArea(entry.area, idx);
+  const encargadoArea = entry.puestos.find((p) => p.encargado)?.encargado || "—";
+  const filas = entry.puestos.flatMap((p) => pares(p.nombres, 2).map((par) => ({ puesto: p.puesto, par })));
+  return (
+    <div>
+      <div style={{ background: color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a", borderTop: "none" }}>
+        {entry.area}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr" }}>
+        <div style={{ padding: "4px 12px", background: color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
+          ENCARGADO DE ÁREA:
+        </div>
+        <div style={{ gridColumn: "2 / -1", padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+          {encargadoArea}
+        </div>
+        {filas.length === 0 && (
+          <div style={{ gridColumn: "1 / -1", padding: "4px 12px", color: "#777", border: "1px solid #1a1a1a", borderTop: "none" }}>
+            — sin puestos cargados —
+          </div>
+        )}
+        {filas.map((f, i) => (
+          <div key={`${f.puesto}-${i}`} style={{ display: "contents" }}>
+            <div style={{ padding: "4px 12px", fontWeight: 700, background: color, border: "1px solid #1a1a1a", borderTop: "none" }}>
+              {f.puesto}
+            </div>
+            <div style={{ padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{f.par[0] ?? ""}</div>
+            <div style={{ padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{f.par[1] ?? ""}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /** Campos que siguen siendo manuales — Siembra/Producción ya se copian
@@ -266,6 +354,40 @@ function FichaCompletaInner() {
     }));
   }, [ficha]);
 
+  // 15-dic, José: la ficha completa debe verse EXACTAMENTE igual a la
+  // planilla real — eso significa mostrar siempre los bloques y puestos
+  // fijos del catálogo (Auditorio, Galería Central, Equipo Conexión, Sala
+  // de Bebés, AR Kids, AR Tweens), vacíos si todavía nadie quedó asignado,
+  // en vez de solo los puestos que YA tienen alguien cargado en
+  // fichas_servicio (que es lo que hacía `porArea` de arriba, y por eso un
+  // bloque entero desaparecía si nadie había respondido disponible todavía
+  // para ese encuentro). Mismo criterio que ya usa la vista previa por área
+  // en /equipos.
+  const bloquesCatalogo = useMemo(() => {
+    const porPuesto = new Map<string, string[]>();
+    for (const f of ficha ?? []) {
+      const clave = `${f.area}|${f.puesto.trim()}`;
+      if (!porPuesto.has(clave)) porPuesto.set(clave, []);
+      if (f.nombre?.trim()) porPuesto.get(clave)!.push(f.nombre.trim());
+    }
+    return BLOQUES_FICHA.map((b) => ({
+      ...b,
+      puestos: b.puestos.map((p) => ({ ...p, nombres: porPuesto.get(`${b.area}|${p.puesto}`) ?? [] })),
+    }));
+  }, [ficha]);
+
+  // Áreas que NO tienen catálogo fijo todavía (Administración, Stand de
+  // Oración, Merch, Amor por la Casa, y Técnica/Worship si quedó algo viejo
+  // cargado) — siguen con la lista plana de siempre, solo si tienen datos.
+  const areasLibres = useMemo(
+    () => porArea.filter(({ area }) => !AREAS_CON_PUESTOS_FIJOS.has(area as BloqueFicha["area"])),
+    [porArea]
+  );
+  const areaLibre = useCallback(
+    (nombre: string) => areasLibres.find((x) => x.area === nombre),
+    [areasLibres]
+  );
+
   async function guardarCabecera() {
     setGuardando(true);
     setError(null);
@@ -401,11 +523,7 @@ function FichaCompletaInner() {
       {error && <p className="aviso">{error}</p>}
       {cargando && <p className="muted">Cargando…</p>}
 
-      {!cargando && porArea.length === 0 && c?.administradoresCampus.length === 0 && (
-        <p className="muted">Sin puestos cargados para {servicio} · {fechaLegible(fecha)} en ninguna área todavía.</p>
-      )}
-
-      {!cargando && (porArea.length > 0 || c) && (
+      {!cargando && (
         <>
           <div
             ref={visorRef}
@@ -467,43 +585,39 @@ function FichaCompletaInner() {
               </div>
             )}
 
-            {/* Áreas — banda de color + tabla de puestos, igual que la ficha en papel */}
-            {porArea.map(({ area, puestos }, idx) => {
-              const color = colorDeArea(area, idx);
-              const encargadoArea = puestos.find((p) => p.encargado)?.encargado || "—";
-              const filas = puestos.flatMap((p) =>
-                pares(p.nombres, 2).map((par) => ({ puesto: p.puesto, par }))
-              );
-              return (
-                <div key={area}>
-                  <div style={{ background: color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a", borderTop: "none" }}>
-                    {area}
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr" }}>
-                    <div style={{ padding: "4px 12px", background: color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
-                      ENCARGADO DE ÁREA:
-                    </div>
-                    <div style={{ gridColumn: "2 / -1", padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
-                      {encargadoArea}
-                    </div>
-                    {filas.length === 0 && (
-                      <div style={{ gridColumn: "1 / -1", padding: "4px 12px", color: "#777", border: "1px solid #1a1a1a", borderTop: "none" }}>
-                        — sin puestos cargados —
-                      </div>
-                    )}
-                    {filas.map((f, i) => (
-                      <div key={`${f.puesto}-${i}`} style={{ display: "contents" }}>
-                        <div style={{ padding: "4px 12px", fontWeight: 700, background: color, border: "1px solid #1a1a1a", borderTop: "none" }}>
-                          {f.puesto}
-                        </div>
-                        <div style={{ padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{f.par[0] ?? ""}</div>
-                        <div style={{ padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>{f.par[1] ?? ""}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+            {/* Áreas — banda de color + tabla de puestos, igual que la ficha en papel.
+                Los bloques con catálogo fijo (Auditorio, Galería Central, Equipo
+                Conexión, Sala de Bebés, AR Kids, AR Tweens) se muestran SIEMPRE,
+                vacíos si todavía nadie quedó asignado — igual que la planilla real,
+                que nunca "esconde" un bloque. Las áreas sin catálogo (Administración,
+                Stand de Oración, Merch, Amor por la Casa) siguen con la lista plana,
+                y solo aparecen si tienen datos cargados. */}
+            {areaLibre("Administración") && (
+              <BloqueLibre entry={areaLibre("Administración")!} idx={0} />
+            )}
+            {bloquesCatalogo.filter((b) => b.area === "Voluntariado").map((b) => (
+              <BloqueCatalogo key={b.bloque} b={b} />
+            ))}
+            {bloquesCatalogo.filter((b) => b.area === "Conexión").map((b) => (
+              <BloqueCatalogo key={b.bloque} b={b} />
+            ))}
+            {areaLibre("Stand de Oración") && (
+              <BloqueLibre entry={areaLibre("Stand de Oración")!} idx={1} />
+            )}
+            {bloquesCatalogo.filter((b) => b.bloque === "Sala de Bebés").map((b) => (
+              <BloqueCatalogo key={b.bloque} b={b} />
+            ))}
+            <div style={{ background: "#d7c9ee", fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", border: "1px solid #1a1a1a", borderTop: "none" }}>
+              Encargados Ministerios Kids &amp; Tweens:
+            </div>
+            {bloquesCatalogo.filter((b) => b.bloque === "AR Kids" || b.bloque === "AR Tweens").map((b) => (
+              <BloqueCatalogo key={b.bloque} b={b} />
+            ))}
+            {areasLibres
+              .filter((x) => x.area !== "Administración" && x.area !== "Stand de Oración")
+              .map((entry, i) => (
+                <BloqueLibre key={entry.area} entry={entry} idx={i + 2} />
+              ))}
 
             {/* Pie — predicador/siembra y producción, lado a lado como en la ficha en papel */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "2px solid #1a1a1a" }}>
