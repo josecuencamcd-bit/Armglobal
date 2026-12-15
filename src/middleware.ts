@@ -82,6 +82,12 @@ export async function middleware(request: NextRequest) {
     // por el chequeo de sesión de abajo.
     request.nextUrl.pathname.startsWith("/vitrina") ||
     request.nextUrl.pathname.startsWith("/api/vitrina") ||
+    // 15-dic: encuesta pública de disponibilidad (/disponibilidad) — se
+    // armó para compartirse por WhatsApp a gente SIN cuenta en la app, pero
+    // quedó fuera de esta lista, así que cualquiera sin sesión era
+    // redirigido a /login al abrir el link, dejando la encuesta inusable.
+    request.nextUrl.pathname.startsWith("/disponibilidad") ||
+    request.nextUrl.pathname.startsWith("/api/disponibilidad") ||
     request.nextUrl.pathname.startsWith("/api/solicitudes-acceso") ||
     request.nextUrl.pathname.startsWith("/api/auth") ||
     request.nextUrl.pathname.startsWith("/api/whatsapp") ||
