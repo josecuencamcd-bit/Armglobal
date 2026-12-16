@@ -1668,7 +1668,7 @@ export default function EquiposPage() {
                     // capacidad ≥4 (Conexión, Kids, Tweens) van en una fila
                     // ancha de `max` columnas, igual que en la planilla real.
                     const cols = p.max >= 4 ? p.max : 2;
-                    const filas = cols > 2 ? [p.nombres.slice(0, cols)] : pares(p.nombres, 2);
+                    const filas = pares(p.nombres, cols);
                     return filas.map((fila, i) => (
                       <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
                         <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>

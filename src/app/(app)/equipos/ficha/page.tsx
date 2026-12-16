@@ -117,7 +117,10 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
       </div>
       {b.puestos.map((p) => {
         const cols = p.max >= 4 ? p.max : 2;
-        const filas = cols > 2 ? [p.nombres.slice(0, cols)] : pares(p.nombres, 2);
+        // 16-dic: si llegan más postulantes que `cols` (ej. 5 a un puesto
+        // de 4 columnas), antes se cortaban silenciosamente — ahora se
+        // agrega otra fila completa, igual que la planilla real.
+        const filas = pares(p.nombres, cols);
         return filas.map((fila, i) => (
           <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
             <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
@@ -672,7 +675,7 @@ function FichaCompletaInner() {
             {bloquesCatalogo.filter((b) => b.area === "Conexión").map((b) => (
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
-            {bloquesCatalogo.filter((b) => b.bloque === "Salita de Bebés").map((b) => (
+            {bloquesCatalogo.filter((b) => b.bloque === "Sala de Bebés").map((b) => (
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
             <div style={{ background: "#d7c9ee", fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", border: "1px solid #1a1a1a", marginTop: 8 }}>

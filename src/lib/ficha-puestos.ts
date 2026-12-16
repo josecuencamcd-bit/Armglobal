@@ -39,14 +39,19 @@ export type BloqueFicha = {
 
 export const BLOQUES_FICHA: BloqueFicha[] = [
   {
+    // 16-dic, confirmado abriendo la planilla real de Google Sheets (no
+    // solo la foto): TODOS los puestos de Auditorio/Galería tienen 2
+    // columnas de nombre por fila (cols 7-16 y 16-27 de la hoja), no 1 —
+    // cuando hace falta más gente que eso, se agrega otra fila completa
+    // (ya soportado, sin tope duro).
     area: "Voluntariado",
     bloque: "Auditorio",
     encargado: "Min. Jose Cuenca - Min. Ana Gabriela Varela",
     color: "#b7dfb0",
     puestos: [
-      { puesto: "Ingreso auditorio 1", max: 1 },
-      { puesto: "Ingreso auditorio 2", max: 1 },
-      { puesto: "Acomodadores", max: 3 },
+      { puesto: "Ingreso auditorio 1", max: 2 },
+      { puesto: "Ingreso auditorio 2", max: 2 },
+      { puesto: "Acomodadores", max: 2 },
       { puesto: "Voluntarios Siembra", max: 2 },
     ],
   },
@@ -56,7 +61,7 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     encargado: "Min. Jose Cuenca - Min. Ana Gabriela Varela",
     color: "#a6d4ec",
     puestos: [
-      { puesto: "Ingreso Galería", max: 1 },
+      { puesto: "Ingreso Galería", max: 2 },
       { puesto: "Letreros", max: 2 },
       { puesto: "Cafetería", max: 2 },
     ],
@@ -69,14 +74,11 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     puestos: [{ puesto: "Conexión", max: 4 }],
   },
   {
-    // 16-dic, José (foto de la ficha real del 20-dic): el encabezado dice
-    // "SALITA DE BEBÉS" (no "Sala de Bebés") y el puesto "Sala de bebés:"
-    // (minúscula, con dos puntos) — se corrige para que quede idéntico.
     area: "Kids",
-    bloque: "Salita de Bebés",
+    bloque: "Sala de Bebés",
     encargado: "Pra. Mariana Varela",
     color: "#9fd6cc",
-    puestos: [{ puesto: "Sala de bebés:", max: 2 }],
+    puestos: [{ puesto: "Sala de Bebés", max: 2 }],
   },
   {
     area: "Kids",
