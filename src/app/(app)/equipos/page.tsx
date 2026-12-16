@@ -685,22 +685,12 @@ export default function EquiposPage() {
 
   const puedeArmarFichaAqui = puedeGestionarAreaActual && (altoResponsable || !fichaBloqueada);
 
-  const puestoAMax = useMemo(() => {
-    const mapa = new Map<string, number>();
-    for (const b of bloquesArea) for (const p of b.puestos) mapa.set(p.puesto, p.max);
-    return mapa;
-  }, [bloquesArea]);
-
   async function crearFicha(fd: FormData) {
     const puesto = String(fd.get("puesto") ?? "").trim();
-    const max = tienePuestosFijos ? puestoAMax.get(puesto) ?? 3 : 3;
-    const yaEnEstePuesto = (ficha ?? []).filter(
-      (f) => f.puesto.trim().toLowerCase() === puesto.toLowerCase()
-    ).length;
-    if (yaEnEstePuesto >= max) {
-      setError(`"${puesto}" ya tiene ${max} persona${max === 1 ? "" : "s"} asignada${max === 1 ? "" : "s"} — ese es el máximo por puesto.`);
-      return;
-    }
+    // 15-dic, José (voz): sin tope duro — el "max" del catálogo es solo una
+    // referencia visual para armar las columnas de la ficha impresa, no una
+    // restricción real. Si quiere poner 3, 4 o más personas en un mismo
+    // puesto, debe poder hacerlo sin que la app se lo bloquee.
     const nombre = nombreLibre ? String(fd.get("nombre") ?? "").trim() : nombrePuesto;
     const encargado = tienePuestosFijos ? puestoAEncargado.get(puesto) : (fd.get("encargado") as string | null) || undefined;
     setGuardandoFicha(true);
@@ -772,12 +762,7 @@ export default function EquiposPage() {
         const json = await res.json();
         if (!json.ok) { setError(json.error); return; }
       } else {
-        const max = tienePuestosFijos ? puestoAMax.get(puestoNuevo) ?? 3 : 3;
-        const ocupado = conteoPorPuesto.get(puestoNuevo) ?? 0;
-        if (ocupado >= max) {
-          setError(`"${puestoNuevo}" ya tiene ${max} persona${max === 1 ? "" : "s"} asignada${max === 1 ? "" : "s"} — ese es el máximo por puesto.`);
-          return;
-        }
+        // 15-dic, José (voz): sin tope duro al asignar — ver nota en crearFicha.
         const encargado = tienePuestosFijos ? puestoAEncargado.get(puestoNuevo) : undefined;
         if (actual) {
           const res = await fetch(`/api/fichas-servicio/${actual.fichaId}`, {
@@ -807,11 +792,24 @@ export default function EquiposPage() {
   }
 
   async function editarNombreFicha(id: number, nombre: string) {
-    const res = await fetch(`/api/fichas-servicio/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nombre }),
-    });
+    // 15-dic, José (voz): si deja el nombre en blanco, liberar el puesto de
+    // verdad (borrar la fila) en vez de dejar una fila "fantasma" con nombre
+    // vacío que sigue ocupando el cupo.
+    const res = nombre.trim()
+      ? await fetch(`/api/fichas-servicio/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre }),
+        })
+      : await fetch(`/api/fichas-servicio/${id}`, { method: "DELETE" });
+    const json = await res.json();
+    if (!json.ok) { setError(json.error); return; }
+    await cargarFicha(area, servicio, fechaFicha);
+  }
+
+  async function eliminarPuestoFicha(id: number) {
+    setError(null);
+    const res = await fetch(`/api/fichas-servicio/${id}`, { method: "DELETE" });
     const json = await res.json();
     if (!json.ok) { setError(json.error); return; }
     await cargarFicha(area, servicio, fechaFicha);
@@ -1715,11 +1713,13 @@ export default function EquiposPage() {
                     {bloquesArea.map((b) => (
                       <optgroup key={b.bloque} label={b.bloque}>
                         {b.puestos.map((pu) => {
+                          // Sin tope duro (José, 15-dic): "completo" es solo
+                          // informativo — igual se puede elegir y sumar a alguien más.
                           const ocupado = conteoPorPuesto.get(pu.puesto) ?? 0;
-                          const lleno = ocupado >= pu.max && actual?.puesto !== pu.puesto;
+                          const completo = ocupado >= pu.max && actual?.puesto !== pu.puesto;
                           return (
-                            <option key={pu.puesto} value={pu.puesto} disabled={lleno}>
-                              {pu.puesto}{lleno ? " (completo)" : ""}
+                            <option key={pu.puesto} value={pu.puesto}>
+                              {pu.puesto}{completo ? ` (ya tiene ${ocupado})` : ""}
                             </option>
                           );
                         })}
@@ -2035,7 +2035,7 @@ export default function EquiposPage() {
         <p className="muted">Sin puestos cargados para {servicio} · {fechaFicha}.</p>
       )}
       {ficha?.map((f) => (
-        <div className="fila" key={f.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10, alignItems: "center" }}>
+        <div className="fila" key={f.id} style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 10, alignItems: "center" }}>
           <div style={{ overflow: "hidden" }}>
             <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{f.puesto}</div>
             {f.encargado && <div className="muted" style={{ fontSize: "0.78rem" }}>{f.encargado}</div>}
@@ -2049,6 +2049,24 @@ export default function EquiposPage() {
               if (e.target.value !== (f.nombre ?? "")) editarNombreFicha(f.id, e.target.value);
             }}
           />
+          <button
+            type="button"
+            onClick={() => eliminarPuestoFicha(f.id)}
+            aria-label={`Quitar a ${f.nombre || "esta persona"} de "${f.puesto}" y liberar el puesto`}
+            title="Liberar este puesto"
+            style={{
+              width: 44, height: 44, flexShrink: 0, display: "grid", placeItems: "center",
+              background: "none", border: "1px solid var(--line)", borderRadius: 8,
+              color: "var(--muted)", cursor: "pointer",
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+            </svg>
+          </button>
         </div>
       ))}
     </div>
