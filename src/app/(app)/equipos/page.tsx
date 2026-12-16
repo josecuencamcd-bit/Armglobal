@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AREAS, TALLAS, proximaFecha } from "@/lib/sesiones";
 import { useCampus } from "@/lib/campus-context";
 import { VolverAdministracion } from "@/lib/volver-admin";
-import { AREAS_DISPONIBILIDAD, ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
+import { AREAS_DISPONIBILIDAD, ENCUENTRO_DE_SERVICIO, SERVICIO_DE_ENCUENTRO } from "@/lib/disponibilidad";
 import { FONDO_AREAS, esFin, esResponsable, esPastorC, esAppAdmin, fondosMios } from "@/lib/visibilidad-modulos";
 import { bloquesDeArea, AREAS_CON_PUESTOS_FIJOS, type BloqueFicha } from "@/lib/ficha-puestos";
 
@@ -1273,7 +1273,18 @@ export default function EquiposPage() {
                 type="button"
                 className="chip"
                 aria-pressed={revelado === e.clave}
-                onClick={() => setRevelado((v) => (v === e.clave ? null : e.clave))}
+                onClick={() => {
+                  setRevelado((v) => (v === e.clave ? null : e.clave));
+                  // 16-dic, José: tocar un día de la encuesta tiene que
+                  // llevar la ficha de abajo ("Posiciones para...") a ESE
+                  // mismo encuentro — antes solo mostraba/ocultaba los
+                  // nombres y dejaba Servicio/Fecha sin tocar, por eso
+                  // parecía abrir "otra fecha" al seleccionar personas.
+                  const s = SERVICIO_DE_ENCUENTRO[e.clave] as (typeof SERVICIOS)[number] | undefined;
+                  if (s) setServicio(s);
+                  setFechaTocada(true);
+                  setFechaFicha(e.fecha);
+                }}
               >
                 {e.etiqueta.replace(/^\w+ /, "")}: {e.disponibles.length} disponibles
               </button>
