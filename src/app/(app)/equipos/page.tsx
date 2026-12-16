@@ -1196,37 +1196,9 @@ export default function EquiposPage() {
         <div className="eco-card"><span>Años en la iglesia (prom.)</span><b>{promIglesia ?? "—"}</b></div>
         <div className="eco-card"><span>Años sirviendo (prom.)</span><b>{promServicio ?? "—"}</b></div>
       </div>
-
-      {proximosCumples.length > 0 && (
-        <div className="tarjeta" style={{ marginBottom: 16 }}>
-          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>CUMPLEAÑOS PRÓXIMOS</p>
-          {proximosCumples.map(({ i, dias }) => (
-            <p key={i.id} style={{ margin: "4px 0", fontSize: "0.85rem" }}>
-              {i.nombre} <span className="muted">· {dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`}</span>
-            </p>
-          ))}
-        </div>
-      )}
-
-      {porRol.size > 0 && (
-        <div className="tarjeta" style={{ marginBottom: 16 }}>
-          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>QUÉ HACE CADA UNO</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {[...porRol.entries()].map(([rol, personas]) => (
-              <span
-                key={rol}
-                title={personas.map((p) => p.nombre).join(", ")}
-                style={{
-                  background: "var(--glass-2)", border: "1px solid var(--hud-line)", borderRadius: 999,
-                  fontSize: "0.78rem", padding: "5px 10px", fontWeight: 600,
-                }}
-              >
-                {rol} · {personas.length}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* 16-dic, José (foto marcada): "Cumpleaños próximos" y "Qué hace cada
+          uno" no deben quedar aquí arriba, bloqueando el camino a la
+          encuesta/ficha — se movieron adentro de "Voluntarios" (más abajo). */}
 
 
       <h2 className="titulo" style={{ fontSize: "1.05rem", marginTop: 28 }}>
@@ -1772,6 +1744,36 @@ export default function EquiposPage() {
           Voluntarios ({activos.length})
         </summary>
         <div style={{ marginTop: 12 }}>
+      {proximosCumples.length > 0 && (
+        <div className="tarjeta" style={{ marginBottom: 16 }}>
+          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>CUMPLEAÑOS PRÓXIMOS</p>
+          {proximosCumples.map(({ i, dias }) => (
+            <p key={i.id} style={{ margin: "4px 0", fontSize: "0.85rem" }}>
+              {i.nombre} <span className="muted">· {dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`}</span>
+            </p>
+          ))}
+        </div>
+      )}
+
+      {porRol.size > 0 && (
+        <div className="tarjeta" style={{ marginBottom: 16 }}>
+          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>QUÉ HACE CADA UNO</p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {[...porRol.entries()].map(([rol, personas]) => (
+              <span
+                key={rol}
+                title={personas.map((p) => p.nombre).join(", ")}
+                style={{
+                  background: "var(--glass-2)", border: "1px solid var(--hud-line)", borderRadius: 999,
+                  fontSize: "0.78rem", padding: "5px 10px", fontWeight: 600,
+                }}
+              >
+                {rol} · {personas.length}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
       <button
         className="boton"
         style={{ marginBottom: 16 }}
