@@ -1334,8 +1334,11 @@ export default function EquiposPage() {
         <p className="muted">Sin integrantes activos en {area} · {campus}.</p>
       )}
       {lista?.filter((i) => i.estado === "Activo").map((i) => {
+        // 16-dic, José (voz): "qué hace" (profesión/ocupación) es del perfil
+        // de la persona, no de esta lista de equipo — se ve mal mezclado
+        // (ej. "ama de casa" junto a "voluntario"). No se borra el dato, solo
+        // se deja de mostrar acá.
         const sub = [
-          i.profesion,
           i.rol_servicio,
           `${i.anos_servicio ?? 0} ${i.anos_servicio === 1 ? "año" : "años"} sirviendo`,
           `${i.anos_iglesia ?? 0} ${i.anos_iglesia === 1 ? "año" : "años"} en la iglesia`,
@@ -1346,28 +1349,31 @@ export default function EquiposPage() {
           width: "auto", padding: "7px 12px", fontSize: "0.8rem", fontWeight: 500,
         };
         return (
-        <div key={i.id}>
-          <div className="fila" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-            <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-              <AvatarIntegrante nombre={i.nombre} foto={i.foto_url} />
-              <div>
-              <div>
-                {i.nombre}
-                {i.es_extra && (
-                  <span
-                    className="chip"
-                    style={{ marginLeft: 8, fontSize: "0.72rem", padding: "2px 8px", minHeight: "auto", verticalAlign: "middle" }}
-                  >
-                    Equipo adicional · principal: {i.area}
-                  </span>
-                )}
-              </div>
+        // 16-dic, José (voz): con 30 integrantes, tener todas las tarjetas
+        // siempre desplegadas obliga a scrollear mucho — ahora cada persona
+        // parte colapsada (solo foto + nombre) y se despliega al tocarla.
+        <details key={i.id} className="fila" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+          <summary style={{ display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
+            <AvatarIntegrante nombre={i.nombre} foto={i.foto_url} />
+            <span>
+              {i.nombre}
+              {i.es_extra && (
+                <span
+                  className="chip"
+                  style={{ marginLeft: 8, fontSize: "0.72rem", padding: "2px 8px", minHeight: "auto", verticalAlign: "middle" }}
+                >
+                  Equipo adicional · principal: {i.area}
+                </span>
+              )}
+            </span>
+          </summary>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 8 }}>
+            <div>
               <div className="muted" style={{ fontSize: "0.78rem" }}>{sub}</div>
               {(i.telefono || i.correo) && <div className="muted" style={{ fontSize: "0.76rem" }}>{i.telefono || i.correo}</div>}
               {i.equipos_extra.length > 0 && (
                 <div className="muted" style={{ fontSize: "0.76rem" }}>También sirve en: {i.equipos_extra.join(", ")}</div>
               )}
-              </div>
             </div>
             <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               <button
@@ -1564,7 +1570,7 @@ export default function EquiposPage() {
               </button>
             </form>
           )}
-        </div>
+        </details>
         );
       })}
 
