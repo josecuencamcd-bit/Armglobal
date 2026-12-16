@@ -718,20 +718,6 @@ export default function EquiposPage() {
     await cargarFicha(area, servicio, fechaFicha);
   }
 
-  // 15-dic, José (voz): en vez de ir puesto por puesto, mostrar de una vez
-  // la lista de DISPONIBLES para ese encuentro y, al lado de cada nombre,
-  // un selector con el puesto que tiene asignado — así se ve de un vistazo
-  // quién falta y nadie queda repetido. Aplica a cualquier equipo con
-  // encuesta de disponibilidad, no solo a los de puestos fijos.
-  const conteoPorPuesto = useMemo(() => {
-    const mapa = new Map<string, number>();
-    for (const f of ficha ?? []) {
-      const clave = f.puesto.trim();
-      mapa.set(clave, (mapa.get(clave) ?? 0) + 1);
-    }
-    return mapa;
-  }, [ficha]);
-
   const asignacionPorPersona = useMemo(() => {
     const mapa = new Map<number, { fichaId: number; puesto: string }>();
     for (const i of lista ?? []) {
@@ -747,6 +733,16 @@ export default function EquiposPage() {
     const clave = ENCUENTRO_DE_SERVICIO[servicio];
     return resumen?.porEncuentro.find((e) => e.clave === clave)?.disponibles ?? [];
   }, [resumen, servicio]);
+
+  // 16-dic, José (voz): al revés de lo anterior — por cada POSICIÓN de la
+  // ficha, un desplegable con los nombres que se postularon (disponibles),
+  // no al revés (persona → puesto). Para eso necesito poder buscar al
+  // disponible por su nombre.
+  const disponiblePorNombre = useMemo(() => {
+    const m = new Map<string, PersonaDisponible>();
+    for (const p of disponiblesParaAsignar) m.set(p.nombre.trim().toLowerCase(), p);
+    return m;
+  }, [disponiblesParaAsignar]);
 
   const [asignandoId, setAsignandoId] = useState<number | null>(null);
 
@@ -1671,62 +1667,105 @@ export default function EquiposPage() {
         </div>
       )}
 
-      {/* 15-dic, José (voz): en vez de ir agregando puesto por puesto, de
-          una vez la lista de quién respondió disponible para ESTE
-          encuentro, y al lado de cada nombre el puesto que tiene asignado
-          — se ve de un vistazo quién falta y nadie queda repetido. */}
+      {/* 16-dic, José (voz): al presionar el día, mostrar TODAS las
+          posiciones de la ficha, y al lado de cada una un desplegable con
+          los nombres que se postularon (disponibles) para asignarlos ahí
+          mismo — al revés de lo anterior (que era persona → puesto). */}
       {!AREAS_SOLO_LISTADO.has(area) && puedeArmarFichaAqui && AREAS_DISPONIBILIDAD.includes(area as (typeof AREAS_DISPONIBILIDAD)[number]) && (
-        <div className="tarjeta" style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="tarjeta" style={{ marginBottom: 16, display: "flex", flexDirection: "column", gap: 10 }}>
           <div style={{ fontWeight: 600, fontSize: "0.9rem" }}>
-            Disponibles para {servicio} · {fechaLegibleFicha(fechaFicha)}
+            Posiciones para {servicio} · {fechaLegibleFicha(fechaFicha)}
           </div>
           {disponiblesParaAsignar.length === 0 && (
             <p className="muted" style={{ fontSize: "0.82rem" }}>
-              Nadie respondió disponible para este encuentro todavía — puedes agregar igual con &quot;Agregar puesto&quot; más abajo.
+              Nadie respondió disponible para este encuentro todavía — puedes igual escribir un nombre abajo.
             </p>
           )}
-          {disponiblesParaAsignar.map((p) => {
-            const actual = asignacionPorPersona.get(p.id);
-            return (
-              <div
-                className="fila"
-                key={p.id}
-                style={{ gap: 10, display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center" }}
-              >
-                <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {p.nombre}
-                  {actual && (
-                    <span className="muted" style={{ fontSize: "0.72rem", display: "block" }}>
-                      {actual.puesto}
-                    </span>
-                  )}
-                </div>
-                {tienePuestosFijos ? (
-                  <select
-                    className="input-suelto"
-                    value={actual?.puesto ?? ""}
-                    disabled={asignandoId === p.id}
-                    onChange={(e) => asignarDesdeDisponibles(p, e.target.value)}
-                    style={{ width: 190, fontSize: "0.82rem" }}
-                  >
-                    <option value="">— asignar puesto —</option>
-                    {bloquesArea.map((b) => (
-                      <optgroup key={b.bloque} label={b.bloque}>
-                        {b.puestos.map((pu) => {
-                          // Sin tope duro (José, 15-dic): "completo" es solo
-                          // informativo — igual se puede elegir y sumar a alguien más.
-                          const ocupado = conteoPorPuesto.get(pu.puesto) ?? 0;
-                          const completo = ocupado >= pu.max && actual?.puesto !== pu.puesto;
-                          return (
-                            <option key={pu.puesto} value={pu.puesto}>
-                              {pu.puesto}{completo ? ` (ya tiene ${ocupado})` : ""}
-                            </option>
-                          );
-                        })}
-                      </optgroup>
-                    ))}
-                  </select>
-                ) : (
+          {tienePuestosFijos ? (
+            bloquesArea.map((b) => (
+              <div key={b.bloque}>
+                <div className="muted" style={{ fontWeight: 600, fontSize: "0.78rem", marginBottom: 4 }}>{b.bloque}</div>
+                {b.puestos.map((pu) => {
+                  const asignados = (ficha ?? []).filter((f) => f.puesto.trim() === pu.puesto);
+                  return (
+                    <div key={pu.puesto} style={{ marginBottom: 8 }}>
+                      <div style={{ fontSize: "0.82rem", fontWeight: 500, marginBottom: 4 }}>{pu.puesto}</div>
+                      {asignados.map((f) => (
+                        <div className="fila" key={f.id} style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
+                          <select
+                            className="input-suelto"
+                            value={f.nombre ?? ""}
+                            onChange={(e) => {
+                              if (!e.target.value) eliminarPuestoFicha(f.id);
+                              else editarNombreFicha(f.id, e.target.value);
+                            }}
+                            style={{ fontSize: "0.82rem" }}
+                          >
+                            <option value="">— quitar de este puesto —</option>
+                            {f.nombre && !disponiblePorNombre.has(f.nombre.trim().toLowerCase()) && (
+                              <option value={f.nombre}>{f.nombre} (no está en disponibles)</option>
+                            )}
+                            {disponiblesParaAsignar.map((p) => (
+                              <option key={p.id} value={p.nombre}>{p.nombre}</option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => eliminarPuestoFicha(f.id)}
+                            aria-label={`Quitar a ${f.nombre || "esta persona"} de "${pu.puesto}"`}
+                            title="Liberar este puesto"
+                            style={{
+                              width: 44, height: 44, flexShrink: 0, display: "grid", placeItems: "center",
+                              background: "none", border: "1px solid var(--line)", borderRadius: 8,
+                              color: "var(--muted)", cursor: "pointer",
+                            }}
+                          >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                              <path d="M10 11v6M14 11v6" />
+                              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                            </svg>
+                          </button>
+                        </div>
+                      ))}
+                      <select
+                        className="input-suelto"
+                        value=""
+                        disabled={asignandoId !== null}
+                        onChange={(e) => {
+                          const p = disponiblePorNombre.get(e.target.value.trim().toLowerCase());
+                          if (p) asignarDesdeDisponibles(p, pu.puesto);
+                        }}
+                        style={{ fontSize: "0.82rem" }}
+                      >
+                        <option value="">+ agregar a alguien disponible —</option>
+                        {disponiblesParaAsignar.map((p) => (
+                          <option key={p.id} value={p.nombre}>{p.nombre}</option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            ))
+          ) : (
+            disponiblesParaAsignar.map((p) => {
+              const actual = asignacionPorPersona.get(p.id);
+              return (
+                <div
+                  className="fila"
+                  key={p.id}
+                  style={{ gap: 10, display: "grid", gridTemplateColumns: "1fr auto", alignItems: "center" }}
+                >
+                  <div style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {p.nombre}
+                    {actual && (
+                      <span className="muted" style={{ fontSize: "0.72rem", display: "block" }}>
+                        {actual.puesto}
+                      </span>
+                    )}
+                  </div>
                   <input
                     className="input-suelto"
                     key={`${p.id}-${actual?.puesto ?? ""}`}
@@ -1736,10 +1775,10 @@ export default function EquiposPage() {
                     style={{ width: 190, fontSize: "0.82rem" }}
                     onBlur={(e) => asignarDesdeDisponibles(p, e.target.value.trim())}
                   />
-                )}
-              </div>
-            );
-          })}
+                </div>
+              );
+            })
+          )}
         </div>
       )}
 
