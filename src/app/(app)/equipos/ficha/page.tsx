@@ -100,8 +100,11 @@ type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
  * empareja de a 2 por fila como siempre. */
 function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
   return (
-    <div>
-      <div style={{ background: b.color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a", borderTop: "none" }}>
+    // 16-dic, José: entre un recuadro de color y el siguiente debe verse una
+    // línea blanca completa de separación, no quedar pegados — cada bloque
+    // ahora trae su propio margen y su propio borde superior.
+    <div style={{ marginTop: 8 }}>
+      <div style={{ background: b.color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
         {b.bloque}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr" }}>
@@ -162,8 +165,8 @@ function BloqueLibre({
   const encargadoArea = entry.puestos.find((p) => p.encargado)?.encargado || "—";
   const filas = entry.puestos.flatMap((p) => pares(p.nombres, 2).map((par) => ({ puesto: p.puesto, par })));
   return (
-    <div>
-      <div style={{ background: color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a", borderTop: "none" }}>
+    <div style={{ marginTop: 8 }}>
+      <div style={{ background: color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
         {entry.area}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr" }}>
@@ -219,9 +222,17 @@ const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
  * historial real de lo ya escrito. */
 const CAMPOS_CON_PASTORES_MINISTROS = new Set<keyof NonNullable<Cabecera>>(["predicador", "siembra"]);
 
+const MESES = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+// 16-dic, José (foto de la ficha real): la fecha va con el mes escrito
+// ("20-diciembre-2026"), no en formato dd/mm/aaaa.
 function fechaLegible(iso: string): string {
   const [y, m, d] = iso.split("-");
-  return `${d}/${m}/${y}`;
+  const dia = String(Number(d));
+  const mes = MESES[Number(m) - 1] ?? m;
+  return `${dia}-${mes}-${y}`;
 }
 
 type PerfilRoles = { roles: string[] };
@@ -610,26 +621,26 @@ function FichaCompletaInner() {
                   arm <span style={{ fontWeight: 800 }}>global</span>
                 </div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", columnGap: 16, fontSize: 11.5 }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Fecha:</b><span>{fechaLegible(fecha)}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Pastores:</b><span>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Administradores de Campus:</b><span>{c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}</span>
-                  </div>
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Horario:</b><span>{c?.horario || "—"}</span>
-                  </div>
-                  <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Líderes de Voluntarios:</b>
-                    <span>{vacio(c?.cabecera?.lider_voluntariado)}</span>
-                  </div>
+              {/* 16-dic, José: el membrete no debe quedar pegado al borde
+                  izquierdo — en la planilla real, Fecha/Pastores/
+                  Administradores quedan centrados como bloque, con su
+                  valor justo al lado del rótulo (no estirado a todo el
+                  ancho). Por eso ahora es una tabla centrada de 4
+                  columnas (rótulo/valor/rótulo/valor) en vez de dos
+                  columnas de ancho completo. */}
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 5, fontSize: 11.5 }}>
+                  <b>Fecha:</b><span>{fechaLegible(fecha)}</span>
+                  <b style={{ marginLeft: 18 }}>Horario:</b><span>{c?.horario || "—"}</span>
+
+                  <b>Pastores:</b><span>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
+                  <b style={{ marginLeft: 18 }}>Líderes de Voluntarios:</b>
+                  <span>{vacio(c?.cabecera?.lider_voluntariado)}</span>
+
+                  <b>Administradores de Campus:</b>
+                  <span style={{ gridColumn: "span 3" }}>
+                    {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
+                  </span>
                 </div>
               </div>
             </div>
@@ -661,10 +672,10 @@ function FichaCompletaInner() {
             {bloquesCatalogo.filter((b) => b.area === "Conexión").map((b) => (
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
-            {bloquesCatalogo.filter((b) => b.bloque === "Sala de Bebés").map((b) => (
+            {bloquesCatalogo.filter((b) => b.bloque === "Salita de Bebés").map((b) => (
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
-            <div style={{ background: "#d7c9ee", fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", border: "1px solid #1a1a1a", borderTop: "none" }}>
+            <div style={{ background: "#d7c9ee", fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", border: "1px solid #1a1a1a", marginTop: 8 }}>
               Encargados Ministerios Kids &amp; Tweens:
             </div>
             {bloquesCatalogo.filter((b) => b.bloque === "AR Kids" || b.bloque === "AR Tweens").map((b) => (
@@ -682,7 +693,8 @@ function FichaCompletaInner() {
                 solo la foto: Vol. 1/Vol. 2 de Stand Oración SÍ llevan
                 nombre real; los "Vol. N" de Stand APLC son solo un rótulo,
                 siempre vacíos en la planilla real). */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "2px solid #1a1a1a" }}>
+            <div style={{ border: "1px solid #1a1a1a", marginTop: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
               <div style={{ padding: "8px 12px", borderRight: "1px solid #1a1a1a", lineHeight: 1.7 }}>
                 <div><b>Predicador:</b> {vacio(c?.predicador)}</div>
                 <div><b>Siembra, Info y Despedida:</b> {vacio(c?.siembra)} / {vacio(c?.despedida)}</div>
@@ -711,6 +723,7 @@ function FichaCompletaInner() {
                   <div>Punto de siembra: {vacio(c?.cabecera?.punto_siembra)}</div>
                 </CajaPie>
               </div>
+            </div>
             </div>
 
             <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0", borderTop: "1px solid #1a1a1a" }}>

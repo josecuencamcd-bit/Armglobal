@@ -69,11 +69,14 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     puestos: [{ puesto: "Conexión", max: 4 }],
   },
   {
+    // 16-dic, José (foto de la ficha real del 20-dic): el encabezado dice
+    // "SALITA DE BEBÉS" (no "Sala de Bebés") y el puesto "Sala de bebés:"
+    // (minúscula, con dos puntos) — se corrige para que quede idéntico.
     area: "Kids",
-    bloque: "Sala de Bebés",
+    bloque: "Salita de Bebés",
     encargado: "Pra. Mariana Varela",
     color: "#9fd6cc",
-    puestos: [{ puesto: "Sala de Bebés", max: 2 }],
+    puestos: [{ puesto: "Sala de bebés:", max: 2 }],
   },
   {
     area: "Kids",

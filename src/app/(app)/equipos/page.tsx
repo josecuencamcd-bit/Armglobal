@@ -1228,351 +1228,6 @@ export default function EquiposPage() {
         </div>
       )}
 
-      <button
-        className="boton"
-        style={{ marginBottom: 16 }}
-        onClick={() => {
-          setMostrarForm((v) => !v);
-          setNombreNuevo("");
-          setResultadosBusqueda([]);
-        }}
-      >
-        {mostrarForm ? "Cerrar" : "Agregar integrante"}
-      </button>
-
-      {mostrarForm && (
-        <form className="tarjeta" action={(fd) => crear(fd)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <div className="campo">
-            <div className="buscador">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <input
-                name="nombre"
-                required
-                value={nombreNuevo}
-                onChange={(e) => setNombreNuevo(e.target.value)}
-                placeholder="Buscar"
-                autoComplete="off"
-              />
-            </div>
-            {buscandoPersona && <p className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Buscando…</p>}
-            {!buscandoPersona && resultadosBusqueda.length > 0 && (
-              <div className="tarjeta" style={{ marginTop: 8, padding: 10, display: "flex", flexDirection: "column", gap: 4 }}>
-                <p className="muted" style={{ fontSize: "0.78rem", margin: 0 }}>
-                  Ya existe en otro equipo — toca para agregarla a {area} también, sin duplicarla:
-                </p>
-                {resultadosBusqueda.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="fila"
-                    style={{
-                      justifyContent: "flex-start", width: "100%", background: "none",
-                      border: "none", borderBottom: "1px solid var(--line)", font: "inherit",
-                      color: "inherit", cursor: "pointer", textAlign: "left",
-                    }}
-                    disabled={vinculando}
-                    onClick={() => vincularExistente(p)}
-                  >
-                    {p.nombre} <span className="muted" style={{ fontSize: "0.75rem", marginLeft: 6 }}>({p.area})</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="campo">
-            <label>Teléfono</label>
-            <input name="telefono" />
-          </div>
-          <div className="campo">
-            <label>Correo</label>
-            <input name="correo" type="email" />
-          </div>
-          <div className="campo">
-            <label>Fecha de nacimiento (opcional)</label>
-            <input name="nacimiento" type="date" />
-          </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <div className="campo" style={{ flex: 1 }}>
-              <label>Años en la iglesia</label>
-              <input name="anos_iglesia" type="number" min={0} max={120} />
-            </div>
-            <div className="campo" style={{ flex: 1 }}>
-              <label>Años sirviendo</label>
-              <input name="anos_servicio" type="number" min={0} max={120} />
-            </div>
-          </div>
-          <div className="campo">
-            <label>Qué hace / rol de servicio (opcional)</label>
-            <input name="rol_servicio" placeholder="Ej: Sonido, Cámaras, Bienvenida…" />
-          </div>
-          <div style={{ display: "flex", gap: 10 }}>
-            <div className="campo" style={{ flex: 1 }}>
-              <label>Talla polera</label>
-              <select name="talla_polera" defaultValue="">
-                <option value="">—</option>
-                {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </div>
-            <div className="campo" style={{ flex: 1 }}>
-              <label>Talla polerón</label>
-              <select name="talla_poleron" defaultValue="">
-                <option value="">—</option>
-                {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
-            </div>
-          </div>
-          <button className="boton" type="submit" disabled={guardando}>
-            {guardando ? "Guardando…" : "Agregar"}
-          </button>
-        </form>
-      )}
-
-      {lista?.filter((i) => i.estado === "Activo").length === 0 && (
-        <p className="muted">Sin integrantes activos en {area} · {campus}.</p>
-      )}
-      {lista?.filter((i) => i.estado === "Activo").map((i) => {
-        // 16-dic, José (voz): "qué hace" (profesión/ocupación) es del perfil
-        // de la persona, no de esta lista de equipo — se ve mal mezclado
-        // (ej. "ama de casa" junto a "voluntario"). No se borra el dato, solo
-        // se deja de mostrar acá.
-        const sub = [
-          i.rol_servicio,
-          `${i.anos_servicio ?? 0} ${i.anos_servicio === 1 ? "año" : "años"} sirviendo`,
-          `${i.anos_iglesia ?? 0} ${i.anos_iglesia === 1 ? "año" : "años"} en la iglesia`,
-          i.talla_polera ? `Polera ${i.talla_polera}` : null,
-          i.talla_poleron ? `Polerón ${i.talla_poleron}` : null,
-        ].filter(Boolean).join(" · ");
-        const botonCompacto: CSSProperties = {
-          width: "auto", padding: "7px 12px", fontSize: "0.8rem", fontWeight: 500,
-        };
-        return (
-        // 16-dic, José (voz): con 30 integrantes, tener todas las tarjetas
-        // siempre desplegadas obliga a scrollear mucho — ahora cada persona
-        // parte colapsada (solo foto + nombre) y se despliega al tocarla.
-        <details key={i.id} className="fila" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
-          <summary style={{ display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
-            <AvatarIntegrante nombre={i.nombre} foto={i.foto_url} />
-            <span>
-              {i.nombre}
-              {i.es_extra && (
-                <span
-                  className="chip"
-                  style={{ marginLeft: 8, fontSize: "0.72rem", padding: "2px 8px", minHeight: "auto", verticalAlign: "middle" }}
-                >
-                  Equipo adicional · principal: {i.area}
-                </span>
-              )}
-            </span>
-          </summary>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 8 }}>
-            <div>
-              <div className="muted" style={{ fontSize: "0.78rem" }}>{sub}</div>
-              {(i.telefono || i.correo) && <div className="muted" style={{ fontSize: "0.76rem" }}>{i.telefono || i.correo}</div>}
-              {i.equipos_extra.length > 0 && (
-                <div className="muted" style={{ fontSize: "0.76rem" }}>También sirve en: {i.equipos_extra.join(", ")}</div>
-              )}
-            </div>
-            <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-              <button
-                className="boton-secundario"
-                style={botonCompacto}
-                onClick={() => setEditando(editando?.id === i.id ? null : i)}
-              >
-                {editando?.id === i.id ? "Cerrar" : "Editar"}
-              </button>
-              <button
-                className="boton-secundario"
-                style={botonCompacto}
-                onClick={() => { setErrorMerch(null); setPidiendoMerch(pidiendoMerch === i.id ? null : i.id); }}
-              >
-                {pidiendoMerch === i.id ? "Cerrar" : "Pedir polera"}
-              </button>
-              {!bajasPendientes.has(i.id) && (
-                <button
-                  className="boton-peligro"
-                  style={botonCompacto}
-                  onClick={() => setPidiendoBaja(pidiendoBaja === i.id ? null : i.id)}
-                >
-                  Dar de baja
-                </button>
-              )}
-            </span>
-          </div>
-          {bajasPendientes.has(i.id) && (
-            <p className="muted" style={{ fontSize: "0.78rem", margin: "-6px 0 10px" }}>
-              Solicitud de baja pendiente de aprobación.
-            </p>
-          )}
-          {pidiendoMerch === i.id && (
-            <form
-              className="tarjeta"
-              style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 10 }}
-              action={(fd) => pedirMerch(i, fd)}
-            >
-              {errorMerch && <p className="aviso">{errorMerch}</p>}
-              <div style={{ display: "flex", gap: 10 }}>
-                <div className="campo" style={{ flex: 1 }}>
-                  <label>Prenda</label>
-                  <select name="tipo" defaultValue="Polera">
-                    <option value="Polera">Polera</option>
-                    <option value="Polerón">Polerón</option>
-                  </select>
-                </div>
-                <div className="campo" style={{ flex: 1 }}>
-                  <label>Talla</label>
-                  <select name="talla" defaultValue={i.talla_polera ?? i.talla_poleron ?? "M"}>
-                    {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div className="campo" style={{ width: 80 }}>
-                  <label>Cant.</label>
-                  <input name="cantidad" type="number" min={1} max={50} defaultValue={1} />
-                </div>
-              </div>
-              <div className="campo">
-                <label>Cómo se pagó</label>
-                <select name="metodo_pago" defaultValue="Efectivo">
-                  <option value="Efectivo">Efectivo</option>
-                  <option value="Transferencia">Transferencia</option>
-                </select>
-              </div>
-              <div className="campo">
-                <label>Comprobante de pago (foto, opcional)</label>
-                <input name="comprobante" type="file" accept="image/*" capture="environment" />
-              </div>
-              <button className="boton" type="submit" disabled={enviandoMerch}>
-                {enviandoMerch ? "Enviando…" : "Enviar solicitud a Merch"}
-              </button>
-            </form>
-          )}
-          {pidiendoBaja === i.id && (
-            <form
-              className="tarjeta"
-              style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 10 }}
-              action={(fd) => solicitarBaja(i, String(fd.get("motivo") ?? ""))}
-            >
-              <div className="campo">
-                <label>Motivo de la baja</label>
-                <input name="motivo" required autoFocus />
-              </div>
-              <button className="boton-peligro" type="submit" disabled={enviandoBaja}>
-                {enviandoBaja ? "Enviando…" : "Enviar solicitud"}
-              </button>
-            </form>
-          )}
-          {editando?.id === i.id && (
-            <form className="tarjeta" action={(fd) => guardarEdicion(fd)} style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 10 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <AvatarIntegrante nombre={i.nombre} foto={i.foto_url} size={56} />
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                  <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.8rem", cursor: "pointer" }}>
-                    {subiendoFoto === i.id ? "Subiendo…" : i.foto_url ? "Cambiar foto" : "Agregar foto"}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      disabled={subiendoFoto === i.id}
-                      style={{ display: "none" }}
-                      onChange={(e) => { const f = e.target.files?.[0]; if (f) subirFotoIntegrante(i.id, f); e.target.value = ""; }}
-                    />
-                  </label>
-                  {i.foto_url && (
-                    <button
-                      type="button"
-                      className="boton-peligro"
-                      style={{ width: "auto", fontSize: "0.8rem" }}
-                      disabled={subiendoFoto === i.id}
-                      onClick={() => quitarFotoIntegrante(i.id)}
-                    >
-                      Quitar foto
-                    </button>
-                  )}
-                </div>
-              </div>
-              {errorFoto && <p className="aviso" style={{ margin: 0 }}>{errorFoto}</p>}
-              <div className="campo">
-                <label>Nombre</label>
-                <input name="nombre" defaultValue={i.nombre} required />
-              </div>
-              <div className="campo">
-                <label>Teléfono</label>
-                <input name="telefono" defaultValue={i.telefono ?? ""} />
-              </div>
-              <div className="campo">
-                <label>Correo</label>
-                <input name="correo" type="email" defaultValue={i.correo ?? ""} />
-              </div>
-              <div className="campo">
-                <label>Área</label>
-                <select name="area" defaultValue={i.area}>
-                  {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
-                </select>
-              </div>
-              <div className="campo">
-                <label>También sirve en (equipos adicionales)</label>
-                <div className="chips">
-                  {AREAS.filter((a) => a !== i.area).map((a) => (
-                    <label
-                      key={a}
-                      className="chip"
-                      style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}
-                    >
-                      <input
-                        type="checkbox"
-                        name="equipos_extra"
-                        value={a}
-                        defaultChecked={i.equipos_extra.includes(a)}
-                        style={{ margin: 0 }}
-                      />
-                      {a}
-                    </label>
-                  ))}
-                </div>
-              </div>
-              <div className="campo">
-                <label>Fecha de nacimiento (opcional)</label>
-                <input name="nacimiento" type="date" defaultValue={i.nacimiento ?? ""} />
-              </div>
-              <div style={{ display: "flex", gap: 10 }}>
-                <div className="campo" style={{ flex: 1 }}>
-                  <label>Años en la iglesia</label>
-                  <input name="anos_iglesia" type="number" min={0} max={120} defaultValue={i.anos_iglesia ?? ""} />
-                </div>
-                <div className="campo" style={{ flex: 1 }}>
-                  <label>Años sirviendo</label>
-                  <input name="anos_servicio" type="number" min={0} max={120} defaultValue={i.anos_servicio ?? ""} />
-                </div>
-              </div>
-              <div className="campo">
-                <label>Qué hace / rol de servicio (opcional)</label>
-                <input name="rol_servicio" defaultValue={i.rol_servicio ?? ""} placeholder="Ej: Sonido, Cámaras, Bienvenida…" />
-              </div>
-              <div style={{ display: "flex", gap: 10 }}>
-                <div className="campo" style={{ flex: 1 }}>
-                  <label>Talla polera</label>
-                  <select name="talla_polera" defaultValue={i.talla_polera ?? ""}>
-                    <option value="">—</option>
-                    {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div className="campo" style={{ flex: 1 }}>
-                  <label>Talla polerón</label>
-                  <select name="talla_poleron" defaultValue={i.talla_poleron ?? ""}>
-                    <option value="">—</option>
-                    {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-              </div>
-              <button className="boton" type="submit" disabled={guardandoEdit}>
-                {guardandoEdit ? "Guardando…" : "Guardar cambios"}
-              </button>
-            </form>
-          )}
-        </details>
-        );
-      })}
 
       <h2 className="titulo" style={{ fontSize: "1.05rem", marginTop: 28 }}>
         {AREAS_SOLO_LISTADO.has(area) ? "Disponibilidad" : "Ficha de servicio"}
@@ -1977,34 +1632,27 @@ export default function EquiposPage() {
                   arm <span style={{ fontWeight: 800 }}>global</span>
                 </div>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "1.3fr 1fr", columnGap: 14, fontSize: 10.5 }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Fecha:</b><span>{fechaLegibleFicha(fechaFicha)}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Pastores:</b><span>{cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}</span>
-                  </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Administradores de Campus:</b><span>{cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}</span>
-                  </div>
-                </div>
-                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 6, borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Horario:</b><span>{cabeceraFicha?.horario || "—"}</span>
-                  </div>
-                  <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "flex-end", borderBottom: "1px solid #999", paddingBottom: 2 }}>
-                    <b>Líderes de Voluntarios:</b>
-                    <span>{cabeceraFicha?.cabecera?.lider_voluntariado || "—"}</span>
-                  </div>
+              <div style={{ display: "flex", justifyContent: "center" }}>
+                <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 4, fontSize: 10.5 }}>
+                  <b>Fecha:</b><span>{fechaLegibleFicha(fechaFicha)}</span>
+                  <b style={{ marginLeft: 16 }}>Horario:</b><span>{cabeceraFicha?.horario || "—"}</span>
+
+                  <b>Pastores:</b><span>{cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}</span>
+                  <b style={{ marginLeft: 16 }}>Líderes de Voluntarios:</b>
+                  <span>{cabeceraFicha?.cabecera?.lider_voluntariado || "—"}</span>
+
+                  <b>Administradores de Campus:</b>
+                  <span style={{ gridColumn: "span 3" }}>
+                    {cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}
+                  </span>
                 </div>
               </div>
             </div>
 
             {tienePuestosFijos ? (
               bloquesAgrupados.map((b) => (
-                <div key={b.bloque}>
-                  <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a", borderTop: "none" }}>
+                <div key={b.bloque} style={{ marginTop: 8 }}>
+                  <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
                     {b.bloque}
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", fontSize: 11 }}>
@@ -2114,6 +1762,363 @@ export default function EquiposPage() {
           </button>
         </div>
       ))}
+      {/* 16-dic, José (voz): "Voluntarios" (alta/edición de integrantes)
+          queda colapsado detrás de un solo interruptor, después de la
+          encuesta/ficha — así la pantalla no abre mostrando a las 30
+          personas del equipo y obligando a scrollear para llegar a la
+          ficha. */}
+      <details style={{ marginTop: 28 }}>
+        <summary className="titulo" style={{ fontSize: "1.05rem", cursor: "pointer" }}>
+          Voluntarios ({activos.length})
+        </summary>
+        <div style={{ marginTop: 12 }}>
+      <button
+        className="boton"
+        style={{ marginBottom: 16 }}
+        onClick={() => {
+          setMostrarForm((v) => !v);
+          setNombreNuevo("");
+          setResultadosBusqueda([]);
+        }}
+      >
+        {mostrarForm ? "Cerrar" : "Agregar integrante"}
+      </button>
+
+      {mostrarForm && (
+        <form className="tarjeta" action={(fd) => crear(fd)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div className="campo">
+            <div className="buscador">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                name="nombre"
+                required
+                value={nombreNuevo}
+                onChange={(e) => setNombreNuevo(e.target.value)}
+                placeholder="Buscar"
+                autoComplete="off"
+              />
+            </div>
+            {buscandoPersona && <p className="muted" style={{ fontSize: "0.78rem", marginTop: 4 }}>Buscando…</p>}
+            {!buscandoPersona && resultadosBusqueda.length > 0 && (
+              <div className="tarjeta" style={{ marginTop: 8, padding: 10, display: "flex", flexDirection: "column", gap: 4 }}>
+                <p className="muted" style={{ fontSize: "0.78rem", margin: 0 }}>
+                  Ya existe en otro equipo — toca para agregarla a {area} también, sin duplicarla:
+                </p>
+                {resultadosBusqueda.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="fila"
+                    style={{
+                      justifyContent: "flex-start", width: "100%", background: "none",
+                      border: "none", borderBottom: "1px solid var(--line)", font: "inherit",
+                      color: "inherit", cursor: "pointer", textAlign: "left",
+                    }}
+                    disabled={vinculando}
+                    onClick={() => vincularExistente(p)}
+                  >
+                    {p.nombre} <span className="muted" style={{ fontSize: "0.75rem", marginLeft: 6 }}>({p.area})</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className="campo">
+            <label>Teléfono</label>
+            <input name="telefono" />
+          </div>
+          <div className="campo">
+            <label>Correo</label>
+            <input name="correo" type="email" />
+          </div>
+          <div className="campo">
+            <label>Fecha de nacimiento (opcional)</label>
+            <input name="nacimiento" type="date" />
+          </div>
+          <div style={{ display: "flex", gap: 10 }}>
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Años en la iglesia</label>
+              <input name="anos_iglesia" type="number" min={0} max={120} />
+            </div>
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Años sirviendo</label>
+              <input name="anos_servicio" type="number" min={0} max={120} />
+            </div>
+          </div>
+          <div className="campo">
+            <label>Qué hace / rol de servicio (opcional)</label>
+            <input name="rol_servicio" placeholder="Ej: Sonido, Cámaras, Bienvenida…" />
+          </div>
+          <div style={{ display: "flex", gap: 10 }}>
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Talla polera</label>
+              <select name="talla_polera" defaultValue="">
+                <option value="">—</option>
+                {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div className="campo" style={{ flex: 1 }}>
+              <label>Talla polerón</label>
+              <select name="talla_poleron" defaultValue="">
+                <option value="">—</option>
+                {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+          </div>
+          <button className="boton" type="submit" disabled={guardando}>
+            {guardando ? "Guardando…" : "Agregar"}
+          </button>
+        </form>
+      )}
+
+      {lista?.filter((i) => i.estado === "Activo").length === 0 && (
+        <p className="muted">Sin integrantes activos en {area} · {campus}.</p>
+      )}
+      {lista?.filter((i) => i.estado === "Activo").map((i) => {
+        // 16-dic, José (voz): "qué hace" (profesión/ocupación) es del perfil
+        // de la persona, no de esta lista de equipo — se ve mal mezclado
+        // (ej. "ama de casa" junto a "voluntario"). No se borra el dato, solo
+        // se deja de mostrar acá.
+        const sub = [
+          i.rol_servicio,
+          `${i.anos_servicio ?? 0} ${i.anos_servicio === 1 ? "año" : "años"} sirviendo`,
+          `${i.anos_iglesia ?? 0} ${i.anos_iglesia === 1 ? "año" : "años"} en la iglesia`,
+          i.talla_polera ? `Polera ${i.talla_polera}` : null,
+          i.talla_poleron ? `Polerón ${i.talla_poleron}` : null,
+        ].filter(Boolean).join(" · ");
+        const botonCompacto: CSSProperties = {
+          width: "auto", padding: "7px 12px", fontSize: "0.8rem", fontWeight: 500,
+        };
+        return (
+        // 16-dic, José (voz): con 30 integrantes, tener todas las tarjetas
+        // siempre desplegadas obliga a scrollear mucho — ahora cada persona
+        // parte colapsada (solo foto + nombre) y se despliega al tocarla.
+        <details key={i.id} className="fila" style={{ flexDirection: "column", alignItems: "stretch", gap: 8 }}>
+          <summary style={{ display: "flex", gap: 10, alignItems: "center", cursor: "pointer" }}>
+            <AvatarIntegrante nombre={i.nombre} foto={i.foto_url} />
+            <span>
+              {i.nombre}
+              {i.es_extra && (
+                <span
+                  className="chip"
+                  style={{ marginLeft: 8, fontSize: "0.72rem", padding: "2px 8px", minHeight: "auto", verticalAlign: "middle" }}
+                >
+                  Equipo adicional · principal: {i.area}
+                </span>
+              )}
+            </span>
+          </summary>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 8 }}>
+            <div>
+              <div className="muted" style={{ fontSize: "0.78rem" }}>{sub}</div>
+              {(i.telefono || i.correo) && <div className="muted" style={{ fontSize: "0.76rem" }}>{i.telefono || i.correo}</div>}
+              {i.equipos_extra.length > 0 && (
+                <div className="muted" style={{ fontSize: "0.76rem" }}>También sirve en: {i.equipos_extra.join(", ")}</div>
+              )}
+            </div>
+            <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button
+                className="boton-secundario"
+                style={botonCompacto}
+                onClick={() => setEditando(editando?.id === i.id ? null : i)}
+              >
+                {editando?.id === i.id ? "Cerrar" : "Editar"}
+              </button>
+              <button
+                className="boton-secundario"
+                style={botonCompacto}
+                onClick={() => { setErrorMerch(null); setPidiendoMerch(pidiendoMerch === i.id ? null : i.id); }}
+              >
+                {pidiendoMerch === i.id ? "Cerrar" : "Pedir polera"}
+              </button>
+              {!bajasPendientes.has(i.id) && (
+                <button
+                  className="boton-peligro"
+                  style={botonCompacto}
+                  onClick={() => setPidiendoBaja(pidiendoBaja === i.id ? null : i.id)}
+                >
+                  Dar de baja
+                </button>
+              )}
+            </span>
+          </div>
+          {bajasPendientes.has(i.id) && (
+            <p className="muted" style={{ fontSize: "0.78rem", margin: "-6px 0 10px" }}>
+              Solicitud de baja pendiente de aprobación.
+            </p>
+          )}
+          {pidiendoMerch === i.id && (
+            <form
+              className="tarjeta"
+              style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 10 }}
+              action={(fd) => pedirMerch(i, fd)}
+            >
+              {errorMerch && <p className="aviso">{errorMerch}</p>}
+              <div style={{ display: "flex", gap: 10 }}>
+                <div className="campo" style={{ flex: 1 }}>
+                  <label>Prenda</label>
+                  <select name="tipo" defaultValue="Polera">
+                    <option value="Polera">Polera</option>
+                    <option value="Polerón">Polerón</option>
+                  </select>
+                </div>
+                <div className="campo" style={{ flex: 1 }}>
+                  <label>Talla</label>
+                  <select name="talla" defaultValue={i.talla_polera ?? i.talla_poleron ?? "M"}>
+                    {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div className="campo" style={{ width: 80 }}>
+                  <label>Cant.</label>
+                  <input name="cantidad" type="number" min={1} max={50} defaultValue={1} />
+                </div>
+              </div>
+              <div className="campo">
+                <label>Cómo se pagó</label>
+                <select name="metodo_pago" defaultValue="Efectivo">
+                  <option value="Efectivo">Efectivo</option>
+                  <option value="Transferencia">Transferencia</option>
+                </select>
+              </div>
+              <div className="campo">
+                <label>Comprobante de pago (foto, opcional)</label>
+                <input name="comprobante" type="file" accept="image/*" capture="environment" />
+              </div>
+              <button className="boton" type="submit" disabled={enviandoMerch}>
+                {enviandoMerch ? "Enviando…" : "Enviar solicitud a Merch"}
+              </button>
+            </form>
+          )}
+          {pidiendoBaja === i.id && (
+            <form
+              className="tarjeta"
+              style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 10 }}
+              action={(fd) => solicitarBaja(i, String(fd.get("motivo") ?? ""))}
+            >
+              <div className="campo">
+                <label>Motivo de la baja</label>
+                <input name="motivo" required autoFocus />
+              </div>
+              <button className="boton-peligro" type="submit" disabled={enviandoBaja}>
+                {enviandoBaja ? "Enviando…" : "Enviar solicitud"}
+              </button>
+            </form>
+          )}
+          {editando?.id === i.id && (
+            <form className="tarjeta" action={(fd) => guardarEdicion(fd)} style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <AvatarIntegrante nombre={i.nombre} foto={i.foto_url} size={56} />
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.8rem", cursor: "pointer" }}>
+                    {subiendoFoto === i.id ? "Subiendo…" : i.foto_url ? "Cambiar foto" : "Agregar foto"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={subiendoFoto === i.id}
+                      style={{ display: "none" }}
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) subirFotoIntegrante(i.id, f); e.target.value = ""; }}
+                    />
+                  </label>
+                  {i.foto_url && (
+                    <button
+                      type="button"
+                      className="boton-peligro"
+                      style={{ width: "auto", fontSize: "0.8rem" }}
+                      disabled={subiendoFoto === i.id}
+                      onClick={() => quitarFotoIntegrante(i.id)}
+                    >
+                      Quitar foto
+                    </button>
+                  )}
+                </div>
+              </div>
+              {errorFoto && <p className="aviso" style={{ margin: 0 }}>{errorFoto}</p>}
+              <div className="campo">
+                <label>Nombre</label>
+                <input name="nombre" defaultValue={i.nombre} required />
+              </div>
+              <div className="campo">
+                <label>Teléfono</label>
+                <input name="telefono" defaultValue={i.telefono ?? ""} />
+              </div>
+              <div className="campo">
+                <label>Correo</label>
+                <input name="correo" type="email" defaultValue={i.correo ?? ""} />
+              </div>
+              <div className="campo">
+                <label>Área</label>
+                <select name="area" defaultValue={i.area}>
+                  {AREAS.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </div>
+              <div className="campo">
+                <label>También sirve en (equipos adicionales)</label>
+                <div className="chips">
+                  {AREAS.filter((a) => a !== i.area).map((a) => (
+                    <label
+                      key={a}
+                      className="chip"
+                      style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: "pointer" }}
+                    >
+                      <input
+                        type="checkbox"
+                        name="equipos_extra"
+                        value={a}
+                        defaultChecked={i.equipos_extra.includes(a)}
+                        style={{ margin: 0 }}
+                      />
+                      {a}
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="campo">
+                <label>Fecha de nacimiento (opcional)</label>
+                <input name="nacimiento" type="date" defaultValue={i.nacimiento ?? ""} />
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <div className="campo" style={{ flex: 1 }}>
+                  <label>Años en la iglesia</label>
+                  <input name="anos_iglesia" type="number" min={0} max={120} defaultValue={i.anos_iglesia ?? ""} />
+                </div>
+                <div className="campo" style={{ flex: 1 }}>
+                  <label>Años sirviendo</label>
+                  <input name="anos_servicio" type="number" min={0} max={120} defaultValue={i.anos_servicio ?? ""} />
+                </div>
+              </div>
+              <div className="campo">
+                <label>Qué hace / rol de servicio (opcional)</label>
+                <input name="rol_servicio" defaultValue={i.rol_servicio ?? ""} placeholder="Ej: Sonido, Cámaras, Bienvenida…" />
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <div className="campo" style={{ flex: 1 }}>
+                  <label>Talla polera</label>
+                  <select name="talla_polera" defaultValue={i.talla_polera ?? ""}>
+                    <option value="">—</option>
+                    {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div className="campo" style={{ flex: 1 }}>
+                  <label>Talla polerón</label>
+                  <select name="talla_poleron" defaultValue={i.talla_poleron ?? ""}>
+                    <option value="">—</option>
+                    {TALLAS.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+              </div>
+              <button className="boton" type="submit" disabled={guardandoEdit}>
+                {guardandoEdit ? "Guardando…" : "Guardar cambios"}
+              </button>
+            </form>
+          )}
+        </details>
+        );
+      })}
+        </div>
+      </details>
     </div>
   );
 }
