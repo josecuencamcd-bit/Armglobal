@@ -37,7 +37,7 @@ export async function GET(req: Request) {
   const supabase = await createClient();
   const semana = lunesDe(fecha);
 
-  const [{ data: cabecera, error: e1 }, { data: admin, error: e2 }, { data: pastores, error: e3 }, tecnica, { data: respaldo }] = await Promise.all([
+  const [{ data: cabecera, error: e1 }, { data: admin, error: e2 }, { data: pastores, error: e3 }, tecnica, { data: respaldo }, { data: predicadoresDb, error: e4 }] = await Promise.all([
     supabase.from("ficha_cabecera").select("*").eq("servicio", servicio).eq("fecha", fecha).maybeSingle(),
     supabase.from("administracion_semanal").select("nombres").eq("campus", campus).eq("semana", semana).maybeSingle(),
     supabase
@@ -52,17 +52,31 @@ export async function GET(req: Request) {
     // algo; solo rellena cuando esa semana vino vacío, para que el
     // encabezado no salga en blanco.
     supabase.from("ficha_respaldo_campus").select("pastores, administradores").eq("campus", campus as never).maybeSingle(),
+    // 15-dic, José (voz): la lista de "Predicador"/"Siembra" debe partir
+    // siempre con todos los pastores y ministros (no solo lo que ya se
+    // escribió antes) — se combina con las sugerencias históricas en el
+    // cliente, que es donde se agregan nombres nuevos que no son pastor/
+    // ministro ("deja un espacio para agregar a alguien más").
+    supabase
+      .from("perfiles")
+      .select("nombre, roles, campus")
+      .or(`campus.eq.${campus},campus.is.null`)
+      .overlaps("roles", ["Pastor principal", "Pastor de campus", "Pastor", "Ministro"])
+      .order("nombre"),
   ]);
   if (e1) return fromSupabaseError(e1);
   if (e2) return fromSupabaseError(e2);
   if (e3) return fromSupabaseError(e3);
+  if (e4) return fromSupabaseError(e4);
 
   const pastoresNombres = (pastores ?? []).map((p) => p.nombre);
   const administradoresCampus = admin?.nombres?.length ? admin.nombres : (respaldo?.administradores ?? []);
   const pastoresCampus = pastoresNombres.length ? pastoresNombres : (respaldo?.pastores ?? []);
+  const predicadores = Array.from(new Set((predicadoresDb ?? []).map((p) => p.nombre)));
 
   return ok({
     cabecera: cabecera ?? null,
+    predicadores,
     administradoresCampus,
     pastoresCampus,
     horario: horarioDeServicio(servicio),

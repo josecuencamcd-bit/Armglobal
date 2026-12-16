@@ -26,6 +26,8 @@ type Cabecera = {
   case_siembra: string | null;
   punto_siembra: string | null;
   predicador: string | null;
+  siembra: string | null;
+  encargados_tecnicos: string | null;
   cerrada: boolean;
   cerrada_por: string | null;
 } | null;
@@ -34,6 +36,10 @@ type DatosCabecera = {
   cabecera: Cabecera;
   administradoresCampus: string[];
   pastoresCampus: string[];
+  // Todos los pastores/ministros del campus (José, 15-dic) — base fija de
+  // la lista de Predicador/Siembra; se combina con las sugerencias
+  // históricas para poder sumar a alguien más que no tenga ese rol.
+  predicadores: string[];
   horario: string;
   // Automático desde la planilla técnica en vivo (o fallback manual si no
   // respondió) — ver /api/ficha-cabecera.
@@ -199,11 +205,19 @@ function BloqueLibre({
  * año (construcción futura), así que esto no se conecta a esa área. */
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
   { key: "predicador", label: "Predicador" },
+  { key: "siembra", label: "Siembra, Info y Despedida" },
   { key: "lider_voluntariado", label: "Líderes de Voluntarios" },
+  { key: "encargados_tecnicos", label: "Encargado(s) técnico(s)" },
   { key: "stand_merch", label: "Stand AR Merch" },
   { key: "case_siembra", label: "Case de siembra (Stand APLC)" },
   { key: "punto_siembra", label: "Punto de siembra (Stand APLC)" },
 ];
+
+/** José (15-dic): en "Predicador" y "Siembra, Info y Despedida" la lista
+ * parte siempre con todos los pastores/ministros del campus (ver
+ * `predicadores` en /api/ficha-cabecera) — el resto de campos solo usa el
+ * historial real de lo ya escrito. */
+const CAMPOS_CON_PASTORES_MINISTROS = new Set<keyof NonNullable<Cabecera>>(["predicador", "siembra"]);
 
 function fechaLegible(iso: string): string {
   const [y, m, d] = iso.split("-");
@@ -339,7 +353,9 @@ function FichaCompletaInner() {
     const c2 = jsonCab.data.cabecera ?? {};
     setForm({
       predicador: c2.predicador ?? "",
+      siembra: c2.siembra ?? "",
       lider_voluntariado: c2.lider_voluntariado ?? "",
+      encargados_tecnicos: c2.encargados_tecnicos ?? "",
       stand_merch: c2.stand_merch ?? "",
       case_siembra: c2.case_siembra ?? "",
       punto_siembra: c2.punto_siembra ?? "",
@@ -807,11 +823,15 @@ function FichaCompletaInner() {
             <section className="tarjeta stack" style={{ marginTop: 14 }}>
               <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
                 Siembra y Producción ya se copian solos desde la planilla técnica. Predicador se copia sola cuando la
-                planilla respondió — si no, la rellenas tú acá. El resto queda manual. En cada campo, el desplegable
-                va guardando solo los nombres que ya usaste antes.
+                planilla respondió — si no, la rellenas tú acá. El resto queda manual. En Predicador y Siembra el
+                desplegable parte con todos los pastores y ministros del campus; en los demás campos, con los
+                nombres que ya usaste antes. En cualquiera puedes escribir uno nuevo — queda guardado para la
+                próxima vez.
               </p>
               {CAMPOS_MANUALES.map((campo) => {
                 const listId = `sugerencias-${campo.key}`;
+                const basePastoresMinistros = CAMPOS_CON_PASTORES_MINISTROS.has(campo.key) ? (datosCabecera?.predicadores ?? []) : [];
+                const opciones = Array.from(new Set([...basePastoresMinistros, ...(sugerencias[campo.key] ?? [])]));
                 return (
                   <div className="campo" key={campo.key}>
                     <label>{campo.label}</label>
@@ -826,10 +846,14 @@ function FichaCompletaInner() {
                           .then((j) => { if (j.ok) setSugerencias((s) => ({ ...s, [campo.key]: j.data })); })
                           .catch(() => {});
                       }}
-                      placeholder={campo.key === "lider_voluntariado" ? "Nombre y nombre" : undefined}
+                      placeholder={
+                        campo.key === "lider_voluntariado" || campo.key === "siembra" || campo.key === "encargados_tecnicos"
+                          ? "Nombre y nombre (si son dos, sepáralos con un guión: Nombre - Nombre)"
+                          : undefined
+                      }
                     />
                     <datalist id={listId}>
-                      {(sugerencias[campo.key] ?? []).map((n) => <option key={n} value={n} />)}
+                      {opciones.map((n) => <option key={n} value={n} />)}
                     </datalist>
                   </div>
                 );
