@@ -787,6 +787,36 @@ export default function EquiposPage() {
     }
   }
 
+  // 16-dic, José (voz): "no tiene que haber restricción para que la persona
+  // esté en 3 áreas diferentes, 4 áreas, no debería haber restricciones".
+  // El bug: el desplegable "+ agregar a alguien disponible" de cada puesto
+  // llamaba a asignarDesdeDisponibles, que busca la asignación existente de
+  // esa persona en asignacionPorPersona (un Map de UNA sola fila por
+  // persona) y hace PATCH sobre esa otra fila — moviéndola de un puesto a
+  // otro en vez de agregarla también al nuevo. Agregar a un puesto desde
+  // este selector SIEMPRE debe crear una fila nueva, sin tocar ninguna
+  // asignación que la persona ya tenga en otros puestos.
+  async function agregarAPuesto(persona: PersonaDisponible, puestoNuevo: string) {
+    setAsignandoId(persona.id);
+    setError(null);
+    try {
+      const encargado = tienePuestosFijos ? puestoAEncargado.get(puestoNuevo) : undefined;
+      const res = await fetch("/api/fichas-servicio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          servicio, tipo: area, area, fecha: fechaFicha,
+          puesto: puestoNuevo, nombre: persona.nombre, encargado: encargado || undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!json.ok) { setError(json.error); return; }
+      await cargarFicha(area, servicio, fechaFicha);
+    } finally {
+      setAsignandoId(null);
+    }
+  }
+
   async function editarNombreFicha(id: number, nombre: string) {
     // 15-dic, José (voz): si deja el nombre en blanco, liberar el puesto de
     // verdad (borrar la fila) en vez de dejar una fila "fantasma" con nombre
@@ -1379,7 +1409,7 @@ export default function EquiposPage() {
                         disabled={asignandoId !== null}
                         onChange={(e) => {
                           const p = disponiblePorNombre.get(e.target.value.trim().toLowerCase());
-                          if (p) asignarDesdeDisponibles(p, pu.puesto);
+                          if (p) agregarAPuesto(p, pu.puesto);
                         }}
                         style={{ fontSize: "0.82rem" }}
                       >
