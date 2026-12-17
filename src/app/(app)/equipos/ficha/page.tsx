@@ -101,9 +101,10 @@ type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
 /** Un bloque del catálogo fijo (Auditorio, Galería Central, etc.) — siempre
  * se dibuja completo, con todos sus puestos, vacíos si nadie quedó
  * asignado todavía (igual que la planilla real, que nunca esconde un
- * bloque). Puestos con capacidad ≥4 (Conexión, Kids, Tweens) van en UNA
- * fila ancha de `max` columnas, igual que en la ficha real; el resto se
- * empareja de a 2 por fila como siempre. */
+ * bloque). Puestos con capacidad ≥4 (Kids, Tweens) van en UNA fila ancha
+ * de `max` columnas angostas, igual que en la ficha real; el resto
+ * (incluido Conexión, que usa 2 columnas anchas) se empareja de a 2 por
+ * fila como siempre. */
 function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
   // 16-dic, confirmado celda por celda contra la hoja real: en AR Kids y AR
   // Tweens la celda de ENCARGADO y las celdas de nombres van pintadas del

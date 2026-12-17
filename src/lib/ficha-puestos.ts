@@ -73,11 +73,16 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     ],
   },
   {
+    // 17-dic, revisando otra vez la foto de la planilla real (20-dic-2026):
+    // la fila "Conexión" usa las MISMAS 2 columnas anchas que Auditorio/
+    // Galería (mismo ancho de celda), no 4 columnas angostas — antes
+    // quedaba con max:4 por error (se confundió con Kids/Tweens, que sí
+    // llevan 4 columnas angostas).
     area: "Conexión",
     bloque: "Equipo Conexión",
     encargado: "Min. Cristian Ruiz - Min. Aline Parada",
     color: "#b6d7a8",
-    puestos: [{ puesto: "Conexión", max: 4 }],
+    puestos: [{ puesto: "Conexión", max: 2 }],
   },
   {
     area: "Kids",
