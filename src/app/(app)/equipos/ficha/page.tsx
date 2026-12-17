@@ -25,6 +25,10 @@ type Cabecera = {
   stand_aplc: string | null;
   case_siembra: string | null;
   punto_siembra: string | null;
+  case_siembra_vol1: string | null;
+  case_siembra_vol2: string | null;
+  punto_siembra_vol1: string | null;
+  punto_siembra_vol2: string | null;
   predicador: string | null;
   siembra: string | null;
   encargados_tecnicos: string | null;
@@ -185,6 +189,19 @@ function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode
   );
 }
 
+/** Fila de "Stand APLC": rótulo | nombre (lo llena José desde su perfil,
+ * no viene de la encuesta) | etiqueta "Vol. N" fija, igual que la
+ * planilla real. */
+function FilaStandAPLC({ etiqueta, valor, vol }: { etiqueta: string; valor: ReactNode; vol: string }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", columnGap: 8, padding: "4px 0", borderTop: "1px solid #ddd", alignItems: "center" }}>
+      <b>{etiqueta}</b>
+      <span>{valor}</span>
+      <span style={{ fontWeight: 700, fontSize: 10.5 }}>{vol}</span>
+    </div>
+  );
+}
+
 /** Caja plana del pie (Stand Oración / Stand APLC) — sin banda de color,
  * solo título + borde, igual que esas dos cajas en la planilla real. */
 function CajaPie({
@@ -262,8 +279,14 @@ const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
   { key: "lider_voluntariado", label: "Líderes de Voluntarios" },
   { key: "encargados_tecnicos", label: "Encargado(s) técnico(s)" },
   { key: "stand_merch", label: "Stand AR Merch" },
-  { key: "case_siembra", label: "Case de siembra (Stand APLC)" },
-  { key: "punto_siembra", label: "Punto de siembra (Stand APLC)" },
+  // 17-dic, José: el recuadro "Stand APLC" de la planilla real tiene 4
+  // casillas de nombre (Vol. 1-4), no un campo de texto único — "él las
+  // selecciona desde su perfil" y no vienen de la encuesta de
+  // disponibilidad, así que quedan manuales igual que Predicador/Siembra.
+  { key: "case_siembra_vol1", label: "Case de siembra — Vol. 1" },
+  { key: "case_siembra_vol2", label: "Case de siembra — Vol. 2" },
+  { key: "punto_siembra_vol1", label: "Punto de siembra — Vol. 3" },
+  { key: "punto_siembra_vol2", label: "Punto de siembra — Vol. 4" },
 ];
 
 /** José (15-dic): en "Predicador" y "Siembra, Info y Despedida" la lista
@@ -418,8 +441,10 @@ function FichaCompletaInner() {
       lider_voluntariado: c2.lider_voluntariado ?? "",
       encargados_tecnicos: c2.encargados_tecnicos ?? "",
       stand_merch: c2.stand_merch ?? "",
-      case_siembra: c2.case_siembra ?? "",
-      punto_siembra: c2.punto_siembra ?? "",
+      case_siembra_vol1: c2.case_siembra_vol1 ?? "",
+      case_siembra_vol2: c2.case_siembra_vol2 ?? "",
+      punto_siembra_vol1: c2.punto_siembra_vol1 ?? "",
+      punto_siembra_vol2: c2.punto_siembra_vol2 ?? "",
     });
     setError(null);
   }, []);
@@ -595,8 +620,10 @@ function FichaCompletaInner() {
     lineas.push(`Productor Responsable del Encuentro: ${val(c?.productorEncuentro)}`);
     lineas.push(`Stand AR Merch: ${val(c?.cabecera?.stand_merch)}`);
     lineas.push(`*Stand APLC*`);
-    lineas.push(`Case de siembra: ${val(c?.cabecera?.case_siembra)}`);
-    lineas.push(`Punto de siembra: ${val(c?.cabecera?.punto_siembra)}`);
+    lineas.push(`Case de siembra Vol. 1: ${val(c?.cabecera?.case_siembra_vol1)}`);
+    lineas.push(`Case de siembra Vol. 2: ${val(c?.cabecera?.case_siembra_vol2)}`);
+    lineas.push(`Punto de siembra Vol. 3: ${val(c?.cabecera?.punto_siembra_vol1)}`);
+    lineas.push(`Punto de siembra Vol. 4: ${val(c?.cabecera?.punto_siembra_vol2)}`);
 
     window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join("\n"))}`, "_blank");
   }
@@ -778,8 +805,10 @@ function FichaCompletaInner() {
                   <TablaEtiquetas filas={[{ etiqueta: "Stand AR Merch", valor: vacio(c?.cabecera?.stand_merch) }]} />
                 </div>
                 <CajaPie titulo="Stand APLC" sinBordeSuperior>
-                  <div>Case de siembra: {vacio(c?.cabecera?.case_siembra)}</div>
-                  <div>Punto de siembra: {vacio(c?.cabecera?.punto_siembra)}</div>
+                  <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol1)} vol="Vol. 1" />
+                  <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol2)} vol="Vol. 2" />
+                  <FilaStandAPLC etiqueta="Punto de siembra" valor={vacio(c?.cabecera?.punto_siembra_vol1)} vol="Vol. 3" />
+                  <FilaStandAPLC etiqueta="Punto de siembra" valor={vacio(c?.cabecera?.punto_siembra_vol2)} vol="Vol. 4" />
                 </CajaPie>
               </div>
             </div>

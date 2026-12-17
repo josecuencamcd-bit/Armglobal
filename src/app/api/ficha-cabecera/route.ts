@@ -106,6 +106,13 @@ const GuardarSchema = z.object({
   stand_aplc: z.string().trim().max(200).optional(),
   case_siembra: z.string().trim().max(200).optional(),
   punto_siembra: z.string().trim().max(200).optional(),
+  // 17-dic, José: el recuadro "Stand APLC" de la planilla real tiene 4
+  // casillas de nombre (Vol. 1-4), no un solo campo de texto — Case de
+  // siembra cubre Vol. 1/2, Punto de siembra cubre Vol. 3/4. Los reemplaza.
+  case_siembra_vol1: z.string().trim().max(200).optional(),
+  case_siembra_vol2: z.string().trim().max(200).optional(),
+  punto_siembra_vol1: z.string().trim().max(200).optional(),
+  punto_siembra_vol2: z.string().trim().max(200).optional(),
 });
 
 export async function POST(req: Request) {

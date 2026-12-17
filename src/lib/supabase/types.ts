@@ -563,6 +563,8 @@ export type Database = {
         Row: {
           actualizado: string
           case_siembra: string | null
+          case_siembra_vol1: string | null
+          case_siembra_vol2: string | null
           cerrada: boolean
           cerrada_en: string | null
           cerrada_por: string | null
@@ -575,6 +577,8 @@ export type Database = {
           productor_general: string | null
           productor_responsable: string | null
           punto_siembra: string | null
+          punto_siembra_vol1: string | null
+          punto_siembra_vol2: string | null
           servicio: string
           siembra: string | null
           stand_aplc: string | null
@@ -584,6 +588,8 @@ export type Database = {
         Insert: {
           actualizado?: string
           case_siembra?: string | null
+          case_siembra_vol1?: string | null
+          case_siembra_vol2?: string | null
           cerrada?: boolean
           cerrada_en?: string | null
           cerrada_por?: string | null
@@ -596,6 +602,8 @@ export type Database = {
           productor_general?: string | null
           productor_responsable?: string | null
           punto_siembra?: string | null
+          punto_siembra_vol1?: string | null
+          punto_siembra_vol2?: string | null
           servicio: string
           siembra?: string | null
           stand_aplc?: string | null
@@ -604,6 +612,8 @@ export type Database = {
         Update: {
           actualizado?: string
           case_siembra?: string | null
+          case_siembra_vol1?: string | null
+          case_siembra_vol2?: string | null
           cerrada?: boolean
           cerrada_en?: string | null
           cerrada_por?: string | null
@@ -616,6 +626,8 @@ export type Database = {
           productor_general?: string | null
           productor_responsable?: string | null
           punto_siembra?: string | null
+          punto_siembra_vol1?: string | null
+          punto_siembra_vol2?: string | null
           servicio?: string
           siembra?: string | null
           stand_aplc?: string | null
