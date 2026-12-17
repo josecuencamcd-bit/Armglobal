@@ -1733,13 +1733,17 @@ export default function EquiposPage() {
                     </div>
                   </div>
                   {b.puestos.map((p) => {
-                    // 15-dic: igual que la ficha completa — puestos con
-                    // capacidad ≥4 (Conexión, Kids, Tweens) van en una fila
-                    // ancha de `max` columnas, igual que en la planilla real.
-                    // 17-dic: si sobra gente, se repite el puesto en otra
-                    // fila (foto real "Así se tiene que ver").
-                    const cols = p.max >= 4 ? p.max : 2;
-                    const filas = pares(p.nombres, cols);
+                    // 17-dic: igual que la ficha completa — Kids/Tweens
+                    // siempre 4 columnas angostas fijas; "Conexión" ajusta
+                    // el ancho según cuánta gente hay esa semana (2→anchas,
+                    // 4→angostas); el resto usa 2 fijas. "agrupa" decide
+                    // cuántos nombres comparten fila (Acomodadores: 1, deja
+                    // la otra columna en blanco en vez de juntar 2).
+                    const cols = p.puesto === "Conexión"
+                      ? Math.min(4, Math.max(2, p.nombres.length || 2))
+                      : p.max >= 4 ? p.max : 2;
+                    const agrupa = p.agrupa ?? cols;
+                    const filas = pares(p.nombres, agrupa);
                     return filas.map((fila, i) => (
                       <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
                         <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>

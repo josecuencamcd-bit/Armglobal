@@ -22,7 +22,18 @@ import type { Area } from "@/lib/visibilidad-modulos";
  * ministerio de niños) — asunción marcada para confirmar con José; si
  * corresponde a otra área, es un solo cambio de `area` acá.
  */
-export type PuestoFicha = { puesto: string; max: number };
+export type PuestoFicha = {
+  puesto: string;
+  max: number;
+  /** 17-dic, confirmado con DOS fotos reales de la misma planilla (20-dic
+   * 9am y 4pm): no todos los puestos agrupan nombres de a 2 por fila.
+   * "Acomodadores" repite el puesto en una fila nueva por CADA persona
+   * (deja la 2ª columna de esa fila en blanco) aunque haya espacio — las
+   * otras filas de Auditorio/Galería sí juntan 2 nombres por fila. Por
+   * defecto se agrupa de a 2 (o de a `max` en Kids/Tweens); solo
+   * Acomodadores necesita `agrupa: 1`. */
+  agrupa?: number;
+};
 export type BloqueFicha = {
   /** Área real de fichas_servicio/permisos (quién puede editar este bloque). */
   area: Area;
@@ -57,7 +68,7 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     puestos: [
       { puesto: "Ingreso auditorio 1", max: 2 },
       { puesto: "Ingreso auditorio 2", max: 2 },
-      { puesto: "Acomodadores", max: 2 },
+      { puesto: "Acomodadores", max: 2, agrupa: 1 },
       { puesto: "Voluntarios Siembra", max: 2 },
     ],
   },
@@ -73,16 +84,18 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     ],
   },
   {
-    // 17-dic, revisando otra vez la foto de la planilla real (20-dic-2026):
-    // la fila "Conexión" usa las MISMAS 2 columnas anchas que Auditorio/
-    // Galería (mismo ancho de celda), no 4 columnas angostas — antes
-    // quedaba con max:4 por error (se confundió con Kids/Tweens, que sí
-    // llevan 4 columnas angostas).
+    // 17-dic, confirmado con DOS fotos reales (20-dic 9am y 4pm): a
+    // diferencia de Kids/Tweens (siempre 4 columnas angostas fijas),
+    // "Conexión" ajusta el ancho según cuánta gente hay esa semana — con 2
+    // personas usa 2 columnas anchas (igual que Auditorio), con 4 usa 4
+    // columnas angostas (igual que Kids/Tweens). max:4 es el tope; el
+    // ancho real por semana se calcula en el render (ver anchoDinamico en
+    // BloqueCatalogo).
     area: "Conexión",
     bloque: "Equipo Conexión",
     encargado: "Min. Cristian Ruiz - Min. Aline Parada",
     color: "#b6d7a8",
-    puestos: [{ puesto: "Conexión", max: 2 }],
+    puestos: [{ puesto: "Conexión", max: 4 }],
   },
   {
     area: "Kids",

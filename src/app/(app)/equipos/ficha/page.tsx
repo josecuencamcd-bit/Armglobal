@@ -95,7 +95,7 @@ function pares<T>(arr: T[], n: number): T[][] {
 }
 
 type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
-  puestos: { puesto: string; max: number; nombres: string[] }[];
+  puestos: { puesto: string; max: number; agrupa?: number; nombres: string[] }[];
 };
 
 /** Un bloque del catálogo fijo (Auditorio, Galería Central, etc.) — siempre
@@ -130,10 +130,20 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
         </div>
       </div>
       {b.puestos.map((p) => {
-        const cols = p.max >= 4 ? p.max : 2;
-        // 17-dic: si entran más personas que celdas, se repite el puesto en
-        // otra fila (una persona por fila) — igual que la foto real.
-        const filas = pares(p.nombres, cols);
+        // 17-dic, confirmado con dos fotos reales (20-dic 9am y 4pm):
+        // Kids/Tweens siempre usan 4 columnas angostas fijas; "Conexión" en
+        // cambio AJUSTA el ancho según cuánta gente hay esa semana (2
+        // personas → 2 columnas anchas, 4 → 4 angostas); el resto de los
+        // puestos usa 2 columnas fijas.
+        const cols = p.puesto === "Conexión"
+          ? Math.min(4, Math.max(2, p.nombres.length || 2))
+          : p.max >= 4 ? p.max : 2;
+        // "agrupa" = cuántos nombres comparten una fila antes de pasar a la
+        // siguiente — por defecto igual a `cols`, salvo Acomodadores
+        // (agrupa:1), que siempre repite el puesto en una fila nueva por
+        // persona dejando la(s) otra(s) columna(s) de esa fila en blanco.
+        const agrupa = p.agrupa ?? cols;
+        const filas = pares(p.nombres, agrupa);
         return filas.map((fila, i) => (
           <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
             <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
@@ -147,6 +157,30 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
           </div>
         ));
       })}
+    </div>
+  );
+}
+
+/** 17-dic, José: "el cuadro de abajo como está construido" — en la
+ * planilla real, Predicador/Siembra y Producción no son párrafos de texto
+ * sueltos, son una tabla de 2 columnas (rótulo a la izquierda, valor a la
+ * derecha) con una línea separando cada fila, igual que el resto de la
+ * ficha. */
+function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode }[] }) {
+  return (
+    <div>
+      {filas.map((f, i) => (
+        <div
+          key={f.etiqueta}
+          style={{
+            display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 8,
+            padding: "5px 12px", borderTop: i === 0 ? "none" : "1px solid #ddd",
+          }}
+        >
+          <b>{f.etiqueta}:</b>
+          <span>{f.valor}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -620,6 +654,10 @@ function FichaCompletaInner() {
               border: "2px solid #1a1a1a", borderRadius: 6, overflow: "hidden",
             }}
           >
+          {/* 17-dic, José: "los marcos" — en la planilla real el marco
+              exterior tiene un margen blanco antes de que empiece la tabla
+              de colores, no queda todo pegado al borde. */}
+          <div style={{ padding: 10 }}>
             {/* 17-dic, José: mandó la foto real ("Así se tiene que ver") —
                 el bloque de campos (Fecha/Horario, Pastores, Administradores
                 de Campus/Líderes de Voluntarios) va CENTRADO como un bloque
@@ -708,9 +746,13 @@ function FichaCompletaInner() {
                 siempre vacíos en la planilla real). */}
             <div style={{ border: "1px solid #1a1a1a", marginTop: 10 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
-              <div style={{ padding: "8px 12px", borderRight: "1px solid #1a1a1a", lineHeight: 1.7 }}>
-                <div><b>Predicador:</b> {vacio(c?.predicador)}</div>
-                <div><b>Siembra, Info y Despedida:</b> {vacio(c?.siembra)} / {vacio(c?.despedida)}</div>
+              <div style={{ borderRight: "1px solid #1a1a1a" }}>
+                <TablaEtiquetas
+                  filas={[
+                    { etiqueta: "Predicador", valor: vacio(c?.predicador) },
+                    { etiqueta: "Siembra, Info y Despedida", valor: `${vacio(c?.siembra)} / ${vacio(c?.despedida)}` },
+                  ]}
+                />
               </div>
               <CajaPie titulo="Stand Oración">
                 {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p) => (
@@ -721,15 +763,19 @@ function FichaCompletaInner() {
               </CajaPie>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #1a1a1a" }}>
-              <div style={{ padding: "8px 12px", lineHeight: 1.7 }}>
-                <div style={{ fontWeight: 700, marginBottom: 2 }}>Producción</div>
-                <div>Productor General: {vacio(c?.productorGeneral)}</div>
-                <div>Encargados Técnicos de Campus: {vacio(c?.encargadosTecnicos)}</div>
-                <div>Productor Responsable del Encuentro: {vacio(c?.productorEncuentro)}</div>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #1a1a1a" }}>Producción</div>
+                <TablaEtiquetas
+                  filas={[
+                    { etiqueta: "Productor General", valor: vacio(c?.productorGeneral) },
+                    { etiqueta: "Encargados Técnicos de Campus", valor: vacio(c?.encargadosTecnicos) },
+                    { etiqueta: "Productor Responsable del Encuentro", valor: vacio(c?.productorEncuentro) },
+                  ]}
+                />
               </div>
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ padding: "8px 12px", borderBottom: "1px solid #1a1a1a" }}>
-                  <b>Stand AR Merch:</b> {vacio(c?.cabecera?.stand_merch)}
+              <div style={{ display: "flex", flexDirection: "column", borderLeft: "1px solid #1a1a1a" }}>
+                <div style={{ borderBottom: "1px solid #1a1a1a" }}>
+                  <TablaEtiquetas filas={[{ etiqueta: "Stand AR Merch", valor: vacio(c?.cabecera?.stand_merch) }]} />
                 </div>
                 <CajaPie titulo="Stand APLC" sinBordeSuperior>
                   <div>Case de siembra: {vacio(c?.cabecera?.case_siembra)}</div>
@@ -742,6 +788,7 @@ function FichaCompletaInner() {
             <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0", borderTop: "1px solid #1a1a1a" }}>
               Generado desde la app · {new Date().toLocaleDateString("es-CL")}
             </div>
+          </div>
           </div>
           </div>
 
