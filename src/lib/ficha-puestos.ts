@@ -34,6 +34,12 @@ export type BloqueFicha = {
   /** Mismo color de banda que trae la ficha real en papel/Excel, para que
    * la vista previa de la app se vea igual, no solo tenga los mismos datos. */
   color: string;
+  /** 16-dic, confirmado abriendo la hoja de Google Sheets real celda por
+   * celda: en AR Kids y AR Tweens las celdas de ENCARGADO y de los nombres
+   * van con el MISMO color de fondo que el rótulo (no blancas como en los
+   * demás bloques). Sin esto, esos dos recuadros se ven "en blanco"/cortados
+   * donde en la hoja real van pintados del mismo color. */
+  valorConColor?: boolean;
   puestos: PuestoFicha[];
 };
 
@@ -47,7 +53,7 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     area: "Voluntariado",
     bloque: "Auditorio",
     encargado: "Min. Jose Cuenca - Min. Ana Gabriela Varela",
-    color: "#b7dfb0",
+    color: "#b6d7a8",
     puestos: [
       { puesto: "Ingreso auditorio 1", max: 2 },
       { puesto: "Ingreso auditorio 2", max: 2 },
@@ -59,7 +65,7 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     area: "Voluntariado",
     bloque: "Galería Central",
     encargado: "Min. Jose Cuenca - Min. Ana Gabriela Varela",
-    color: "#a6d4ec",
+    color: "#cfe2f3",
     puestos: [
       { puesto: "Ingreso Galería", max: 2 },
       { puesto: "Letreros", max: 2 },
@@ -70,28 +76,30 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     area: "Conexión",
     bloque: "Equipo Conexión",
     encargado: "Min. Cristian Ruiz - Min. Aline Parada",
-    color: "#b7dfb0",
+    color: "#b6d7a8",
     puestos: [{ puesto: "Conexión", max: 4 }],
   },
   {
     area: "Kids",
     bloque: "Sala de Bebés",
     encargado: "Pra. Mariana Varela",
-    color: "#9fd6cc",
+    color: "#8cc4c8",
     puestos: [{ puesto: "Sala de Bebés", max: 2 }],
   },
   {
     area: "Kids",
     bloque: "AR Kids",
     encargado: "Santiaga Medina - Dayana Moises",
-    color: "#f6d98a",
+    color: "#ffe599",
+    valorConColor: true,
     puestos: [{ puesto: "Voluntarios", max: 4 }],
   },
   {
     area: "Tweens",
     bloque: "AR Tweens",
     encargado: "Dariana Bonilla - Carlos Gonzalez",
-    color: "#9db3e8",
+    color: "#6d9eeb",
+    valorConColor: true,
     puestos: [{ puesto: "Voluntarios", max: 4 }],
   },
   /**

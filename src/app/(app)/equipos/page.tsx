@@ -142,10 +142,18 @@ function archivoAJpegDataUrl(file: File, maxDim = 1600, calidad = 0.82): Promise
   });
 }
 
-function pares<T>(arr: T[], n: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length || out.length === 0; i += n) out.push(arr.slice(i, i + n));
-  return out;
+// 16-dic, José (voz): "no debes multiplicar la posición" — misma regla que
+// en /equipos/ficha (ver filaDeNombres allá): una sola fila por puesto,
+// sobrantes juntados con guión en la última celda.
+function filaDeNombres(nombres: string[], cols: number): string[] {
+  if (nombres.length <= cols) {
+    const fila = nombres.slice();
+    while (fila.length < cols) fila.push("");
+    return fila;
+  }
+  const fila = nombres.slice(0, cols - 1);
+  fila.push(nombres.slice(cols - 1).join(" - "));
+  return fila;
 }
 
 function promedio(valores: (number | null)[]): number | null {
@@ -1628,42 +1636,48 @@ export default function EquiposPage() {
               overflow: "hidden",
             }}
           >
-            {/* Encabezado idéntico a la planilla real: título + "arm global",
-                abajo campos con línea (no cuadrícula) — Fecha/Pastores/
-                Administradores a la izquierda, Horario/Líderes a la
-                derecha (José, 15-dic/foto de referencia: "debe verse
-                exactamente igual"). */}
-            <div style={{ padding: "12px 16px 10px", borderBottom: "2px solid #1a1a1a" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+            {/* 16-dic, José: réplica celda por celda de la hoja real — título
+                y logo sobre banda gris (efefef), campos Fecha/Horario/
+                Pastores/Líderes/Administradores en bloque pegados a la
+                izquierda (misma columna donde arrancan los recuadros de
+                color de abajo), rótulo pegado a su valor. */}
+            <div style={{ background: "#efefef", padding: "6px 16px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.2 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.2 }}>
                     VOLUNTARIOS CAMPUS {campus.toUpperCase()}
                   </div>
-                  <div style={{ fontSize: 10.5, color: "#444", marginTop: 1 }}>Campus {campus}</div>
+                  <div style={{ fontSize: 10, color: "#444", marginTop: 1 }}>Campus {campus}</div>
                 </div>
                 <div style={{ fontWeight: 700, fontSize: 15 }}>
                   arm <span style={{ fontWeight: 800 }}>global</span>
                 </div>
               </div>
-              <div style={{ display: "flex", justifyContent: "center" }}>
-                <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 4, fontSize: 10.5 }}>
-                  <b>Fecha:</b><span>{fechaLegibleFicha(fechaFicha)}</span>
-                  <b style={{ marginLeft: 16 }}>Horario:</b><span>{cabeceraFicha?.horario || "—"}</span>
+            </div>
+            <div style={{ padding: "6px 16px", borderBottom: "2px solid #1a1a1a" }}>
+              <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 4, fontSize: 10.5 }}>
+                <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegibleFicha(fechaFicha)}</span>
+                <b style={{ marginLeft: 16, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{cabeceraFicha?.horario || "—"}</span>
 
-                  <b>Pastores:</b><span>{cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}</span>
-                  <b style={{ marginLeft: 16 }}>Líderes de Voluntarios:</b>
-                  <span>{cabeceraFicha?.cabecera?.lider_voluntariado || "—"}</span>
+                <b style={{ textAlign: "right" }}>Pastores:</b>
+                <span style={{ textAlign: "center" }}>{cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}</span>
+                <b style={{ marginLeft: 16, textAlign: "right" }}>Líderes de Voluntarios:</b>
+                <span style={{ textAlign: "center" }}>{cabeceraFicha?.cabecera?.lider_voluntariado || "—"}</span>
 
-                  <b>Administradores de Campus:</b>
-                  <span style={{ gridColumn: "span 3" }}>
-                    {cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}
-                  </span>
-                </div>
+                <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
+                <span style={{ textAlign: "center" }}>
+                  {cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}
+                </span>
               </div>
             </div>
 
             {tienePuestosFijos ? (
-              bloquesAgrupados.map((b) => (
+              bloquesAgrupados.map((b) => {
+                // 16-dic, confirmado contra la hoja real: en AR Kids y AR
+                // Tweens las celdas de ENCARGADO y de los nombres van
+                // pintadas del mismo color que el rótulo, no blancas.
+                const valorBg = b.valorConColor ? b.color : "#ffffff";
+                return (
                 <div key={b.bloque} style={{ marginTop: 8 }}>
                   <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
                     {b.bloque}
@@ -1672,31 +1686,34 @@ export default function EquiposPage() {
                     <div style={{ padding: "4px 10px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
                       ENCARGADO DE ÁREA:
                     </div>
-                    <div style={{ padding: "4px 10px", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none", fontWeight: 600, textAlign: "center" }}>
-                      {b.encargado}
+                    <div style={{ padding: "4px 10px", background: valorBg, border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none", fontWeight: 600, textAlign: "center" }}>
+                      {b.encargado || "—"}
                     </div>
                   </div>
                   {b.puestos.map((p) => {
                     // 15-dic: igual que la ficha completa — puestos con
                     // capacidad ≥4 (Conexión, Kids, Tweens) van en una fila
                     // ancha de `max` columnas, igual que en la planilla real.
+                    // 16-dic: una sola fila por puesto siempre (ver
+                    // filaDeNombres) — nunca se multiplica el puesto.
                     const cols = p.max >= 4 ? p.max : 2;
-                    const filas = pares(p.nombres, cols);
-                    return filas.map((fila, i) => (
-                      <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
+                    const fila = filaDeNombres(p.nombres, cols);
+                    return (
+                      <div key={p.puesto} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
                         <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
                           {p.puesto}
                         </div>
-                        {Array.from({ length: cols }).map((_, c) => (
-                          <div key={c} style={{ padding: "4px 10px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
-                            {fila[c] ?? ""}
+                        {fila.map((nombre, c) => (
+                          <div key={c} style={{ padding: "4px 10px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+                            {nombre}
                           </div>
                         ))}
                       </div>
-                    ));
+                    );
                   })}
                 </div>
-              ))
+                );
+              })
             ) : (
               <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: "#1a1a1a", textTransform: "uppercase" }}>{area}</div>

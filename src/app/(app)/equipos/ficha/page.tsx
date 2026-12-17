@@ -82,10 +82,21 @@ const PALETA_RESPALDO = ["#b7dfb0", "#a6d4ec", "#9fd6cc", "#f6d98a", "#9db3e8", 
 function colorDeArea(area: string, idx: number): string {
   return COLOR_AREA[area] ?? PALETA_RESPALDO[idx % PALETA_RESPALDO.length];
 }
-function pares<T>(arr: T[], n: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length || out.length === 0; i += n) out.push(arr.slice(i, i + n));
-  return out;
+// 16-dic, José (voz): "cuando yo coloco 3 personas en una posición, no
+// debes multiplicar la posición" — si entran más personas que celdas tiene
+// el puesto, NO se agrega otra fila (eso duplicaba el puesto en la ficha).
+// Se reparte en la MISMA fila: las primeras (cols-1) celdas llevan una
+// persona cada una, y la ÚLTIMA celda junta a todas las que sobran,
+// separadas por un guión — igual que en la ficha de papel rellenada a mano.
+function filaDeNombres(nombres: string[], cols: number): string[] {
+  if (nombres.length <= cols) {
+    const fila = nombres.slice();
+    while (fila.length < cols) fila.push("");
+    return fila;
+  }
+  const fila = nombres.slice(0, cols - 1);
+  fila.push(nombres.slice(cols - 1).join(" - "));
+  return fila;
 }
 
 type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
@@ -99,6 +110,13 @@ type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
  * fila ancha de `max` columnas, igual que en la ficha real; el resto se
  * empareja de a 2 por fila como siempre. */
 function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
+  // 16-dic, confirmado celda por celda contra la hoja real: en AR Kids y AR
+  // Tweens la celda de ENCARGADO y las celdas de nombres van pintadas del
+  // mismo color que el rótulo (no blancas) — por eso antes se veían "en
+  // blanco": el texto SÍ estaba ahí, pero quedaba sobre un fondo distinto
+  // al de la hoja real y, al copiar el color exacto, el bloque entero se ve
+  // uniforme como en la planilla.
+  const valorBg = b.valorConColor ? b.color : "#ffffff";
   return (
     // 16-dic, José: entre un recuadro de color y el siguiente debe verse una
     // línea blanca completa de separación, no quedar pegados — cada bloque
@@ -111,28 +129,28 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
         <div style={{ padding: "4px 12px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
           ENCARGADO DE ÁREA:
         </div>
-        <div style={{ gridColumn: "2 / -1", padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
-          {b.encargado}
+        <div style={{ gridColumn: "2 / -1", padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+          {b.encargado || "—"}
         </div>
       </div>
       {b.puestos.map((p) => {
         const cols = p.max >= 4 ? p.max : 2;
-        // 16-dic: si llegan más postulantes que `cols` (ej. 5 a un puesto
-        // de 4 columnas), antes se cortaban silenciosamente — ahora se
-        // agrega otra fila completa, igual que la planilla real.
-        const filas = pares(p.nombres, cols);
-        return filas.map((fila, i) => (
-          <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
+        // 16-dic, José (voz): "no debes multiplicar la posición" — una sola
+        // fila por puesto siempre; si sobra gente, se juntan con un guión
+        // en la última celda (ver filaDeNombres), nunca otra fila más.
+        const fila = filaDeNombres(p.nombres, cols);
+        return (
+          <div key={p.puesto} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
             <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
               {p.puesto}
             </div>
-            {Array.from({ length: cols }).map((_, c) => (
-              <div key={c} style={{ padding: "4px 12px", fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
-                {fila[c] ?? ""}
+            {fila.map((nombre, c) => (
+              <div key={c} style={{ padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+                {nombre}
               </div>
             ))}
           </div>
-        ));
+        );
       })}
     </div>
   );
@@ -166,7 +184,9 @@ function BloqueLibre({
 }) {
   const color = colorDeArea(entry.area, idx);
   const encargadoArea = entry.puestos.find((p) => p.encargado)?.encargado || "—";
-  const filas = entry.puestos.flatMap((p) => pares(p.nombres, 2).map((par) => ({ puesto: p.puesto, par })));
+  // 16-dic, José: una sola fila por puesto, nunca multiplicada — si hay más
+  // de 2 personas, la segunda celda las junta con un guión.
+  const filas = entry.puestos.map((p) => ({ puesto: p.puesto, par: filaDeNombres(p.nombres, 2) }));
   return (
     <div style={{ marginTop: 8 }}>
       <div style={{ background: color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
@@ -607,15 +627,18 @@ function FichaCompletaInner() {
               border: "2px solid #1a1a1a", borderRadius: 6, overflow: "hidden",
             }}
           >
-            {/* Encabezado idéntico a la planilla real: título + "arm global",
-                campos con línea (no cuadrícula) — Fecha/Pastores/
-                Administradores a la izquierda, Horario/Líderes a la
-                derecha (José, foto de referencia: "debe verse exactamente
-                igual"). */}
-            <div style={{ padding: "12px 16px 10px", borderBottom: "2px solid #1a1a1a" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+            {/* 16-dic, José: réplica celda por celda de la hoja real
+                ("JUEVES 8pm" de Google Sheets) — el título y el logo van
+                sobre una banda gris clara (igual que las celdas efefef de
+                la hoja), y los campos Fecha/Horario/Pastores/Líderes/
+                Administradores van en bloque PEGADOS A LA IZQUIERDA (misma
+                columna donde arrancan los recuadros de color de abajo), con
+                el rótulo pegado a su valor — no centrados como tabla
+                aparte ni estirados a todo el ancho. */}
+            <div style={{ background: "#efefef", padding: "6px 16px", borderBottom: "1px solid #1a1a1a" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
-                  <div style={{ fontSize: 14, fontWeight: 700, letterSpacing: 0.2 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.2 }}>
                     VOLUNTARIOS CAMPUS {campus.toUpperCase()}
                   </div>
                   <div style={{ fontSize: 11, color: "#444", marginTop: 1 }}>Campus {campus}</div>
@@ -624,27 +647,21 @@ function FichaCompletaInner() {
                   arm <span style={{ fontWeight: 800 }}>global</span>
                 </div>
               </div>
-              {/* 16-dic, José: el membrete no debe quedar pegado al borde
-                  izquierdo — en la planilla real, Fecha/Pastores/
-                  Administradores quedan centrados como bloque, con su
-                  valor justo al lado del rótulo (no estirado a todo el
-                  ancho). Por eso ahora es una tabla centrada de 4
-                  columnas (rótulo/valor/rótulo/valor) en vez de dos
-                  columnas de ancho completo. */}
-              <div style={{ display: "flex", justifyContent: "center" }}>
-                <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 5, fontSize: 11.5 }}>
-                  <b>Fecha:</b><span>{fechaLegible(fecha)}</span>
-                  <b style={{ marginLeft: 18 }}>Horario:</b><span>{c?.horario || "—"}</span>
+            </div>
+            <div style={{ padding: "8px 16px", borderBottom: "2px solid #1a1a1a" }}>
+              <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 5, fontSize: 11.5 }}>
+                <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegible(fecha)}</span>
+                <b style={{ marginLeft: 18, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{c?.horario || "—"}</span>
 
-                  <b>Pastores:</b><span>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
-                  <b style={{ marginLeft: 18 }}>Líderes de Voluntarios:</b>
-                  <span>{vacio(c?.cabecera?.lider_voluntariado)}</span>
+                <b style={{ textAlign: "right" }}>Pastores:</b>
+                <span style={{ textAlign: "center" }}>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
+                <b style={{ marginLeft: 18, textAlign: "right" }}>Líderes de Voluntarios:</b>
+                <span style={{ textAlign: "center" }}>{vacio(c?.cabecera?.lider_voluntariado)}</span>
 
-                  <b>Administradores de Campus:</b>
-                  <span style={{ gridColumn: "span 3" }}>
-                    {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
-                  </span>
-                </div>
+                <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
+                <span style={{ textAlign: "center" }}>
+                  {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
+                </span>
               </div>
             </div>
 
@@ -678,7 +695,7 @@ function FichaCompletaInner() {
             {bloquesCatalogo.filter((b) => b.bloque === "Sala de Bebés").map((b) => (
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
-            <div style={{ background: "#d7c9ee", fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", border: "1px solid #1a1a1a", marginTop: 8 }}>
+            <div style={{ background: "#d9d2e9", fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", border: "1px solid #1a1a1a", marginTop: 8 }}>
               Encargados Ministerios Kids &amp; Tweens:
             </div>
             {bloquesCatalogo.filter((b) => b.bloque === "AR Kids" || b.bloque === "AR Tweens").map((b) => (
