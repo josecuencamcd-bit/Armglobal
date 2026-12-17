@@ -99,10 +99,13 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
   },
   {
     area: "Kids",
-    bloque: "Sala de Bebés",
+    // 17-dic, letra por letra contra la foto real: el título del recuadro
+    // dice "SALITA DE BEBÉS" (diminutivo) y la fila del puesto dice "Sala
+    // de bebés" (con b minúscula) — dos textos distintos, no el mismo.
+    bloque: "Salita de Bebés",
     encargado: "Pra. Mariana Varela",
     color: "#8cc4c8",
-    puestos: [{ puesto: "Sala de Bebés", max: 2 }],
+    puestos: [{ puesto: "Sala de bebés", max: 2 }],
   },
   {
     area: "Kids",

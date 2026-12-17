@@ -750,7 +750,7 @@ function FichaCompletaInner() {
                 <TablaEtiquetas
                   filas={[
                     { etiqueta: "Predicador", valor: vacio(c?.predicador) },
-                    { etiqueta: "Siembra, Info y Despedida", valor: `${vacio(c?.siembra)} / ${vacio(c?.despedida)}` },
+                    { etiqueta: "Siembra, Info & Despedida", valor: `${vacio(c?.siembra)} / ${vacio(c?.despedida)}` },
                   ]}
                 />
               </div>
