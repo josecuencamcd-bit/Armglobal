@@ -1035,16 +1035,6 @@ export default function EquiposPage() {
   const activos = lista?.filter((i) => i.estado === "Activo") ?? [];
   const promIglesia = promedio(activos.map((i) => i.anos_iglesia));
   const promServicio = promedio(activos.map((i) => i.anos_servicio));
-  const proximosCumples = activos
-    .map((i) => ({ i, dias: i.nacimiento ? diasHastaCumple(i.nacimiento) : null }))
-    .filter((x): x is { i: Integrante; dias: number } => x.dias != null)
-    .sort((a, b) => a.dias - b.dias)
-    .slice(0, 5);
-  const porRol = new Map<string, Integrante[]>();
-  for (const i of activos) {
-    const rol = i.rol_servicio?.trim() || "Sin asignar";
-    porRol.set(rol, [...(porRol.get(rol) ?? []), i]);
-  }
 
   return (
     <div className="contenedor" style={{ paddingTop: 24 }}>
@@ -1802,36 +1792,10 @@ export default function EquiposPage() {
           Voluntarios ({activos.length})
         </summary>
         <div style={{ marginTop: 12 }}>
-      {proximosCumples.length > 0 && (
-        <div className="tarjeta" style={{ marginBottom: 16 }}>
-          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>CUMPLEAÑOS PRÓXIMOS</p>
-          {proximosCumples.map(({ i, dias }) => (
-            <p key={i.id} style={{ margin: "4px 0", fontSize: "0.85rem" }}>
-              {i.nombre} <span className="muted">· {dias === 0 ? "hoy" : dias === 1 ? "mañana" : `en ${dias} días`}</span>
-            </p>
-          ))}
-        </div>
-      )}
-
-      {porRol.size > 0 && (
-        <div className="tarjeta" style={{ marginBottom: 16 }}>
-          <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.75rem" }}>QUÉ HACE CADA UNO</p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {[...porRol.entries()].map(([rol, personas]) => (
-              <span
-                key={rol}
-                title={personas.map((p) => p.nombre).join(", ")}
-                style={{
-                  background: "var(--glass-2)", border: "1px solid var(--hud-line)", borderRadius: 999,
-                  fontSize: "0.78rem", padding: "5px 10px", fontWeight: 600,
-                }}
-              >
-                {rol} · {personas.length}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* 17-dic, José (voz): "esas tarjetas están como duplicadas" — los
+          cuadros de "Cumpleaños próximos" y "Qué hace cada uno" se quitaron
+          de aquí porque repetían, para cada persona, lo mismo que ya se
+          puede ver dentro de su propia tarjeta (desplegable) más abajo. */}
       <button
         className="boton"
         style={{ marginBottom: 16 }}
@@ -1938,16 +1902,22 @@ export default function EquiposPage() {
         <p className="muted">Sin integrantes activos en {area} · {campus}.</p>
       )}
       {lista?.filter((i) => i.estado === "Activo").map((i) => {
-        // 16-dic, José (voz): "qué hace" (profesión/ocupación) es del perfil
-        // de la persona, no de esta lista de equipo — se ve mal mezclado
-        // (ej. "ama de casa" junto a "voluntario"). No se borra el dato, solo
-        // se deja de mostrar acá.
+        // 17-dic, José (voz): los cuadros aparte "CUMPLEAÑOS PRÓXIMOS" y
+        // "QUÉ HACE CADA UNO" arriba de la lista quedaban duplicados (la
+        // misma persona aparecía ahí Y en su propia tarjeta) y obligaban a
+        // scrollear más. Ahora esa info vive solo DENTRO de la tarjeta de
+        // cada persona (se despliega al tocarla), no repetida afuera.
+        const diasCumple = i.nacimiento ? diasHastaCumple(i.nacimiento) : null;
         const sub = [
           i.rol_servicio,
           `${i.anos_servicio ?? 0} ${i.anos_servicio === 1 ? "año" : "años"} sirviendo`,
           `${i.anos_iglesia ?? 0} ${i.anos_iglesia === 1 ? "año" : "años"} en la iglesia`,
           i.talla_polera ? `Polera ${i.talla_polera}` : null,
           i.talla_poleron ? `Polerón ${i.talla_poleron}` : null,
+          i.profesion ? `Qué hace: ${i.profesion}` : null,
+          diasCumple != null
+            ? `Cumpleaños: ${diasCumple === 0 ? "hoy" : diasCumple === 1 ? "mañana" : `en ${diasCumple} días`}`
+            : null,
         ].filter(Boolean).join(" · ");
         const botonCompacto: CSSProperties = {
           width: "auto", padding: "7px 12px", fontSize: "0.8rem", fontWeight: 500,
