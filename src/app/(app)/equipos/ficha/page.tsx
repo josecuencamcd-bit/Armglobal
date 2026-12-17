@@ -82,21 +82,16 @@ const PALETA_RESPALDO = ["#b7dfb0", "#a6d4ec", "#9fd6cc", "#f6d98a", "#9db3e8", 
 function colorDeArea(area: string, idx: number): string {
   return COLOR_AREA[area] ?? PALETA_RESPALDO[idx % PALETA_RESPALDO.length];
 }
-// 16-dic, José (voz): "cuando yo coloco 3 personas en una posición, no
-// debes multiplicar la posición" — si entran más personas que celdas tiene
-// el puesto, NO se agrega otra fila (eso duplicaba el puesto en la ficha).
-// Se reparte en la MISMA fila: las primeras (cols-1) celdas llevan una
-// persona cada una, y la ÚLTIMA celda junta a todas las que sobran,
-// separadas por un guión — igual que en la ficha de papel rellenada a mano.
-function filaDeNombres(nombres: string[], cols: number): string[] {
-  if (nombres.length <= cols) {
-    const fila = nombres.slice();
-    while (fila.length < cols) fila.push("");
-    return fila;
-  }
-  const fila = nombres.slice(0, cols - 1);
-  fila.push(nombres.slice(cols - 1).join(" - "));
-  return fila;
+// 17-dic, José: mandó la foto de referencia de cómo debe verse la ficha
+// ("Así se tiene que ver") y ahí "Acomodadores" aparece en 3 filas
+// separadas (una persona por fila, repitiendo el rótulo del puesto) cuando
+// hay más gente que espacios — igual que la hoja real de Google Sheets.
+// Se vuelve a esa forma (se había probado juntar con guión por una
+// instrucción de voz anterior, pero la foto real manda).
+function pares<T>(arr: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length || out.length === 0; i += n) out.push(arr.slice(i, i + n));
+  return out;
 }
 
 type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
@@ -135,22 +130,21 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
       </div>
       {b.puestos.map((p) => {
         const cols = p.max >= 4 ? p.max : 2;
-        // 16-dic, José (voz): "no debes multiplicar la posición" — una sola
-        // fila por puesto siempre; si sobra gente, se juntan con un guión
-        // en la última celda (ver filaDeNombres), nunca otra fila más.
-        const fila = filaDeNombres(p.nombres, cols);
-        return (
-          <div key={p.puesto} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
+        // 17-dic: si entran más personas que celdas, se repite el puesto en
+        // otra fila (una persona por fila) — igual que la foto real.
+        const filas = pares(p.nombres, cols);
+        return filas.map((fila, i) => (
+          <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
             <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
               {p.puesto}
             </div>
-            {fila.map((nombre, c) => (
+            {Array.from({ length: cols }).map((_, c) => (
               <div key={c} style={{ padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
-                {nombre}
+                {fila[c] ?? ""}
               </div>
             ))}
           </div>
-        );
+        ));
       })}
     </div>
   );
@@ -184,9 +178,7 @@ function BloqueLibre({
 }) {
   const color = colorDeArea(entry.area, idx);
   const encargadoArea = entry.puestos.find((p) => p.encargado)?.encargado || "—";
-  // 16-dic, José: una sola fila por puesto, nunca multiplicada — si hay más
-  // de 2 personas, la segunda celda las junta con un guión.
-  const filas = entry.puestos.map((p) => ({ puesto: p.puesto, par: filaDeNombres(p.nombres, 2) }));
+  const filas = entry.puestos.flatMap((p) => pares(p.nombres, 2).map((par) => ({ puesto: p.puesto, par })));
   return (
     <div style={{ marginTop: 8 }}>
       <div style={{ background: color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
@@ -627,15 +619,13 @@ function FichaCompletaInner() {
               border: "2px solid #1a1a1a", borderRadius: 6, overflow: "hidden",
             }}
           >
-            {/* 16-dic, José: réplica celda por celda de la hoja real
-                ("JUEVES 8pm" de Google Sheets) — el título y el logo van
-                sobre una banda gris clara (igual que las celdas efefef de
-                la hoja), y los campos Fecha/Horario/Pastores/Líderes/
-                Administradores van en bloque PEGADOS A LA IZQUIERDA (misma
-                columna donde arrancan los recuadros de color de abajo), con
-                el rótulo pegado a su valor — no centrados como tabla
-                aparte ni estirados a todo el ancho. */}
-            <div style={{ background: "#efefef", padding: "6px 16px", borderBottom: "1px solid #1a1a1a" }}>
+            {/* 17-dic, José: mandó la foto real ("Así se tiene que ver") —
+                el bloque de campos (Fecha/Horario, Pastores, Administradores
+                de Campus/Líderes de Voluntarios) va CENTRADO como un bloque
+                compacto, no pegado al borde izquierdo, sobre la misma banda
+                gris del título/logo. Administradores y Líderes van en la
+                MISMA fila (Pastores queda solo en la suya). */}
+            <div style={{ background: "#efefef", padding: "6px 16px 10px", borderBottom: "2px solid #1a1a1a" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.2 }}>
@@ -647,21 +637,23 @@ function FichaCompletaInner() {
                   arm <span style={{ fontWeight: 800 }}>global</span>
                 </div>
               </div>
-            </div>
-            <div style={{ padding: "8px 16px", borderBottom: "2px solid #1a1a1a" }}>
-              <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 5, fontSize: 11.5 }}>
-                <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegible(fecha)}</span>
-                <b style={{ marginLeft: 18, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{c?.horario || "—"}</span>
+              <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
+                <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 5, fontSize: 11.5 }}>
+                  <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegible(fecha)}</span>
+                  <b style={{ marginLeft: 18, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{c?.horario || "—"}</span>
 
-                <b style={{ textAlign: "right" }}>Pastores:</b>
-                <span style={{ textAlign: "center" }}>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
-                <b style={{ marginLeft: 18, textAlign: "right" }}>Líderes de Voluntarios:</b>
-                <span style={{ textAlign: "center" }}>{vacio(c?.cabecera?.lider_voluntariado)}</span>
+                  <b style={{ textAlign: "right" }}>Pastores:</b>
+                  <span style={{ textAlign: "center" }}>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
+                  <span />
+                  <span />
 
-                <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
-                <span style={{ textAlign: "center" }}>
-                  {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
-                </span>
+                  <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
+                  <span style={{ textAlign: "center" }}>
+                    {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
+                  </span>
+                  <b style={{ marginLeft: 18, textAlign: "right" }}>Líderes de Voluntarios:</b>
+                  <span style={{ textAlign: "center" }}>{vacio(c?.cabecera?.lider_voluntariado)}</span>
+                </div>
               </div>
             </div>
 
@@ -770,7 +762,7 @@ function FichaCompletaInner() {
               style={{ width: "auto", padding: "0 14px" }}
               onClick={() => setEditando((v) => !v)}
             >
-              {editando ? "Cerrar edición" : "Editar líder de voluntariado / stands"}
+              {editando ? "Cerrar edición" : "Editar predicador / líder / stands"}
             </button>
             <button
               type="button"

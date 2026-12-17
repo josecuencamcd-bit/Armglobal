@@ -142,18 +142,13 @@ function archivoAJpegDataUrl(file: File, maxDim = 1600, calidad = 0.82): Promise
   });
 }
 
-// 16-dic, José (voz): "no debes multiplicar la posición" — misma regla que
-// en /equipos/ficha (ver filaDeNombres allá): una sola fila por puesto,
-// sobrantes juntados con guión en la última celda.
-function filaDeNombres(nombres: string[], cols: number): string[] {
-  if (nombres.length <= cols) {
-    const fila = nombres.slice();
-    while (fila.length < cols) fila.push("");
-    return fila;
-  }
-  const fila = nombres.slice(0, cols - 1);
-  fila.push(nombres.slice(cols - 1).join(" - "));
-  return fila;
+// 17-dic, José (foto real "Así se tiene que ver"): si entran más personas
+// que espacios tiene el puesto, se repite el puesto en otra fila (una
+// persona por fila) — igual que /equipos/ficha.
+function pares<T>(arr: T[], n: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length || out.length === 0; i += n) out.push(arr.slice(i, i + n));
+  return out;
 }
 
 function promedio(valores: (number | null)[]): number | null {
@@ -405,6 +400,32 @@ export default function EquiposPage() {
     if (!json.ok) { setCabeceraFicha(null); return; }
     setCabeceraFicha(json.data);
   }, []);
+
+  // 17-dic, José (voz): "no veo cómo seleccionar quién van a liderar en la
+  // ficha... hay días donde yo asigno a otras personas que lideren el
+  // equipo" — antes el único lugar para tocar "Líderes de Voluntarios" era
+  // un botón escondido en /equipos/ficha. Ahora se puede asignar acá mismo,
+  // junto a la ficha que ya se está armando.
+  const [editandoLider, setEditandoLider] = useState(false);
+  const [liderForm, setLiderForm] = useState("");
+  const [guardandoLider, setGuardandoLider] = useState(false);
+  async function guardarLiderVoluntariado() {
+    setGuardandoLider(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/ficha-cabecera", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ servicio, fecha: fechaFicha, lider_voluntariado: liderForm }),
+      });
+      const json = await res.json();
+      if (!json.ok) { setError(json.error); return; }
+      setEditandoLider(false);
+      await cargarCabeceraFicha(servicio, fechaFicha, campus);
+    } finally {
+      setGuardandoLider(false);
+    }
+  }
 
   /** Quién respondió la encuesta de disponibilidad de esta semana para este
    * equipo — solo existe para los 6 equipos con encuesta (AREAS_DISPONIBILIDAD);
@@ -1469,6 +1490,33 @@ export default function EquiposPage() {
         <button className="boton" onClick={() => setMostrarVistaPrevia((v) => !v)} disabled={ficha?.length === 0}>
           {mostrarVistaPrevia ? "Ocultar vista previa" : "Vista previa / imagen"}
         </button>
+        {area === "Voluntariado" && (
+          !editandoLider ? (
+            <button
+              type="button"
+              className="boton-secundario"
+              style={{ width: "auto", padding: "0 14px" }}
+              onClick={() => { setLiderForm(cabeceraFicha?.cabecera?.lider_voluntariado ?? ""); setEditandoLider(true); }}
+            >
+              {cabeceraFicha?.cabecera?.lider_voluntariado ? "Cambiar líder de turno" : "Asignar líder de turno"}
+            </button>
+          ) : (
+            <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+              <input
+                value={liderForm}
+                onChange={(e) => setLiderForm(e.target.value)}
+                placeholder="Nombre y nombre"
+                style={{ minWidth: 180 }}
+              />
+              <button type="button" className="boton" style={{ width: "auto", padding: "0 14px" }} onClick={guardarLiderVoluntariado} disabled={guardandoLider}>
+                {guardandoLider ? "Guardando…" : "Guardar"}
+              </button>
+              <button type="button" className="boton-secundario" style={{ width: "auto", padding: "0 14px" }} onClick={() => setEditandoLider(false)}>
+                Cancelar
+              </button>
+            </span>
+          )
+        )}
       </div>
       )}
 
@@ -1631,7 +1679,7 @@ export default function EquiposPage() {
                 Pastores/Líderes/Administradores en bloque pegados a la
                 izquierda (misma columna donde arrancan los recuadros de
                 color de abajo), rótulo pegado a su valor. */}
-            <div style={{ background: "#efefef", padding: "6px 16px" }}>
+            <div style={{ background: "#efefef", padding: "6px 16px 10px", borderBottom: "2px solid #1a1a1a" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.2 }}>
@@ -1643,21 +1691,25 @@ export default function EquiposPage() {
                   arm <span style={{ fontWeight: 800 }}>global</span>
                 </div>
               </div>
-            </div>
-            <div style={{ padding: "6px 16px", borderBottom: "2px solid #1a1a1a" }}>
-              <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 4, fontSize: 10.5 }}>
-                <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegibleFicha(fechaFicha)}</span>
-                <b style={{ marginLeft: 16, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{cabeceraFicha?.horario || "—"}</span>
+              {/* 17-dic, José: bloque centrado (foto real "Así se tiene que
+                  ver"), Administradores y Líderes en la misma fila. */}
+              <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
+                <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 4, fontSize: 10.5 }}>
+                  <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegibleFicha(fechaFicha)}</span>
+                  <b style={{ marginLeft: 16, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{cabeceraFicha?.horario || "—"}</span>
 
-                <b style={{ textAlign: "right" }}>Pastores:</b>
-                <span style={{ textAlign: "center" }}>{cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}</span>
-                <b style={{ marginLeft: 16, textAlign: "right" }}>Líderes de Voluntarios:</b>
-                <span style={{ textAlign: "center" }}>{cabeceraFicha?.cabecera?.lider_voluntariado || "—"}</span>
+                  <b style={{ textAlign: "right" }}>Pastores:</b>
+                  <span style={{ textAlign: "center" }}>{cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}</span>
+                  <span />
+                  <span />
 
-                <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
-                <span style={{ textAlign: "center" }}>
-                  {cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}
-                </span>
+                  <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
+                  <span style={{ textAlign: "center" }}>
+                    {cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}
+                  </span>
+                  <b style={{ marginLeft: 16, textAlign: "right" }}>Líderes de Voluntarios:</b>
+                  <span style={{ textAlign: "center" }}>{cabeceraFicha?.cabecera?.lider_voluntariado || "—"}</span>
+                </div>
               </div>
             </div>
 
@@ -1684,22 +1736,22 @@ export default function EquiposPage() {
                     // 15-dic: igual que la ficha completa — puestos con
                     // capacidad ≥4 (Conexión, Kids, Tweens) van en una fila
                     // ancha de `max` columnas, igual que en la planilla real.
-                    // 16-dic: una sola fila por puesto siempre (ver
-                    // filaDeNombres) — nunca se multiplica el puesto.
+                    // 17-dic: si sobra gente, se repite el puesto en otra
+                    // fila (foto real "Así se tiene que ver").
                     const cols = p.max >= 4 ? p.max : 2;
-                    const fila = filaDeNombres(p.nombres, cols);
-                    return (
-                      <div key={p.puesto} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
+                    const filas = pares(p.nombres, cols);
+                    return filas.map((fila, i) => (
+                      <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
                         <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
                           {p.puesto}
                         </div>
-                        {fila.map((nombre, c) => (
+                        {Array.from({ length: cols }).map((_, c) => (
                           <div key={c} style={{ padding: "4px 10px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
-                            {nombre}
+                            {fila[c] ?? ""}
                           </div>
                         ))}
                       </div>
-                    );
+                    ));
                   })}
                 </div>
                 );
