@@ -1914,7 +1914,7 @@ export default function EquiposPage() {
           `${i.anos_iglesia ?? 0} ${i.anos_iglesia === 1 ? "año" : "años"} en la iglesia`,
           i.talla_polera ? `Polera ${i.talla_polera}` : null,
           i.talla_poleron ? `Polerón ${i.talla_poleron}` : null,
-          i.profesion ? `Qué hace: ${i.profesion}` : null,
+          i.profesion ? `Profesión: ${i.profesion}` : null,
           diasCumple != null
             ? `Cumpleaños: ${diasCumple === 0 ? "hoy" : diasCumple === 1 ? "mañana" : `en ${diasCumple} días`}`
             : null,
