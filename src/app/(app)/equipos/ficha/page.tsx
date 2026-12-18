@@ -177,12 +177,18 @@ function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode
         <div
           key={f.etiqueta}
           style={{
-            display: "grid", gridTemplateColumns: "auto 1fr", columnGap: 8,
-            padding: "5px 12px", borderTop: i === 0 ? "none" : "1px solid #ddd",
+            // 17-dic, letra por letra contra la foto real: NO es "rótulo:
+            // valor" en una sola línea de ancho variable — es una tabla de
+            // 2 columnas de ancho FIJO con una línea vertical entre
+            // columnas (por eso antes se veía desalineado: cada fila
+            // corría el valor a un punto distinto según el largo del
+            // rótulo). Tampoco lleva dos puntos.
+            display: "grid", gridTemplateColumns: "minmax(110px, 58%) 1fr",
+            borderTop: i === 0 ? "none" : "1px solid #ddd",
           }}
         >
-          <b>{f.etiqueta}:</b>
-          <span>{f.valor}</span>
+          <b style={{ padding: "5px 8px", borderRight: "1px solid #1a1a1a" }}>{f.etiqueta}</b>
+          <span style={{ padding: "5px 8px" }}>{f.valor}</span>
         </div>
       ))}
     </div>
@@ -194,10 +200,10 @@ function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode
  * planilla real. */
 function FilaStandAPLC({ etiqueta, valor, vol }: { etiqueta: string; valor: ReactNode; vol: string }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "auto 1fr auto", columnGap: 8, padding: "4px 0", borderTop: "1px solid #ddd", alignItems: "center" }}>
-      <b>{etiqueta}</b>
-      <span>{valor}</span>
-      <span style={{ fontWeight: 700, fontSize: 10.5 }}>{vol}</span>
+    <div style={{ display: "grid", gridTemplateColumns: "minmax(90px, 48%) 1fr auto", alignItems: "center", borderTop: "1px solid #ddd" }}>
+      <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{etiqueta}</b>
+      <span style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{valor}</span>
+      <span style={{ fontWeight: 700, fontSize: 10.5, padding: "4px 8px" }}>{vol}</span>
     </div>
   );
 }
