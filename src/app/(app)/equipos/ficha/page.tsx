@@ -941,19 +941,36 @@ function FichaCompletaInner() {
                   divide el cuadro de abajo. Fecha/Horario, Pastores y
                   Administradores quedan apilados en la columna izquierda,
                   ya no en un único grid centrado de 4 columnas. */}
+              {/* 18-dic, José: "sigue estando mal, igual que el de abajo" —
+                  leyendo la API celda por celda (fila 5-7 de "JUEVES 8pm")
+                  confirmé que esto NO es una lista compacta "Rótulo: valor"
+                  en una sola línea — cada campo es ROTULO (alineado a la
+                  derecha) + CASILLA centrada CON SUBRAYADO (borde inferior),
+                  como un formulario para llenar a mano, con texto en negrita
+                  los dos (rótulo y valor). Fecha/Horario van en la MISMA
+                  fila, cada uno con su propio rótulo+casilla (proporción real
+                  6:8:6:5 columnas = Fecha rótulo / Fecha casilla / Horario
+                  rótulo / Horario casilla). Pastores y Administradores van
+                  cada uno en su fila, rótulo 6 / casilla 8. */}
               <div style={{ background: "#fff", padding: "6px 16px", display: "grid", gridTemplateColumns: "62% 38%" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 11.5 }}>
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <b>Fecha:</b><span>{fechaLegible(fecha)}</span>
-                    <b style={{ marginLeft: 18 }}>Horario:</b><span>{c?.horario || "—"}</span>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 11.5 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "6fr 8fr 6fr 5fr", alignItems: "end", columnGap: 6 }}>
+                    <b style={{ textAlign: "right" }}>Fecha:</b>
+                    <span style={{ textAlign: "center", borderBottom: "1px solid #1a1a1a", fontWeight: 700 }}>{fechaLegible(fecha)}</span>
+                    <b style={{ textAlign: "right" }}>Horario:</b>
+                    <span style={{ textAlign: "center", borderBottom: "1px solid #1a1a1a", fontWeight: 700 }}>{c?.horario || "—"}</span>
                   </div>
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <b>Pastores:</b>
-                    <span>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "6fr 8fr", alignItems: "end", columnGap: 6 }}>
+                    <b style={{ textAlign: "right" }}>Pastores:</b>
+                    <span style={{ textAlign: "center", borderBottom: "1px solid #1a1a1a", fontWeight: 700 }}>
+                      {c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}
+                    </span>
                   </div>
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <b>Administradores de Campus:</b>
-                    <span>{c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}</span>
+                  <div style={{ display: "grid", gridTemplateColumns: "6fr 8fr", alignItems: "end", columnGap: 6 }}>
+                    <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
+                    <span style={{ textAlign: "center", borderBottom: "1px solid #1a1a1a", fontWeight: 700 }}>
+                      {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
+                    </span>
                   </div>
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 11.5, borderLeft: "1px solid #ddd", paddingLeft: 10 }}>
@@ -1086,14 +1103,17 @@ function FichaCompletaInner() {
                     { etiqueta: "Productor General", valor: vacio(c?.productorGeneral), grisEtiqueta: true },
                     { etiqueta: "Encargados Técnicos de Campus", valor: vacio(c?.encargadosTecnicos), grisEtiqueta: true },
                     { etiqueta: "Productor Responsable del Encuentro", valor: vacio(c?.productorEncuentro), grisEtiqueta: true },
+                    // 18-dic, José: "sigue estando mal el cuadro de bajo" —
+                    // revisando de nuevo la foto real exportada de la hoja
+                    // con colores, "Producción" SÍ tiene una 4ª fila con
+                    // borde completo (rótulo gris vacío + casilla blanca
+                    // vacía), igual de alta que las 4 filas de "Stand APLC".
+                    // La corrección anterior (quitar esta fila, comentario de
+                    // arriba) estaba mal — se basó en una lectura apurada de
+                    // la foto, no en la hoja con colores real. Se repone.
+                    { etiqueta: "", valor: "", grisEtiqueta: true },
                   ]}
                 />
-                {/* 18-dic, corregido: en la foto real "Producción" NO tiene
-                    una 4ª fila con borde — abajo queda aire en blanco sin
-                    línea, porque "Stand APLC" (4 filas) es la caja más alta
-                    y el grid de ambas estira el contenedor parejo. Una fila
-                    extra con borde (como se había agregado) no está en la
-                    planilla. */}
               </div>
               <div style={{ display: "flex", flexDirection: "column", borderLeft: "1px solid #1a1a1a" }}>
                 {/* 18-dic, José (voz): "no lo veo en el mismo orden" — en la
