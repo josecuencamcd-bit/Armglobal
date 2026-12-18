@@ -24,6 +24,10 @@ const COLUMNAS_VALIDAS = [
   "case_siembra_vol2",
   "punto_siembra_vol1",
   "punto_siembra_vol2",
+  "aplc_vol1_nombre",
+  "aplc_vol2_nombre",
+  "aplc_vol3_nombre",
+  "aplc_vol4_nombre",
 ] as const;
 type Columna = (typeof COLUMNAS_VALIDAS)[number];
 

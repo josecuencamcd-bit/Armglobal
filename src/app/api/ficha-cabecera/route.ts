@@ -116,6 +116,13 @@ const GuardarSchema = z.object({
   case_siembra_vol2: z.string().trim().max(200).optional(),
   punto_siembra_vol1: z.string().trim().max(200).optional(),
   punto_siembra_vol2: z.string().trim().max(200).optional(),
+  // 18-dic: casilla aparte para el nombre de cada "Vol. N" en Stand APLC
+  // (distinta de la de Case/Punto de siembra) — ver migración
+  // add_ficha_cabecera_aplc_vol_nombres.
+  aplc_vol1_nombre: z.string().trim().max(200).optional(),
+  aplc_vol2_nombre: z.string().trim().max(200).optional(),
+  aplc_vol3_nombre: z.string().trim().max(200).optional(),
+  aplc_vol4_nombre: z.string().trim().max(200).optional(),
 });
 
 export async function POST(req: Request) {

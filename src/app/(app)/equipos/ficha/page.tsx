@@ -29,6 +29,13 @@ type Cabecera = {
   case_siembra_vol2: string | null;
   punto_siembra_vol1: string | null;
   punto_siembra_vol2: string | null;
+  // 18-dic, confirmado contra la planilla real con colores (hoja "JUEVES
+  // 8pm"): cada fila de Stand APLC tiene una casilla aparte para el
+  // nombre de "Vol. N", distinta de la de "Case/Punto de siembra".
+  aplc_vol1_nombre: string | null;
+  aplc_vol2_nombre: string | null;
+  aplc_vol3_nombre: string | null;
+  aplc_vol4_nombre: string | null;
   predicador: string | null;
   siembra: string | null;
   encargados_tecnicos: string | null;
@@ -235,12 +242,19 @@ function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode
 /** Fila de "Stand APLC": rótulo | nombre (lo llena José desde su perfil,
  * no viene de la encuesta) | etiqueta "Vol. N" fija, igual que la
  * planilla real. */
-function FilaStandAPLC({ etiqueta, valor, vol }: { etiqueta: string; valor: ReactNode; vol: string }) {
+/** 18-dic: confirmado contra la planilla real con colores (hoja "JUEVES
+ * 8pm") — cada fila de Stand APLC tiene DOS casillas de nombre, no una:
+ * [rótulo] [nombre de Case/Punto de siembra] [Vol. N] [nombre de Vol. N].
+ * Antes faltaba esta última, que es donde José no tenía dónde anotar. Los
+ * anchos (28% / 29% / 9% / 34%) son la proporción real de columnas de la
+ * hoja (142px / 148px / 45px / 181px de un total de 516px). */
+function FilaStandAPLC({ etiqueta, valor, vol, valorVol }: { etiqueta: string; valor: ReactNode; vol: string; valorVol: ReactNode }) {
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(90px, 48%) 1fr auto", alignItems: "center", borderTop: "1px solid #ddd" }}>
+    <div style={{ display: "grid", gridTemplateColumns: "28% 29% 9% 34%", alignItems: "center", borderTop: "1px solid #ddd" }}>
       <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{etiqueta}</b>
       <span style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{valor}</span>
-      <span style={{ fontWeight: 700, fontSize: 10.5, padding: "4px 8px" }}>{vol}</span>
+      <span style={{ fontWeight: 700, fontSize: 10.5, padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{vol}</span>
+      <span style={{ padding: "4px 8px" }}>{valorVol}</span>
     </div>
   );
 }
@@ -333,6 +347,12 @@ const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
   { key: "case_siembra_vol2", label: "Case de siembra — Vol. 2" },
   { key: "punto_siembra_vol1", label: "Punto de siembra — Vol. 3" },
   { key: "punto_siembra_vol2", label: "Punto de siembra — Vol. 4" },
+  // 18-dic: casilla aparte del nombre de cada "Vol. N" (distinta de la de
+  // Case/Punto de siembra) — confirmado contra la planilla real con colores.
+  { key: "aplc_vol1_nombre", label: "Vol. 1 (nombre)" },
+  { key: "aplc_vol2_nombre", label: "Vol. 2 (nombre)" },
+  { key: "aplc_vol3_nombre", label: "Vol. 3 (nombre)" },
+  { key: "aplc_vol4_nombre", label: "Vol. 4 (nombre)" },
 ];
 
 /** José (15-dic): en "Predicador" y "Siembra, Info y Despedida" la lista
@@ -512,6 +532,10 @@ function FichaCompletaInner() {
       case_siembra_vol2: c2.case_siembra_vol2 ?? "",
       punto_siembra_vol1: c2.punto_siembra_vol1 ?? "",
       punto_siembra_vol2: c2.punto_siembra_vol2 ?? "",
+      aplc_vol1_nombre: c2.aplc_vol1_nombre ?? "",
+      aplc_vol2_nombre: c2.aplc_vol2_nombre ?? "",
+      aplc_vol3_nombre: c2.aplc_vol3_nombre ?? "",
+      aplc_vol4_nombre: c2.aplc_vol4_nombre ?? "",
     });
     setError(null);
   }, []);
@@ -693,10 +717,10 @@ function FichaCompletaInner() {
     lineas.push(`Productor Responsable del Encuentro: ${val(c?.productorEncuentro)}`);
     lineas.push(`Stand AR Merch: ${val(c?.cabecera?.stand_merch)}`);
     lineas.push(`*Stand APLC*`);
-    lineas.push(`Case de siembra Vol. 1: ${val(c?.cabecera?.case_siembra_vol1)}`);
-    lineas.push(`Case de siembra Vol. 2: ${val(c?.cabecera?.case_siembra_vol2)}`);
-    lineas.push(`Punto de siembra Vol. 3: ${val(c?.cabecera?.punto_siembra_vol1)}`);
-    lineas.push(`Punto de siembra Vol. 4: ${val(c?.cabecera?.punto_siembra_vol2)}`);
+    lineas.push(`Case de siembra Vol. 1: ${val(c?.cabecera?.case_siembra_vol1)} — Vol. 1: ${val(c?.cabecera?.aplc_vol1_nombre)}`);
+    lineas.push(`Case de siembra Vol. 2: ${val(c?.cabecera?.case_siembra_vol2)} — Vol. 2: ${val(c?.cabecera?.aplc_vol2_nombre)}`);
+    lineas.push(`Punto de siembra Vol. 3: ${val(c?.cabecera?.punto_siembra_vol1)} — Vol. 3: ${val(c?.cabecera?.aplc_vol3_nombre)}`);
+    lineas.push(`Punto de siembra Vol. 4: ${val(c?.cabecera?.punto_siembra_vol2)} — Vol. 4: ${val(c?.cabecera?.aplc_vol4_nombre)}`);
 
     window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join("\n"))}`, "_blank");
   }
@@ -891,10 +915,10 @@ function FichaCompletaInner() {
                   <TablaEtiquetas filas={[{ etiqueta: "Stand AR Merch", valor: vacio(c?.cabecera?.stand_merch), grisEtiqueta: true }]} />
                 </div>
                 <CajaPie titulo="Stand APLC" sinBordeSuperior>
-                  <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol1)} vol="Vol. 1" />
-                  <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol2)} vol="Vol. 2" />
-                  <FilaStandAPLC etiqueta="Punto de siembra" valor={vacio(c?.cabecera?.punto_siembra_vol1)} vol="Vol. 3" />
-                  <FilaStandAPLC etiqueta="Punto de siembra" valor={vacio(c?.cabecera?.punto_siembra_vol2)} vol="Vol. 4" />
+                  <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol1)} vol="Vol. 1" valorVol={vacio(c?.cabecera?.aplc_vol1_nombre)} />
+                  <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol2)} vol="Vol. 2" valorVol={vacio(c?.cabecera?.aplc_vol2_nombre)} />
+                  <FilaStandAPLC etiqueta="Punto de siembra" valor={vacio(c?.cabecera?.punto_siembra_vol1)} vol="Vol. 3" valorVol={vacio(c?.cabecera?.aplc_vol3_nombre)} />
+                  <FilaStandAPLC etiqueta="Punto de siembra" valor={vacio(c?.cabecera?.punto_siembra_vol2)} vol="Vol. 4" valorVol={vacio(c?.cabecera?.aplc_vol4_nombre)} />
                 </CajaPie>
               </div>
             </div>

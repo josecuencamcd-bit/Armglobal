@@ -562,6 +562,10 @@ export type Database = {
       ficha_cabecera: {
         Row: {
           actualizado: string
+          aplc_vol1_nombre: string | null
+          aplc_vol2_nombre: string | null
+          aplc_vol3_nombre: string | null
+          aplc_vol4_nombre: string | null
           case_siembra: string | null
           case_siembra_vol1: string | null
           case_siembra_vol2: string | null
@@ -587,6 +591,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           actualizado?: string
+          aplc_vol1_nombre?: string | null
+          aplc_vol2_nombre?: string | null
+          aplc_vol3_nombre?: string | null
+          aplc_vol4_nombre?: string | null
           case_siembra?: string | null
           case_siembra_vol1?: string | null
           case_siembra_vol2?: string | null
@@ -611,6 +619,10 @@ export type Database = {
         }
         Update: {
           actualizado?: string
+          aplc_vol1_nombre?: string | null
+          aplc_vol2_nombre?: string | null
+          aplc_vol3_nombre?: string | null
+          aplc_vol4_nombre?: string | null
           case_siembra?: string | null
           case_siembra_vol1?: string | null
           case_siembra_vol2?: string | null
