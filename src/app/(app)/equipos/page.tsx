@@ -255,24 +255,11 @@ export default function EquiposPage() {
   const [otroEquipoLista, setOtroEquipoLista] = useState<PersonaDisponible[] | null>(null);
   const [cargandoOtroEquipo, setCargandoOtroEquipo] = useState(false);
 
-  const [mostrarVistaPrevia, setMostrarVistaPrevia] = useState(false);
-  const [generandoImagen, setGenerandoImagen] = useState(false);
-  const vistaPreviaRef = useRef<HTMLDivElement>(null);
-  // 18-dic: misma razón que en /equipos/ficha — la vista previa se dibuja
-  // siempre a su ancho real (460px) y antes había que scrollear horizontal
-  // para verla completa; con `zoom` se encoge para que quepa entera en
-  // pantalla sin scroll ni cortes.
-  const envolturaPreviaRef = useRef<HTMLDivElement>(null);
-  const [escalaPrevia, setEscalaPrevia] = useState(1);
-  useEffect(() => {
-    function recalcular() {
-      const ancho = envolturaPreviaRef.current?.offsetWidth ?? 460;
-      setEscalaPrevia(Math.min(1, ancho / 460));
-    }
-    recalcular();
-    window.addEventListener("resize", recalcular);
-    return () => window.removeEventListener("resize", recalcular);
-  }, []);
+  // 18-dic, José (voz): "no se toca solo la imagen, la eliminas" — se saca
+  // por completo la vista previa visual de la ficha (clon en pantalla +
+  // descarga de imagen) de esta página. La carga de datos (puestos,
+  // disponibilidad, etc.) de más abajo no se toca, solo se quitó este
+  // bloque de presentación.
 
   // Solicitud de polera/polerón: cualquier líder la arma para un integrante
   // de su propio equipo — resolverla (Aprobar/Rechazar/Entregar) vive en
@@ -616,66 +603,13 @@ export default function EquiposPage() {
       .finally(() => setCargandoOtroEquipo(false));
   }, [otroEquipoAbierto, otroEquipoArea, campus]);
 
-  // Agrupa las filas de la ficha por puesto (igual que la ficha real, donde
-  // "Acomodadores" aparece una sola vez con 1-3 nombres) para la vista
-  // previa / imagen que se comparte por WhatsApp.
-  const puestosAgrupados = useMemo(() => {
-    const orden: string[] = [];
-    const porPuesto = new Map<string, { encargado: string; nombres: string[] }>();
-    for (const f of ficha ?? []) {
-      const clave = f.puesto.trim();
-      if (!porPuesto.has(clave)) {
-        orden.push(clave);
-        porPuesto.set(clave, { encargado: "", nombres: [] });
-      }
-      const g = porPuesto.get(clave)!;
-      if (f.encargado) g.encargado = f.encargado;
-      if (f.nombre?.trim()) g.nombres.push(f.nombre.trim());
-    }
-    return orden.map((puesto) => ({ puesto, ...porPuesto.get(puesto)! }));
-  }, [ficha]);
-
   function fechaLegibleFicha(iso: string): string {
     const [y, m, d] = iso.split("-");
     return `${d}/${m}/${y}`;
   }
 
-  async function descargarImagenFicha() {
-    if (!vistaPreviaRef.current) return;
-    setGenerandoImagen(true);
-    setError(null);
-    try {
-      setEscalaPrevia(1);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const { default: html2canvas } = await import("html2canvas");
-      const canvas = await html2canvas(vistaPreviaRef.current, {
-        scale: 2,
-        backgroundColor: "#ffffff",
-        useCORS: true,
-      });
-      const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (!blob) throw new Error("sin blob");
-      const nombreArchivo = `Ficha ${area} - ${servicio} - ${fechaFicha}.png`.replace(/\//g, "-");
-      const file = new File([blob], nombreArchivo, { type: "image/png" });
-      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean; share?: (data: ShareData) => Promise<void> };
-      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
-        await nav.share({ files: [file], title: nombreArchivo });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = nombreArchivo;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-    } catch {
-      setError("No se pudo generar la imagen de la ficha. Intenta de nuevo.");
-    } finally {
-      setGenerandoImagen(false);
-      const ancho = envolturaPreviaRef.current?.offsetWidth ?? 460;
-      setEscalaPrevia(Math.min(1, ancho / 460));
-    }
-  }
+  // 18-dic, José (voz): "la eliminas" — función de exportación a imagen de
+  // la vista previa, removida junto con la vista previa visual completa.
 
   // 15-dic, José (voz, con la ficha real como referencia): los puestos de
   // Voluntariado/Conexión/Kids/Tweens ya no son texto libre — catálogo fijo
@@ -689,22 +623,6 @@ export default function EquiposPage() {
     for (const b of bloquesArea) for (const p of b.puestos) mapa.set(p.puesto, b.encargado);
     return mapa;
   }, [bloquesArea]);
-  // Igual idea que puestosAgrupados, pero por BLOQUE (Auditorio, Galería
-  // Central, etc.) y con el color/encargado fijo del catálogo — para que la
-  // vista previa por área se vea igual que la ficha real, no una lista
-  // plana inventada por la app.
-  const bloquesAgrupados = useMemo(() => {
-    const porPuesto = new Map<string, string[]>();
-    for (const f of ficha ?? []) {
-      const clave = f.puesto.trim();
-      if (!porPuesto.has(clave)) porPuesto.set(clave, []);
-      if (f.nombre?.trim()) porPuesto.get(clave)!.push(f.nombre.trim());
-    }
-    return bloquesArea.map((b) => ({
-      ...b,
-      puestos: b.puestos.map((p) => ({ ...p, nombres: porPuesto.get(p.puesto) ?? [] })),
-    }));
-  }, [ficha, bloquesArea]);
   // 15-dic, José (voz): botón para que él (Pastor/Admin app) bloquee
   // puntualmente que el líder de un equipo arme su propia ficha — ej. Sala
   // de Bebés, que él arma con gente de Voluntariado mientras no haya
@@ -1508,9 +1426,6 @@ export default function EquiposPage() {
               ? "Agregar puesto manual"
               : "Agregar puesto"}
         </button>
-        <button className="boton" onClick={() => setMostrarVistaPrevia((v) => !v)} disabled={ficha?.length === 0}>
-          {mostrarVistaPrevia ? "Ocultar vista previa" : "Vista previa / imagen"}
-        </button>
         {area === "Voluntariado" && (
           !editandoLider ? (
             <button
@@ -1674,182 +1589,6 @@ export default function EquiposPage() {
         </form>
       )}
 
-      {mostrarVistaPrevia && ficha && (tienePuestosFijos || ficha.length > 0) && (
-        <div style={{ marginBottom: 20 }}>
-          {/* 18-dic: se dibuja siempre a su ancho real (460px, el mismo de
-              la imagen compartida) pero se encoge con `zoom` para que quepa
-              entera en pantalla sin scroll horizontal ni cortes. */}
-          <div ref={envolturaPreviaRef} style={{ width: "100%", overflow: "hidden" }}>
-          <div style={{ zoom: escalaPrevia }}>
-          <div
-            ref={vistaPreviaRef}
-            style={{
-              background: "#ffffff",
-              color: "#1a1a1a",
-              width: 460,
-              minWidth: 460,
-              fontFamily: "Arial, Helvetica, sans-serif",
-              fontSize: 12,
-              border: "2px solid #1a1a1a",
-              borderRadius: 6,
-              overflow: "hidden",
-            }}
-          >
-            {/* 16-dic, José: réplica celda por celda de la hoja real — título
-                y logo sobre banda gris (efefef), campos Fecha/Horario/
-                Pastores/Líderes/Administradores en bloque pegados a la
-                izquierda (misma columna donde arrancan los recuadros de
-                color de abajo), rótulo pegado a su valor. */}
-            <div style={{ background: "#efefef", padding: "6px 16px 10px", borderBottom: "2px solid #1a1a1a" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.2 }}>
-                    VOLUNTARIOS CAMPUS {campus.toUpperCase()}
-                  </div>
-                  <div style={{ fontSize: 10, color: "#444", marginTop: 1 }}>Campus {campus}</div>
-                </div>
-                <div style={{ fontWeight: 700, fontSize: 15 }}>
-                  arm <span style={{ fontWeight: 800 }}>global</span>
-                </div>
-              </div>
-              {/* 17-dic, José: bloque centrado (foto real "Así se tiene que
-                  ver"), Administradores y Líderes en la misma fila. */}
-              <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
-                <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 4, fontSize: 10.5 }}>
-                  <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegibleFicha(fechaFicha)}</span>
-                  <b style={{ marginLeft: 16, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{cabeceraFicha?.horario || "—"}</span>
-
-                  <b style={{ textAlign: "right" }}>Pastores:</b>
-                  <span style={{ textAlign: "center" }}>{cabeceraFicha && cabeceraFicha.pastoresCampus.length > 0 ? cabeceraFicha.pastoresCampus.join(" y ") : "—"}</span>
-                  <span />
-                  <span />
-
-                  <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
-                  <span style={{ textAlign: "center" }}>
-                    {cabeceraFicha && cabeceraFicha.administradoresCampus.length > 0 ? cabeceraFicha.administradoresCampus.join(" - ") : "—"}
-                  </span>
-                  <b style={{ marginLeft: 16, textAlign: "right" }}>Líderes de Voluntarios:</b>
-                  <span style={{ textAlign: "center" }}>{cabeceraFicha?.cabecera?.lider_voluntariado || "—"}</span>
-                </div>
-              </div>
-            </div>
-
-            {tienePuestosFijos ? (
-              bloquesAgrupados.map((b) => {
-                // 16-dic, confirmado contra la hoja real: en AR Kids y AR
-                // Tweens las celdas de ENCARGADO y de los nombres van
-                // pintadas del mismo color que el rótulo, no blancas.
-                const valorBg = b.valorConColor ? b.color : "#ffffff";
-                // 18-dic, José (lo marcó con una línea roja): en AR
-                // Kids/Tweens "ENCARGADO DE ÁREA" quedaba con otra
-                // proporción de columna que "Voluntarios" (acá fija en
-                // "1fr 2fr" sin importar el bloque), así que la línea
-                // divisoria no quedaba alineada entre ambas filas. Ahora usa
-                // el mismo ancho que sus puestos.
-                // 18-dic, José: "los cuadros tienen todos la misma línea,
-                // ordenada" — TODAS las filas de TODOS los bloques comparten
-                // la misma base fija de 4 columnas angostas; un puesto de 2
-                // columnas ocupa 2 de esas 4 (span 2), no un ancho propio.
-                const BLOQUE_COLS_BASE = 4;
-                return (
-                <div key={b.bloque} style={{ marginTop: 8 }}>
-                  <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
-                    {b.bloque}
-                  </div>
-                  <div style={{ display: "grid", gridTemplateColumns: `1fr repeat(${BLOQUE_COLS_BASE}, 1fr)`, fontSize: 11 }}>
-                    <div style={{ padding: "4px 10px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
-                      ENCARGADO DE ÁREA:
-                    </div>
-                    <div style={{ gridColumn: "2 / -1", padding: "4px 10px", background: valorBg, border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none", fontWeight: 600, textAlign: "center" }}>
-                      {b.encargado || "—"}
-                    </div>
-                  </div>
-                  {b.puestos.map((p) => {
-                    // 18-dic, José (voz): "Conexión debe tener 4 cuadros" —
-                    // SIEMPRE 4 columnas fijas, igual que Kids/Tweens; ya no
-                    // se achica según cuánta gente hay cargada esa semana.
-                    const cols = p.max >= 4 ? p.max : 2;
-                    const agrupa = p.agrupa ?? cols;
-                    const filasFijas = p.filasFijas ?? 1;
-                    let filas: (string | undefined)[][];
-                    if (agrupa < cols) {
-                      // Acomodadores: 1 nombre por fila, siempre al menos
-                      // `filasFijas` filas (en blanco si falta gente).
-                      const pad = [...p.nombres];
-                      while (pad.length < filasFijas) pad.push("");
-                      filas = pares(pad, agrupa);
-                    } else if (filasFijas > 1) {
-                      // Kids/Tweens "Voluntarios": filas fijas de `cols`
-                      // columnas, siempre visibles aunque estén vacías.
-                      const pad = [...p.nombres];
-                      while (pad.length < filasFijas * cols) pad.push("");
-                      filas = pares(pad, cols);
-                    } else {
-                      // Puesto normal: 1 fila, nombres de más se juntan con
-                      // " - " en la última celda (confirmado con "Letreros").
-                      filas = [
-                        p.nombres.length <= cols
-                          ? Array.from({ length: cols }, (_, c) => p.nombres[c])
-                          : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
-                      ];
-                    }
-                    const span = BLOQUE_COLS_BASE / cols;
-                    return filas.map((fila, i) => (
-                      <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${BLOQUE_COLS_BASE}, 1fr)`, fontSize: 11 }}>
-                        <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
-                          {p.puesto}
-                        </div>
-                        {Array.from({ length: cols }).map((_, c) => (
-                          <div key={c} style={{ gridColumn: `span ${span}`, padding: "4px 10px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
-                            {fila[c] ?? ""}
-                          </div>
-                        ))}
-                      </div>
-                    ));
-                  })}
-                </div>
-                );
-              })
-            ) : (
-              <div style={{ padding: 14, display: "flex", flexDirection: "column", gap: 10 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#1a1a1a", textTransform: "uppercase" }}>{area}</div>
-                {puestosAgrupados.map((g) => (
-                  <div key={g.puesto} style={{ borderBottom: "1px solid #eee", paddingBottom: 8 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: "#1a1a1a" }}>{g.puesto}</div>
-                    {g.encargado && (
-                      <div style={{ fontSize: 11, color: "#777" }}>Encargado: {g.encargado}</div>
-                    )}
-                    <div style={{ fontSize: 13, color: "#333", marginTop: 2 }}>
-                      {g.nombres.length > 0 ? g.nombres.join(" · ") : "— sin asignar —"}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-            <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0", borderTop: "1px solid #1a1a1a" }}>
-              Generado desde la app · {new Date().toLocaleDateString("es-CL")}
-            </div>
-          </div>
-          </div>
-          </div>
-          <button
-            className="boton"
-            style={{ marginTop: 10 }}
-            onClick={descargarImagenFicha}
-            disabled={generandoImagen}
-          >
-            {generandoImagen ? "Generando…" : "Descargar / compartir imagen"}
-          </button>
-          <p style={{ marginTop: 10 }}>
-            <Link
-              href={`/equipos/ficha?servicio=${encodeURIComponent(servicio)}&fecha=${encodeURIComponent(fechaFicha)}`}
-              style={{ color: "var(--accent)", fontSize: "0.9rem" }}
-            >
-              Ver ficha completa (todas las áreas) →
-            </Link>
-          </p>
-        </div>
-      )}
 
       {ficha?.length === 0 && (
         <p className="muted">Sin puestos cargados para {servicio} · {fechaFicha}.</p>
