@@ -906,9 +906,22 @@ function FichaCompletaInner() {
                     </div>
                     <div style={{ fontSize: 11, color: "#444", marginTop: 1 }}>Campus {campus}</div>
                   </div>
-                  <div style={{ fontWeight: 700, fontSize: 17 }}>
-                    arm <span style={{ fontWeight: 800 }}>global</span>
-                  </div>
+                  {/* 18-dic, José: "la parte superior ahora es totalmente
+                      distinta" — comparando en vivo con la planilla real
+                      (scroll a las columnas del logo), confirmé que ahí NO
+                      hay texto "arm global" en ninguna celda (val vacío en
+                      todas las celdas de esa zona en el JSON de la API) —
+                      es una IMAGEN insertada con el wordmark real de la
+                      marca, mucho más grande y con la tipografía propia
+                      redondeada de ARM Global, no texto en negrita suelto.
+                      Se extrajo ese wordmark exacto del ícono de la propia
+                      app (public/icon-512.png, que ya lo trae en blanco
+                      sobre negro) invirtiendo a negro sobre transparente. */}
+                  <img
+                    src="/arm-global-wordmark.png"
+                    alt="arm global"
+                    style={{ height: 22, width: "auto", display: "block" }}
+                  />
                 </div>
               </div>
               {/* 18-dic, José (voz): "líder voluntario está centrado en la
