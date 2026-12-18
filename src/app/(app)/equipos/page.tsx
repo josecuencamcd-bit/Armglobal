@@ -1740,16 +1740,27 @@ export default function EquiposPage() {
                 // Tweens las celdas de ENCARGADO y de los nombres van
                 // pintadas del mismo color que el rótulo, no blancas.
                 const valorBg = b.valorConColor ? b.color : "#ffffff";
+                // 18-dic, José (lo marcó con una línea roja): en AR
+                // Kids/Tweens "ENCARGADO DE ÁREA" quedaba con otra
+                // proporción de columna que "Voluntarios" (acá fija en
+                // "1fr 2fr" sin importar el bloque), así que la línea
+                // divisoria no quedaba alineada entre ambas filas. Ahora usa
+                // el mismo ancho que sus puestos.
+                const colsDe = (p: { puesto: string; max: number; nombres: string[] }) =>
+                  p.puesto === "Conexión"
+                    ? Math.min(4, Math.max(2, p.nombres.length || 2))
+                    : p.max >= 4 ? p.max : 2;
+                const bloqueCols = b.puestos.reduce((m, p) => Math.max(m, colsDe(p)), 2);
                 return (
                 <div key={b.bloque} style={{ marginTop: 8 }}>
                   <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
                     {b.bloque}
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", fontSize: 11 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: `1fr repeat(${bloqueCols}, 1fr)`, fontSize: 11 }}>
                     <div style={{ padding: "4px 10px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
                       ENCARGADO DE ÁREA:
                     </div>
-                    <div style={{ padding: "4px 10px", background: valorBg, border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none", fontWeight: 600, textAlign: "center" }}>
+                    <div style={{ gridColumn: "2 / -1", padding: "4px 10px", background: valorBg, border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none", fontWeight: 600, textAlign: "center" }}>
                       {b.encargado || "—"}
                     </div>
                   </div>

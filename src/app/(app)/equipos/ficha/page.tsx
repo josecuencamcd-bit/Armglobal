@@ -117,6 +117,18 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
   // al de la hoja real y, al copiar el color exacto, el bloque entero se ve
   // uniforme como en la planilla.
   const valorBg = b.valorConColor ? b.color : "#ffffff";
+  // 18-dic, José (marcó con una línea roja): en AR Kids/AR Tweens la fila
+  // "ENCARGADO DE ÁREA" quedaba con MÁS columnas angostas que "Voluntarios"
+  // (esa fila estaba fija en "1.2fr 1fr 1fr" sin importar el bloque), así
+  // que la línea divisoria entre rótulo y valor no coincidía verticalmente
+  // con la fila de abajo — en el resto de los bloques (2 columnas) sí
+  // coincidía de pura casualidad. Ahora ENCARGADO usa el mismo ancho de
+  // columna que sus puestos, para que todas las líneas queden alineadas.
+  const cols = (p: { puesto: string; max: number; nombres: string[] }) =>
+    p.puesto === "Conexión"
+      ? Math.min(4, Math.max(2, p.nombres.length || 2))
+      : p.max >= 4 ? p.max : 2;
+  const bloqueCols = b.puestos.reduce((m, p) => Math.max(m, cols(p)), 2);
   return (
     // 16-dic, José: entre un recuadro de color y el siguiente debe verse una
     // línea blanca completa de separación, no quedar pegados — cada bloque
@@ -125,7 +137,7 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
       <div style={{ background: b.color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
         {b.bloque}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr" }}>
+      <div style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${bloqueCols}, 1fr)` }}>
         <div style={{ padding: "4px 12px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
           ENCARGADO DE ÁREA:
         </div>
