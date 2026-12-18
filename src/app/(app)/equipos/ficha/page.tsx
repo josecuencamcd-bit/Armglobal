@@ -850,24 +850,34 @@ function FichaCompletaInner() {
                   </div>
                 </div>
               </div>
-              <div style={{ background: "#fff", padding: "6px 16px" }}>
-                <div style={{ display: "flex", justifyContent: "center" }}>
-                  <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 5, fontSize: 11.5 }}>
-                    <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegible(fecha)}</span>
-                    <b style={{ marginLeft: 18, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{c?.horario || "—"}</span>
-
-                    <b style={{ textAlign: "right" }}>Pastores:</b>
-                    <span style={{ textAlign: "center" }}>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
-                    <span />
-                    <span />
-
-                    <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
-                    <span style={{ textAlign: "center" }}>
-                      {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
-                    </span>
-                    <b style={{ marginLeft: 18, textAlign: "right" }}>Líderes de Voluntarios:</b>
-                    <span style={{ textAlign: "center" }}>{vacio(c?.cabecera?.lider_voluntariado)}</span>
+              {/* 18-dic, José (voz): "líder voluntario está centrado en la
+                  página... debe estar más a un lado" — confirmado contra
+                  los merges reales (fila 6-7 de "JUEVES 8pm"): Líderes de
+                  Voluntarios NO está en la misma fila que Administradores,
+                  va en una columna aparte a la derecha (cols Q-AA, 38%),
+                  centrada verticalmente junto a las filas de Pastores +
+                  Administradores (cols C-Q, 62%) — la MISMA línea P/Q que
+                  divide el cuadro de abajo. Fecha/Horario, Pastores y
+                  Administradores quedan apilados en la columna izquierda,
+                  ya no en un único grid centrado de 4 columnas. */}
+              <div style={{ background: "#fff", padding: "6px 16px", display: "grid", gridTemplateColumns: "62% 38%" }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 5, fontSize: 11.5 }}>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <b>Fecha:</b><span>{fechaLegible(fecha)}</span>
+                    <b style={{ marginLeft: 18 }}>Horario:</b><span>{c?.horario || "—"}</span>
                   </div>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <b>Pastores:</b>
+                    <span>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
+                  </div>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <b>Administradores de Campus:</b>
+                    <span>{c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}</span>
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 11.5, borderLeft: "1px solid #ddd", paddingLeft: 10 }}>
+                  <b>Líderes de Voluntarios:</b>
+                  <span>{vacio(c?.cabecera?.lider_voluntariado)}</span>
                 </div>
               </div>
               <div style={{ background: "#efefef", height: 7 }} />
@@ -921,8 +931,27 @@ function FichaCompletaInner() {
                 solo la foto: Vol. 1/Vol. 2 de Stand Oración SÍ llevan
                 nombre real; los "Vol. N" de Stand APLC son solo un rótulo,
                 siempre vacíos en la planilla real). */}
-            <div style={{ border: "1px solid #1a1a1a", marginTop: 10 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
+            {/* 18-dic, José (voz, con foto de la planilla real): el cuadro
+                de abajo va dentro de UN marco exterior grueso y oscuro que
+                envuelve los 4 recuadros juntos (Predicador/Siembra, Stand
+                Oración, Producción, Stand AR Merch/APLC); las líneas DE
+                ADENTRO (entre celdas) son finas y claras. Antes el marco
+                exterior y las líneas internas pesaban igual (1px) — se
+                sube el marco exterior a 2px para que se note la jerarquía
+                visual que tiene la hoja real. */}
+            <div style={{ border: "2px solid #1a1a1a", marginTop: 10 }}>
+            {/* 18-dic, José (voz): "la línea donde termina Administradores
+                de Campus... coincide cuando termina P e inicia Q" — medido
+                en los merges reales de "JUEVES 8pm": el valor de
+                Administradores de Campus ocupa cols H-Q (668px de los
+                1071px totales de C a AA = 62%), y Líderes de Voluntarios
+                ocupa cols Q-AA (403px = 38%). Esa misma línea P/Q es la que
+                divide el cuadro de abajo (Predicador/Producción a la
+                izquierda, Stand Oración/Merch+APLC a la derecha) — por eso
+                el split pasa de "1fr 1fr" (50/50) a "62% 38%", para que
+                quede UNA sola vertical continua desde el membrete hasta el
+                final de la ficha. */}
+            <div style={{ display: "grid", gridTemplateColumns: "62% 38%" }}>
               <div style={{ borderRight: "1px solid #1a1a1a" }}>
                 <TablaEtiquetas
                   // 18-dic, medido en la hoja real (fila 48-49, cols3-6
@@ -956,7 +985,7 @@ function FichaCompletaInner() {
                 </div>
               </CajaPie>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #1a1a1a" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "62% 38%", borderTop: "1px solid #1a1a1a" }}>
               <div>
                 <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 0", background: "#efefef", borderBottom: "1px solid #1a1a1a" }}>Producción</div>
                 <TablaEtiquetas
