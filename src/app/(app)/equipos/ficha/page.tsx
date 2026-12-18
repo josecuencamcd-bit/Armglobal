@@ -128,7 +128,7 @@ type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
  * de `max` columnas angostas, igual que en la ficha real; el resto
  * (incluido Conexión, que usa 2 columnas anchas) se empareja de a 2 por
  * fila como siempre. */
-function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
+function BloqueCatalogo({ b, pegadoArriba }: { b: BloqueConDatos; pegadoArriba?: boolean }) {
   // 16-dic, confirmado celda por celda contra la hoja real: en AR Kids y AR
   // Tweens la celda de ENCARGADO y las celdas de nombres van pintadas del
   // mismo color que el rótulo (no blancas) — por eso antes se veían "en
@@ -145,19 +145,47 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
   // lugar, sea cual sea el color/bloque. BLOQUE_COLS_BASE es esa base fija,
   // NUNCA por-bloque.
   const BLOQUE_COLS_BASE = 4;
+  // 18-dic, confirmado leyendo los bordes REALES celda por celda (no la
+  // foto): en TODOS los bloques (Auditorio, Galería, Conexión, Sala de
+  // Bebés, Kids, Tweens) el perímetro exterior del recuadro es
+  // "SOLID_MEDIUM" (grueso) y las líneas de ADENTRO entre filas/columnas
+  // son "SOLID" (delgadas) — exactamente la misma jerarquía de 2 pesos que
+  // ya se aplicó al cuadro del pie. Antes cada celda llevaba su propio
+  // "border: 1px solid" completo, por lo que el marco exterior pesaba
+  // igual que las líneas internas. Ahora el marco grueso (2px) lo pone UN
+  // solo div exterior, y cada celda solo aporta sus líneas internas finas
+  // (1px) con el lado que la separa del borde exterior en "none".
+  let filaIdx = 0;
+  const totalFilas =
+    1 /* encargado */ +
+    b.puestos.reduce((acc, p) => {
+      const cols = p.max >= 4 ? p.max : 2;
+      const agrupa = p.agrupa ?? cols;
+      const filasFijas = p.filasFijas ?? 1;
+      if (agrupa < cols) return acc + Math.max(filasFijas, 1);
+      if (filasFijas > 1) return acc + filasFijas;
+      return acc + 1;
+    }, 0);
+  filaIdx = 1; // la fila 0 (índice lógico) es ENCARGADO DE ÁREA, ya resuelta arriba
   return (
     // 16-dic, José: entre un recuadro de color y el siguiente debe verse una
     // línea blanca completa de separación, no quedar pegados — cada bloque
     // ahora trae su propio margen y su propio borde superior.
-    <div style={{ marginTop: 8 }}>
-      <div style={{ background: b.color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
+    // 18-dic, confirmado con los bordes reales (filas 35-43 de "JUEVES
+    // 8pm"): "Encargados Ministerios Kids & Tweens", AR Kids y AR Tweens
+    // van PEGADOS entre sí (sin fila en blanco de separación, a diferencia
+    // de Auditorio/Galería/Conexión/Sala de Bebés) — por eso `pegadoArriba`
+    // quita el margen y el borde superior propio, para no duplicar la
+    // línea que ya pone el bloque de arriba.
+    <div style={{ marginTop: pegadoArriba ? 0 : 8, border: "2px solid #1a1a1a", borderTop: pegadoArriba ? "none" : "2px solid #1a1a1a" }}>
+      <div style={{ background: b.color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", borderBottom: "1px solid #1a1a1a" }}>
         {b.bloque}
       </div>
       <div style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${BLOQUE_COLS_BASE}, 1fr)` }}>
-        <div style={{ padding: "4px 12px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
+        <div style={{ padding: "4px 12px", background: b.color, fontWeight: 700, borderRight: "1px solid #1a1a1a", borderBottom: totalFilas > 1 ? "1px solid #1a1a1a" : "none" }}>
           ENCARGADO DE ÁREA:
         </div>
-        <div style={{ gridColumn: "2 / -1", padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+        <div style={{ gridColumn: "2 / -1", padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", borderBottom: totalFilas > 1 ? "1px solid #1a1a1a" : "none" }}>
           {b.encargado || "—"}
         </div>
       </div>
@@ -201,18 +229,22 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
         // base fija (4 / cols) para que, sea cual sea `cols`, la línea
         // entre rótulo y valores quede siempre en el mismo lugar.
         const span = BLOQUE_COLS_BASE / cols;
-        return filas.map((fila, i) => (
-          <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${BLOQUE_COLS_BASE}, 1fr)` }}>
-            <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
-              {p.puesto}
-            </div>
-            {Array.from({ length: cols }).map((_, c) => (
-              <div key={c} style={{ gridColumn: `span ${span}`, padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
-                {fila[c] ?? ""}
+        return filas.map((fila, i) => {
+          filaIdx++;
+          const esUltima = filaIdx === totalFilas;
+          return (
+            <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${BLOQUE_COLS_BASE}, 1fr)` }}>
+              <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, borderRight: "1px solid #1a1a1a", borderBottom: esUltima ? "none" : "1px solid #1a1a1a" }}>
+                {p.puesto}
               </div>
-            ))}
-          </div>
-        ));
+              {Array.from({ length: cols }).map((_, c) => (
+                <div key={c} style={{ gridColumn: `span ${span}`, padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", borderRight: c === cols - 1 ? "none" : "1px solid #1a1a1a", borderBottom: esUltima ? "none" : "1px solid #1a1a1a" }}>
+                  {fila[c] ?? ""}
+                </div>
+              ))}
+            </div>
+          );
+        });
       })}
     </div>
   );
@@ -817,7 +849,14 @@ function FichaCompletaInner() {
             style={{
               background: "#ffffff", color: "#1a1a1a", width: ANCHO_FICHA_REAL, minWidth: ANCHO_FICHA_REAL,
               fontFamily: "Arial, Helvetica, sans-serif", fontSize: 12,
-              border: "2px solid #1a1a1a", borderRadius: 6, overflow: "hidden",
+              // 18-dic: confirmado leyendo los bordes reales celda por celda
+              // — el marco que envuelve TODA la ficha es "SOLID_THICK" (el
+              // más grueso de los 3 niveles reales: SOLID 1px / SOLID_MEDIUM
+              // 2px / SOLID_THICK 3px), más grueso que el marco de cada
+              // bloque individual (Auditorio, Producción, etc., que es
+              // SOLID_MEDIUM = 2px). Antes ambos niveles pesaban 2px igual.
+              // La hoja real no tiene esquinas redondeadas.
+              border: "3px solid #1a1a1a", overflow: "hidden",
             }}
           >
           {/* 17-dic, José: "los marcos" — en la planilla real el marco
@@ -913,11 +952,15 @@ function FichaCompletaInner() {
             {bloquesCatalogo.filter((b) => b.bloque === "Sala de Bebés").map((b) => (
               <BloqueCatalogo key={b.bloque} b={b} />
             ))}
-            <div style={{ background: "#d9d2e9", fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", border: "1px solid #1a1a1a", marginTop: 8 }}>
+            {/* 18-dic, confirmado con los bordes reales (fila 35): esta
+                banda lleva marco propio completo (arriba/abajo/lados) de
+                2px, igual peso que el marco de cada bloque — antes era
+                1px, igual que las líneas internas. */}
+            <div style={{ background: "#d9d2e9", fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", border: "2px solid #1a1a1a", marginTop: 8 }}>
               Encargados Ministerios Kids &amp; Tweens:
             </div>
             {bloquesCatalogo.filter((b) => b.bloque === "AR Kids" || b.bloque === "AR Tweens").map((b) => (
-              <BloqueCatalogo key={b.bloque} b={b} />
+              <BloqueCatalogo key={b.bloque} b={b} pegadoArriba />
             ))}
             {areasLibres
               .filter((x) => x.area !== "Administración")
