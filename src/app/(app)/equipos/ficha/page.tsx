@@ -194,7 +194,7 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
  * sueltos, son una tabla de 2 columnas (rótulo a la izquierda, valor a la
  * derecha) con una línea separando cada fila, igual que el resto de la
  * ficha. */
-function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode }[] }) {
+function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode; grisEtiqueta?: boolean }[] }) {
   return (
     <div>
       {filas.map((f, i) => (
@@ -211,7 +211,10 @@ function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode
             borderTop: i === 0 ? "none" : "1px solid #ddd",
           }}
         >
-          <b style={{ padding: "5px 8px", borderRight: "1px solid #1a1a1a" }}>{f.etiqueta}</b>
+          {/* 18-dic, José (voz): el cuadro de abajo es blanco con fondos
+              grises solo en algunas celdas (los títulos de caja y "Stand AR
+              Merch"), igual que la planilla real. */}
+          <b style={{ padding: "5px 8px", borderRight: "1px solid #1a1a1a", background: f.grisEtiqueta ? "#eeeeee" : undefined }}>{f.etiqueta}</b>
           <span style={{ padding: "5px 8px" }}>{f.valor}</span>
         </div>
       ))}
@@ -242,9 +245,12 @@ function CajaPie({
   children: ReactNode;
 }) {
   return (
-    <div style={{ padding: "8px 12px", borderTop: sinBordeSuperior ? "none" : undefined, flex: 1 }}>
-      <div style={{ fontWeight: 700, marginBottom: 4, fontSize: 11, textAlign: "center" }}>{titulo}</div>
-      <div style={{ fontSize: 11.5 }}>{children}</div>
+    <div style={{ borderTop: sinBordeSuperior ? "none" : undefined, flex: 1 }}>
+      {/* 18-dic, José (voz): el título de cada caja (Stand Oración, Stand
+          APLC) va con fondo gris de borde a borde, igual que la planilla
+          real — el resto del cuadro queda blanco. */}
+      <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 8px", background: "#eeeeee", borderBottom: "1px solid #1a1a1a" }}>{titulo}</div>
+      <div style={{ fontSize: 11.5, padding: "6px 8px" }}>{children}</div>
     </div>
   );
 }
@@ -849,7 +855,7 @@ function FichaCompletaInner() {
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #1a1a1a" }}>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 0", borderBottom: "1px solid #1a1a1a" }}>Producción</div>
+                <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 0", background: "#eeeeee", borderBottom: "1px solid #1a1a1a" }}>Producción</div>
                 <TablaEtiquetas
                   filas={[
                     { etiqueta: "Productor General", valor: vacio(c?.productorGeneral) },
@@ -860,7 +866,7 @@ function FichaCompletaInner() {
               </div>
               <div style={{ display: "flex", flexDirection: "column", borderLeft: "1px solid #1a1a1a" }}>
                 <div style={{ borderBottom: "1px solid #1a1a1a" }}>
-                  <TablaEtiquetas filas={[{ etiqueta: "Stand AR Merch", valor: vacio(c?.cabecera?.stand_merch) }]} />
+                  <TablaEtiquetas filas={[{ etiqueta: "Stand AR Merch", valor: vacio(c?.cabecera?.stand_merch), grisEtiqueta: true }]} />
                 </div>
                 <CajaPie titulo="Stand APLC" sinBordeSuperior>
                   <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol1)} vol="Vol. 1" />
