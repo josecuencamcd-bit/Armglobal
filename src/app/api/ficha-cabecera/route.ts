@@ -1,7 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
 import { identidadActuante } from "@/lib/identidad";
-import { esFin } from "@/lib/visibilidad-modulos";
 import { CAMPUS, lunesDe } from "@/lib/sesiones";
 import { fichaTecnicaDeServicio } from "@/lib/ficha-tecnica";
 import { z } from "zod";
@@ -132,7 +131,12 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const identidad = await identidadActuante(supabase);
   if (!identidad) return fail("No autenticado.", 401);
-  if (!esFin(identidad.perfil)) return fail("No tienes permiso para editar la ficha.", 403);
+  // 18-dic, José (voz): los campos de esta cabecera (Predicador, Siembra,
+  // Producción, Stands) los llena SOLO él, desde su propio perfil de Admin
+  // app — un líder de área (Pastor de campus, Administrador, etc.) ve la
+  // ficha completa pero no debe poder guardar acá, aunque `esFin` (reusada
+  // de Finanzas/Reporte) lo dejaría pasar. Antes no había ningún filtro.
+  if (!identidad.perfil.roles.includes("Admin app")) return fail("Solo el administrador de la app puede editar esta parte de la ficha.", 403);
 
   const { data: actual } = await supabase
     .from("ficha_cabecera")

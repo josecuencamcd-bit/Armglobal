@@ -439,10 +439,19 @@ function FichaCompletaInner() {
   const [guardandoAdmin, setGuardandoAdmin] = useState(false);
   const [generandoImagenAdmin, setGenerandoImagenAdmin] = useState(false);
   const visorAdminRef = useRef<HTMLDivElement>(null);
+  // 18-dic, José (voz): el botón para rellenar los campos pendientes
+  // (Predicador, Siembra, Producción, Stands) solo debe verlo él, en su
+  // propio perfil de Admin app — un líder de área (ej. Cristian) ve la
+  // ficha completa pero SIN ese botón, y solo llena su propia área desde
+  // /equipos. Antes no tenía ningún filtro de rol.
+  const [esAdminApp, setEsAdminApp] = useState(false);
 
   useEffect(() => {
     fetch("/api/perfil").then((r) => r.json()).then((j) => {
-      if (j.ok) setPuedeAdmins(esPastorOAdmin(j.data));
+      if (j.ok) {
+        setPuedeAdmins(esPastorOAdmin(j.data));
+        setEsAdminApp((j.data.roles ?? []).includes("Admin app"));
+      }
     });
   }, []);
 
@@ -944,14 +953,16 @@ function FichaCompletaInner() {
             >
               Compartir por WhatsApp
             </button>
-            <button
-              type="button"
-              className="boton-secundario"
-              style={{ width: "auto", padding: "0 14px" }}
-              onClick={() => setEditando((v) => !v)}
-            >
-              {editando ? "Cerrar edición" : "Editar predicador / líder / stands"}
-            </button>
+            {esAdminApp && (
+              <button
+                type="button"
+                className="boton-secundario"
+                style={{ width: "auto", padding: "0 14px" }}
+                onClick={() => setEditando((v) => !v)}
+              >
+                {editando ? "Cerrar edición" : "Editar predicador / líder / stands"}
+              </button>
+            )}
             <button
               type="button"
               className="boton-secundario"
@@ -1032,7 +1043,7 @@ function FichaCompletaInner() {
             </section>
           )}
 
-          {editando && (
+          {editando && esAdminApp && (
             <section className="tarjeta stack" style={{ marginTop: 14 }}>
               <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
                 Siembra y Producción ya se copian solos desde la planilla técnica. Predicador se copia sola cuando la
