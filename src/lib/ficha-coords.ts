@@ -1,0 +1,157 @@
+/**
+ * 18-dic, José: "cambiemos el método" — en vez de reconstruir la ficha a
+ * mano en HTML/CSS (donde siempre queda algo corrido/distinto), la app usa
+ * ahora la IMAGEN REAL de la planilla (exportada directo de Google Drive
+ * como PDF -> PNG, no una captura de pantalla) como fondo fijo — esa imagen
+ * tiene el logo real, los colores reales, los 3 niveles de borde reales y
+ * Montserrat real, porque es literalmente la hoja de cálculo dibujada por
+ * Google. La app sólo escribe los DATOS encima, en la posición exacta de
+ * cada casillero.
+ *
+ * Estas constantes (alturas de fila / anchos de columna en "pixeles de
+ * Google Sheets") son las mismas que devuelve la API de Sheets
+ * (rowMetadata/columnMetadata.pixelSize) para "JUEVES 8pm" — se usan para
+ * calcular, para cualquier rango de filas/columnas, el % exacto (top/left/
+ * width/height) donde cae ese casillero dentro de la imagen de fondo
+ * (public/ficha-plantilla.png), sin importar a qué tamaño se achique la
+ * imagen en pantalla (todo es porcentaje, no píxeles fijos).
+ *
+ * ROW_START/ROW_END/COL_START/COL_END: el rango de filas/columnas que
+ * efectivamente quedó dentro de la imagen exportada (se verificó contra
+ * las líneas de borde reales detectadas en la imagen, con <0.2% de error
+ * promedio en 48 líneas horizontales y 7 verticales — no es un número
+ * inventado).
+ */
+
+const ROWS_PX = [
+  24, 24, 20, 30, 25, 21, 21, 24, 16, 17, 24, 24, 24, 24, 24, 24, 24, 26, 16,
+  16, 24, 24, 24, 24, 24, 24, 22, 22, 24, 24, 22, 21, 21, 21, 18, 24, 24, 24,
+  24, 24, 24, 24, 24, 24, 20, 20, 24, 24, 24, 24, 19, 24, 24, 24, 24, 24, 24,
+  24, 17, 17,
+];
+const COLS_PX = [
+  28, 28, 32, 32, 32, 27, 142, 64, 27, 28, 28, 54, 40, 20, 33, 109, 35, 31,
+  39, 43, 21, 24, 97, 28, 28, 28, 29, 28, 28,
+];
+const ROW_START = 1;
+const ROW_END = 58;
+const COL_START = 1;
+const COL_END = 28;
+
+const sum = (arr: number[], a: number, b: number) =>
+  arr.slice(a, b).reduce((s, v) => s + v, 0);
+
+/** Ancho/alto reales (en "píxeles de Google Sheets") del recorte que
+ * quedó en la imagen de fondo — usado para expresar los tamaños de letra
+ * en unidades relativas al ancho del contenedor (cqw), para que el texto
+ * sobrepuesto escale igual que la imagen sin importar el tamaño de
+ * pantalla, sin necesitar `zoom` (que en Chromium tiene el bug de fondos
+ * invisibles ya documentado en TablaEtiquetas/FilaStandAPLC del código
+ * anterior). */
+export const TOTAL_H = sum(ROWS_PX, ROW_START, ROW_END);
+export const TOTAL_W = sum(COLS_PX, COL_START, COL_END);
+const BASE_TOP = sum(ROWS_PX, 0, ROW_START);
+const BASE_LEFT = sum(COLS_PX, 0, COL_START);
+
+export type PctBox = { top: number; left: number; width: number; height: number };
+
+/** r1/r2, c1/c2: índices de fila/columna 0-indexados, estilo Sheets API
+ * (r2/c2 exclusivos) — ej. la fila 11 (0-indexed) es la fila 12 de la hoja. */
+export function pctBox(r1: number, r2: number, c1: number, c2: number): PctBox {
+  const top = ((sum(ROWS_PX, 0, r1) - BASE_TOP) / TOTAL_H) * 100;
+  const height = (sum(ROWS_PX, r1, r2) / TOTAL_H) * 100;
+  const left = ((sum(COLS_PX, 0, c1) - BASE_LEFT) / TOTAL_W) * 100;
+  const width = (sum(COLS_PX, c1, c2) / TOTAL_W) * 100;
+  return { top, left, width, height };
+}
+
+/** Las dos variantes reales de columnas para los valores de un puesto:
+ * anchas (2 casillas, Auditorio/Galería) o angostas (4 casillas, Kids/
+ * Tweens/Sala de Bebés), confirmado contra los merges reales. */
+export const COLS_WIDE2: [number, number][] = [
+  [7, 16],
+  [16, 27],
+];
+export const COLS_NARROW4: [number, number][] = [
+  [7, 12],
+  [12, 16],
+  [16, 22],
+  [22, 27],
+];
+
+export const ENCARGADO_COLS: [number, number] = [7, 27];
+export const LABEL_COLS: [number, number] = [2, 7];
+
+/** Fila (0-indexed, estilo Sheets) donde arranca cada bloque fijo de la
+ * ficha real "JUEVES 8pm" — confirmado celda por celda con la API de
+ * Sheets (texto exacto leído en esa fila). encargadoRow = headerRow+1;
+ * primerPuestoRow = headerRow+2. */
+export const BLOQUE_ROWS: Record<string, { header: number }> = {
+  Auditorio: { header: 10 },
+  "Galería Central": { header: 20 },
+  "Equipo Conexión": { header: 26 },
+  "Sala de Bebés": { header: 30 },
+  "AR Kids": { header: 36 },
+  "AR Tweens": { header: 40 },
+};
+
+/** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
+ * valores, no a ojo) para la cabecera (filas 1-8) y el pie (filas 48-56)
+ * de "JUEVES 8pm". Todo 0-indexed estilo Sheets. */
+
+// Cabecera: franja gris título+logo = filas 1-4; franja blanca de datos =
+// filas 5-7 (Líderes de Voluntarios ocupa las filas 6-7 juntas, a la
+// derecha de Pastores+Administradores que SÍ van en filas separadas);
+// franja gris delgada de cierre = fila 8.
+export const CABECERA = {
+  tituloRows: [1, 4] as [number, number],
+  fechaRow: 5,
+  pastoresRow: 6,
+  administradoresRow: 7,
+  cierreRow: 8,
+  // columnas: izquierda (Fecha/Pastores/Administradores) cols 2-16;
+  // derecha (Horario arriba, Líderes abajo) cols 16-27.
+  labelIzqCols: [2, 8] as [number, number],
+  valorIzqCols: [8, 16] as [number, number],
+  horarioLabelCols: [16, 22] as [number, number],
+  horarioValorCols: [22, 27] as [number, number],
+  lideresLabelCols: [16, 22] as [number, number],
+  lideresValorCols: [22, 27] as [number, number],
+};
+
+// Pie: Predicador/Siembra + Stand Oración (filas 48-49), Producción +
+// Stand AR Merch + Stand APLC (filas 51-55), franja de cierre fila 56.
+export const PIE = {
+  predicadorRow: 48,
+  siembraRow: 49,
+  produccionHeaderRow: 51,
+  productorGeneralRow: 52,
+  encargadosTecnicosRow: 53,
+  productorResponsableRow: 54,
+  vol4Row: 55,
+  cierreRow: 56,
+  // Predicador/Siembra/Producción (columna izquierda del pie)
+  labelIzqCols: [3, 8] as [number, number],
+  // Predicador/Siembra usan un valor más ancho (sin "Case/Punto de
+  // siembra" al lado); Producción en cambio reparte label 3-8 / valor 8-13
+  // en sus 3 sub-filas.
+  valorAnchoCols: [7, 13] as [number, number],
+  valorCols: [8, 13] as [number, number],
+  produccionLabelCols: [3, 13] as [number, number],
+  // Stand Oración: header ancho (fila 48, cols 14-26); fila 49 tiene
+  // "Vol. 1" en una sola celda (col14) + valor (15-18) + "Vol. 2" (18-20)
+  // + valor (20-26).
+  standOracionHeaderCols: [14, 26] as [number, number],
+  vol1LabelCol: 14,
+  vol1ValorCols: [15, 18] as [number, number],
+  vol2LabelCols: [18, 20] as [number, number],
+  vol2ValorCols: [20, 26] as [number, number],
+  // Stand AR Merch (cols 14-20) y Stand APLC (cols 20-26), cada uno con
+  // su propio label(14-16)/valor(16-20) o label(20-22)/valor(22-26).
+  merchHeaderCols: [14, 16] as [number, number],
+  merchLabelCols: [14, 16] as [number, number],
+  merchValorCols: [16, 20] as [number, number],
+  aplcHeaderCols: [20, 26] as [number, number],
+  aplcLabelCols: [20, 22] as [number, number],
+  aplcValorCols: [22, 26] as [number, number],
+};

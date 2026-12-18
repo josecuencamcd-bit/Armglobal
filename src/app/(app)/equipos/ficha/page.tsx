@@ -1,20 +1,938 @@
 "use client";
 
-// 18-dic, José (voz): "la eliminas" — se sacó por completo la vista
-// visual de la Ficha completa (el clon en pantalla de la planilla, el
-// botón de descargar/compartir imagen, y el enlace que traía hasta acá
-// desde /equipos). Esta ruta ya no muestra nada: si alguien llega por un
-// enlace o marcador guardado, se la manda de vuelta a /equipos en vez de
-// mostrar la ficha. El código anterior queda en el historial de git
-// (commits previos a este) por si se retoma más adelante partiendo de
-// cero desde la imagen real de la planilla, como pidió José.
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useCallback, Suspense, type ReactNode } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
+import Link from "next/link";
 
-export default function FichaCompletaEliminada() {
+// 18-dic, confirmado leyendo textFormat.fontFamily celda por celda de la
+// planilla real completa (todas las celdas, "JUEVES 8pm"): la fuente real
+// es Montserrat (ninguna celda usa otra), con tamaños 9/11/12/13 — el
+// código tenía Arial/Helvetica, una fuente completamente distinta.
+// Se carga con un <link> de Google Fonts en vez de next/font/google
+// porque next/font necesita bajar el archivo de la fuente en el momento
+// del build, y el entorno donde se valida este build (tsc + next build)
+// no tiene salida a internet — next/font rompía el build local. El
+// <link> la carga en el navegador, en runtime, sin tocar el build.
+const MONTSERRAT_FONT_FAMILY = "'Montserrat', Arial, Helvetica, sans-serif";
+import { proximaFecha } from "@/lib/sesiones";
+import { ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
+import { useCampus } from "@/lib/campus-context";
+import { BLOQUES_FICHA, AREAS_CON_PUESTOS_FIJOS, type BloqueFicha } from "@/lib/ficha-puestos";
+
+// 18-dic, José (voz): "la ficha sigue angosta... no es la réplica ancha de
+// la planilla" — el ancho de 680px era una medida arbitraria pensada para
+// el celular, no el ancho real de la planilla. Medido directo de la hoja
+// real (columnas C a AA, "JUEVES 8pm"): 1071px de contenido. Con el marco
+// (2px de borde) y el margen interior (10px a cada lado, ver "padding:
+// 10" más abajo) da 1071 + 4 + 20 = 1095. Se redondea a 1100 — ya no es
+// un ancho de celular, es el ancho horizontal real de la planilla; el
+// `zoom` (ver ANCHO_FICHA_REAL más abajo) la sigue encogiendo entera a
+// pantalla completa igual que antes, solo que ahora las proporciones
+// internas son las de la hoja, no las de un diseño angosto inventado.
+const ANCHO_FICHA_REAL = 1100;
+
+type Ficha = {
+  id: number;
+  servicio: string;
+  tipo: string;
+  area: string;
+  fecha: string;
+  puesto: string;
+  nombre: string | null;
+  encargado: string | null;
+};
+
+type Cabecera = {
+  lider_voluntariado: string | null;
+  stand_merch: string | null;
+  stand_aplc: string | null;
+  case_siembra: string | null;
+  punto_siembra: string | null;
+  case_siembra_vol1: string | null;
+  case_siembra_vol2: string | null;
+  punto_siembra_vol1: string | null;
+  punto_siembra_vol2: string | null;
+  // 18-dic, confirmado contra la planilla real con colores (hoja "JUEVES
+  // 8pm"): cada fila de Stand APLC tiene una casilla aparte para el
+  // nombre de "Vol. N", distinta de la de "Case/Punto de siembra".
+  aplc_vol1_nombre: string | null;
+  aplc_vol2_nombre: string | null;
+  aplc_vol3_nombre: string | null;
+  aplc_vol4_nombre: string | null;
+  predicador: string | null;
+  siembra: string | null;
+  encargados_tecnicos: string | null;
+  cerrada: boolean;
+  cerrada_por: string | null;
+} | null;
+
+type DatosCabecera = {
+  cabecera: Cabecera;
+  administradoresCampus: string[];
+  pastoresCampus: string[];
+  // Todos los pastores/ministros del campus (José, 15-dic) — base fija de
+  // la lista de Predicador/Siembra; se combina con las sugerencias
+  // históricas para poder sumar a alguien más que no tenga ese rol.
+  predicadores: string[];
+  horario: string;
+  // Automático desde la planilla técnica en vivo (o fallback manual si no
+  // respondió) — ver /api/ficha-cabecera.
+  predicador: string;
+  siembra: string;
+  despedida: string;
+  productorGeneral: string;
+  encargadosTecnicos: string;
+  productorEncuentro: string;
+  deTecnica: boolean;
+};
+
+const SERVICIOS = ["Jueves 8pm", "Domingo 11am", "Domingo 6pm"] as const;
+
+/** Orden de las áreas en el documento combinado — misma prioridad que trae
+ * la ficha real en papel (Administración/Voluntariado primero, luego
+ * Kids/Tweens, luego Técnica/Worship). Un área que no esté en esta lista
+ * (nueva, o de datos viejos) queda al final, orden alfabético. */
+const ORDEN_AREAS = [
+  "Administración", "Voluntariado", "Conexión", "Stand de Oración",
+  "Kids", "Tweens", "Worship", "Técnica", "Merch", "Amor por la Casa",
+];
+
+/** Un color de banda por área — igual idea que la ficha en papel (cada
+ * área con su propio color para distinguirlas de un vistazo). Si aparece
+ * un área nueva que no está en el mapa, cicla por la paleta de respaldo. */
+const COLOR_AREA: Record<string, string> = {
+  "Administración": "#d6d6d6",
+  "Voluntariado": "#b7dfb0",
+  "Conexión": "#b7dfb0",
+  "Stand de Oración": "#f0c9a0",
+  "Kids": "#f6d98a",
+  "Tweens": "#9db3e8",
+  "Worship": "#cdb0e6",
+  "Técnica": "#e8aeae",
+  "Merch": "#c3c3e8",
+  "Amor por la Casa": "#e6cccc",
+};
+const PALETA_RESPALDO = ["#b7dfb0", "#a6d4ec", "#9fd6cc", "#f6d98a", "#9db3e8", "#cdb0e6", "#e8aeae", "#d6d6d6"];
+// 18-dic, José (voz): "no se toca solo la imagen, la eliminas... arma una
+// nueva desde cero, tomando en consideración lo que te dije que tienes
+// que hacer al principio: replicar la que está en el Drive." — se borró
+// por completo el clon hecho a mano en HTML/CSS (bloque por bloque,
+// adivinando proporciones) y se reemplaza por este método: la IMAGEN REAL
+// de la planilla (exportada directo de Google Drive, PDF→PNG, no una
+// captura de pantalla ni un dibujo) se usa como fondo fijo — ella trae el
+// logo real, los colores reales, los 3 niveles de borde reales, la
+// tipografía real y TODAS las etiquetas/rótulos fijos de la hoja, porque
+// es literalmente la hoja de cálculo dibujada por Google. La app solo
+// escribe ENCIMA los datos que cambian semana a semana (fecha, nombres),
+// en la posición exacta de cada casillero — posición calculada con
+// `pctBox`, verificada celda por celda contra la API de Sheets (merges +
+// valores reales), no a ojo. Ver src/lib/ficha-coords.ts.
+import {
+  pctBox,
+  COLS_WIDE2,
+  COLS_NARROW4,
+  ENCARGADO_COLS,
+  BLOQUE_ROWS,
+  CABECERA,
+  PIE,
+  TOTAL_W,
+  type PctBox,
+} from "@/lib/ficha-coords";
+
+const FICHA_IMG = "/ficha-plantilla.png";
+
+/** Tamaño de letra expresado en cqw (% del ancho del contenedor con
+ * `container-type: inline-size`) para que escale igual que la imagen de
+ * fondo a cualquier tamaño de pantalla, sin usar `zoom` — evita el bug de
+ * Chromium (fondos de <b>/<span> invisibles en grid a zoom fraccionario)
+ * que ya se había diagnosticado y parchado en el código anterior, porque
+ * acá directamente no hace falta `zoom` para nada. */
+function cqw(pxEnAnchoReal: number): string {
+  return `${(pxEnAnchoReal / TOTAL_W) * 100}cqw`;
+}
+
+/** Una celda de VALOR (dato que cambia cada semana) sobrepuesta en la
+ * posición exacta de la imagen real. Los RÓTULOS (Fecha:, Horario:,
+ * ENCARGADO DE ÁREA:, los títulos de cada bloque, etc.) no se dibujan acá
+ * — ya están pintados en la imagen de fondo, porque son fijos en la
+ * planilla real. */
+function Campo({
+  box,
+  children,
+  align = "center",
+  size = 11,
+}: {
+  box: PctBox;
+  children: ReactNode;
+  align?: "left" | "center" | "right";
+  size?: number;
+}) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: `${box.top}%`,
+        left: `${box.left}%`,
+        width: `${box.width}%`,
+        height: `${box.height}%`,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
+        padding: "0 2cqw",
+        fontWeight: 700,
+        color: "#1a1a1a",
+        fontSize: cqw(size),
+        lineHeight: 1.1,
+        overflow: "hidden",
+        whiteSpace: "nowrap",
+        textOverflow: "ellipsis",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Los nombres de un puesto, sobrepuestos en la fila `row` — 2 columnas
+ * anchas o 4 angostas, igual que la planilla real (ver COLS_WIDE2 /
+ * COLS_NARROW4 en ficha-coords.ts). */
+function FilaNombres({ row, cols, nombres }: { row: number; cols: [number, number][]; nombres: string[] }) {
+  return (
+    <>
+      {cols.map((c, i) => (
+        <Campo key={i} box={pctBox(row, row + 1, c[0], c[1])}>
+          {nombres[i] ?? ""}
+        </Campo>
+      ))}
+    </>
+  );
+}
+
+type PuestoConNombres = { puesto: string; max: number; agrupa?: number; filasFijas?: number; nombres: string[] };
+
+/** Dibuja todos los valores (encargado + nombres de cada puesto) de UN
+ * bloque fijo (Auditorio, Galería Central, Equipo Conexión, Sala de
+ * Bebés, AR Kids o AR Tweens), fila por fila, en el mismo orden y
+ * cantidad de filas que trae la hoja real (confirmado celda por celda,
+ * no a ojo: ver BLOQUE_ROWS). */
+function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: keyof typeof BLOQUE_ROWS; encargado: string; puestos: PuestoConNombres[] }) {
+  const header = BLOQUE_ROWS[bloqueNombre].header;
+  let row = header + 2;
+  const elems: ReactNode[] = [
+    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="left" size={10}>
+      {encargado}
+    </Campo>,
+  ];
+  for (const p of puestos) {
+    if (p.agrupa === 1) {
+      // Acomodadores: una fila por persona, nombre solo en la 1ª columna
+      // ancha (la 2ª queda en blanco, igual que en la hoja real).
+      const filas = p.filasFijas ?? 1;
+      for (let i = 0; i < filas; i++) {
+        elems.push(
+          <Campo key={`${p.puesto}-${i}`} box={pctBox(row, row + 1, COLS_WIDE2[0][0], COLS_WIDE2[0][1])}>
+            {p.nombres[i] ?? ""}
+          </Campo>
+        );
+        row += 1;
+      }
+    } else if ((p.filasFijas ?? 1) > 1) {
+      // AR Kids / AR Tweens "Voluntarios": bloque de `filasFijas` filas x
+      // 4 columnas angostas (rótulo fusionado, ya pintado en la imagen).
+      const filas = p.filasFijas!;
+      for (let i = 0; i < filas; i++) {
+        elems.push(
+          <FilaNombres
+            key={`${p.puesto}-${i}`}
+            row={row + i}
+            cols={COLS_NARROW4}
+            nombres={p.nombres.slice(i * COLS_NARROW4.length, (i + 1) * COLS_NARROW4.length)}
+          />
+        );
+      }
+      row += filas;
+    } else {
+      // Conexión ajusta su ancho según cuánta gente hay esa semana (2
+      // columnas anchas con 2 o menos; 4 angostas con más), confirmado
+      // contra dos fotos reales de semanas distintas.
+      const cols = p.max === 4 || p.nombres.length > 2 ? COLS_NARROW4 : COLS_WIDE2;
+      elems.push(<FilaNombres key={p.puesto} row={row} cols={cols} nombres={p.nombres} />);
+      row += 1;
+    }
+  }
+  return <>{elems}</>;
+}
+const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
+  { key: "predicador", label: "Predicador" },
+  { key: "siembra", label: "Siembra, Info y Despedida" },
+  { key: "lider_voluntariado", label: "Líderes de Voluntarios" },
+  { key: "encargados_tecnicos", label: "Encargado(s) técnico(s)" },
+  { key: "stand_merch", label: "Stand AR Merch" },
+  { key: "case_siembra_vol1", label: "Case de siembra — Vol. 1" },
+  { key: "case_siembra_vol2", label: "Case de siembra — Vol. 2" },
+  { key: "punto_siembra_vol1", label: "Punto de siembra — Vol. 3" },
+  { key: "punto_siembra_vol2", label: "Punto de siembra — Vol. 4" },
+  { key: "aplc_vol1_nombre", label: "Vol. 1 (nombre)" },
+  { key: "aplc_vol2_nombre", label: "Vol. 2 (nombre)" },
+  { key: "aplc_vol3_nombre", label: "Vol. 3 (nombre)" },
+  { key: "aplc_vol4_nombre", label: "Vol. 4 (nombre)" },
+];
+
+const CAMPOS_CON_PASTORES_MINISTROS = new Set<keyof NonNullable<Cabecera>>(["predicador", "siembra"]);
+
+const MESES = [
+  "enero", "febrero", "marzo", "abril", "mayo", "junio",
+  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+];
+
+function fechaLegible(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  const dia = String(Number(d));
+  const mes = MESES[Number(m) - 1] ?? m;
+  return `${dia}-${mes}-${y}`;
+}
+
+type PerfilRoles = { roles: string[] };
+function esPastorOAdmin(p: PerfilRoles): boolean {
+  return p.roles.some((r) => r === "Pastor principal" || r === "Pastor de campus" || r === "Pastor" || r === "Admin app");
+}
+
+type PersonaDirectorio = { correo: string; nombre: string };
+type SemanaAdmin = { semana: string; hasta: string; correos: string[]; nombres: string[] };
+
+function FichaCompletaInner() {
+  const searchParams = useSearchParams();
   const router = useRouter();
+  const { campusActivo: campus } = useCampus();
+
+  const [servicio, setServicio] = useState<(typeof SERVICIOS)[number]>(
+    (searchParams.get("servicio") as (typeof SERVICIOS)[number]) || SERVICIOS[0]
+  );
+  const [fecha, setFecha] = useState(
+    searchParams.get("fecha") || proximaFecha(ENCUENTRO_DE_SERVICIO[SERVICIOS[0]])
+  );
+  const [ficha, setFicha] = useState<Ficha[] | null>(null);
+  const [datosCabecera, setDatosCabecera] = useState<DatosCabecera | null>(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [form, setForm] = useState<Record<string, string>>({});
+  const [guardando, setGuardando] = useState(false);
+  // 15-dic: desplegable que se va guardando solo — nombres ya usados antes
+  // en cada campo manual, para no escribirlos de nuevo cada semana.
+  const [sugerencias, setSugerencias] = useState<Record<string, string[]>>({});
+  const [cerrando, setCerrando] = useState(false);
+  // 18-dic: ya no hace falta el truco de `zoom`/`escala` para que la ficha
+  // quepa en pantalla — el nuevo render (imagen real + datos sobrepuestos
+  // en %, container-type:"inline-size") escala solo con el ancho del
+  // contenedor, sin JS ni listener de resize.
+
+  // 15-dic, José (voz): el selector de "Administradores de Campus" de la
+  // semana va ACÁ (donde se llena la ficha), no en "Mi perfil" — lo llena
+  // normalmente el Pastor, y José (Admin app) como respaldo si el Pastor no
+  // lo hizo. Debajo queda la imagen lista para compartir.
+  const [puedeAdmins, setPuedeAdmins] = useState(false);
+  const [personasAdmin, setPersonasAdmin] = useState<PersonaDirectorio[]>([]);
+  const [semanaAdmin, setSemanaAdmin] = useState<SemanaAdmin | null>(null);
+  const [seleccionAdmin, setSeleccionAdmin] = useState<string[]>([]);
+  const [guardandoAdmin, setGuardandoAdmin] = useState(false);
+  const [generandoImagenAdmin, setGenerandoImagenAdmin] = useState(false);
+  const visorAdminRef = useRef<HTMLDivElement>(null);
+  // 18-dic, José (voz): el botón para rellenar los campos pendientes
+  // (Predicador, Siembra, Producción, Stands) solo debe verlo él, en su
+  // propio perfil de Admin app — un líder de área (ej. Cristian) ve la
+  // ficha completa pero SIN ese botón, y solo llena su propia área desde
+  // /equipos. Antes no tenía ningún filtro de rol.
+  const [esAdminApp, setEsAdminApp] = useState(false);
+
   useEffect(() => {
-    router.replace("/equipos");
-  }, [router]);
-  return null;
+    fetch("/api/perfil").then((r) => r.json()).then((j) => {
+      if (j.ok) {
+        setPuedeAdmins(esPastorOAdmin(j.data));
+        setEsAdminApp((j.data.roles ?? []).includes("Admin app"));
+      }
+    });
+  }, []);
+
+  const cargarAdministradores = useCallback(async (f: string, c: string) => {
+    const mes = f.slice(0, 7);
+    const res = await fetch(`/api/administracion-semanal?mes=${mes}&campus=${encodeURIComponent(c)}`);
+    const json = await res.json();
+    if (!json.ok) return;
+    setPersonasAdmin(json.data.personas);
+    const s = (json.data.semanas as SemanaAdmin[]).find((s) => f >= s.semana && f <= s.hasta) ?? null;
+    setSemanaAdmin(s);
+    setSeleccionAdmin(s?.correos ?? []);
+  }, []);
+
+  useEffect(() => {
+    if (puedeAdmins) cargarAdministradores(fecha, campus);
+  }, [puedeAdmins, fecha, campus, cargarAdministradores]);
+
+  function toggleAdmin(correo: string) {
+    setSeleccionAdmin((s) => (s.includes(correo) ? s.filter((c) => c !== correo) : [...s, correo]));
+  }
+
+  async function guardarAdministradores() {
+    if (!semanaAdmin) return;
+    setGuardandoAdmin(true);
+    const res = await fetch("/api/administracion-semanal", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ semana: semanaAdmin.semana, campus, correos: seleccionAdmin }),
+    });
+    const json = await res.json();
+    setGuardandoAdmin(false);
+    if (!json.ok) { setError(json.error); return; }
+    await cargarAdministradores(fecha, campus);
+    await cargarFicha(servicio, fecha, campus);
+  }
+
+  async function descargarImagenAdmin() {
+    if (!visorAdminRef.current) return;
+    setGenerandoImagenAdmin(true);
+    setError(null);
+    try {
+      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await html2canvas(visorAdminRef.current, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+      const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("sin blob");
+      const nombreArchivo = `Administradores ${campus} - ${fecha}.png`.replace(/\//g, "-");
+      const file = new File([blob], nombreArchivo, { type: "image/png" });
+      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean; share?: (data: ShareData) => Promise<void> };
+      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
+        await nav.share({ files: [file], title: nombreArchivo });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nombreArchivo;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      setError("No se pudo generar la imagen. Intenta de nuevo.");
+    } finally {
+      setGenerandoImagenAdmin(false);
+    }
+  }
+
+  const cargarFicha = useCallback(async (serv: string, f: string, c: string) => {
+    setCargando(true);
+    const [resFicha, resCab] = await Promise.all([
+      fetch(`/api/fichas-servicio?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}`, { cache: "no-store" }),
+      fetch(`/api/ficha-cabecera?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}&campus=${encodeURIComponent(c)}`, { cache: "no-store" }),
+    ]);
+    const [jsonFicha, jsonCab] = await Promise.all([resFicha.json(), resCab.json()]);
+    setCargando(false);
+    if (!jsonFicha.ok) { setError(jsonFicha.error); return; }
+    if (!jsonCab.ok) { setError(jsonCab.error); return; }
+    setFicha(jsonFicha.data);
+    setDatosCabecera(jsonCab.data);
+    const c2 = jsonCab.data.cabecera ?? {};
+    setForm({
+      predicador: c2.predicador ?? "",
+      siembra: c2.siembra ?? "",
+      lider_voluntariado: c2.lider_voluntariado ?? "",
+      encargados_tecnicos: c2.encargados_tecnicos ?? "",
+      stand_merch: c2.stand_merch ?? "",
+      case_siembra_vol1: c2.case_siembra_vol1 ?? "",
+      case_siembra_vol2: c2.case_siembra_vol2 ?? "",
+      punto_siembra_vol1: c2.punto_siembra_vol1 ?? "",
+      punto_siembra_vol2: c2.punto_siembra_vol2 ?? "",
+      aplc_vol1_nombre: c2.aplc_vol1_nombre ?? "",
+      aplc_vol2_nombre: c2.aplc_vol2_nombre ?? "",
+      aplc_vol3_nombre: c2.aplc_vol3_nombre ?? "",
+      aplc_vol4_nombre: c2.aplc_vol4_nombre ?? "",
+    });
+    setError(null);
+  }, []);
+
+  useEffect(() => {
+    cargarFicha(servicio, fecha, campus);
+    router.replace(`/equipos/ficha?servicio=${encodeURIComponent(servicio)}&fecha=${encodeURIComponent(fecha)}`, { scroll: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [servicio, fecha, campus, cargarFicha]);
+
+  const porArea = useMemo(() => {
+    const grupos = new Map<string, Map<string, { encargado: string; nombres: string[] }>>();
+    for (const f of ficha ?? []) {
+      if (!grupos.has(f.area)) grupos.set(f.area, new Map());
+      const porPuesto = grupos.get(f.area)!;
+      const clave = f.puesto.trim();
+      if (!porPuesto.has(clave)) porPuesto.set(clave, { encargado: "", nombres: [] });
+      const g = porPuesto.get(clave)!;
+      if (f.encargado && f.encargado !== "TRUE") g.encargado = f.encargado;
+      if (f.nombre?.trim()) g.nombres.push(f.nombre.trim());
+    }
+    const areas = [...grupos.keys()].sort((a, b) => {
+      const ia = ORDEN_AREAS.indexOf(a);
+      const ib = ORDEN_AREAS.indexOf(b);
+      if (ia === -1 && ib === -1) return a.localeCompare(b, "es");
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+    return areas.map((area) => ({
+      area,
+      puestos: [...grupos.get(area)!.entries()].map(([puesto, g]) => ({ puesto, ...g })),
+    }));
+  }, [ficha]);
+
+  // 15-dic, José: la ficha completa debe verse EXACTAMENTE igual a la
+  // planilla real — eso significa mostrar siempre los bloques y puestos
+  // fijos del catálogo (Auditorio, Galería Central, Equipo Conexión, Sala
+  // de Bebés, AR Kids, AR Tweens), vacíos si todavía nadie quedó asignado,
+  // en vez de solo los puestos que YA tienen alguien cargado en
+  // fichas_servicio (que es lo que hacía `porArea` de arriba, y por eso un
+  // bloque entero desaparecía si nadie había respondido disponible todavía
+  // para ese encuentro). Mismo criterio que ya usa la vista previa por área
+  // en /equipos.
+  const bloquesCatalogo = useMemo(() => {
+    const porPuesto = new Map<string, string[]>();
+    for (const f of ficha ?? []) {
+      const clave = `${f.area}|${f.puesto.trim()}`;
+      if (!porPuesto.has(clave)) porPuesto.set(clave, []);
+      if (f.nombre?.trim()) porPuesto.get(clave)!.push(f.nombre.trim());
+    }
+    return BLOQUES_FICHA.map((b) => ({
+      ...b,
+      puestos: b.puestos.map((p) => ({ ...p, nombres: porPuesto.get(`${b.area}|${p.puesto}`) ?? [] })),
+    }));
+  }, [ficha]);
+
+  // Áreas que NO tienen catálogo fijo todavía (Administración, Stand de
+  // Oración, Merch, Amor por la Casa, y Técnica/Worship si quedó algo viejo
+  // cargado) — siguen con la lista plana de siempre, solo si tienen datos.
+  const areasLibres = useMemo(
+    () => porArea.filter(({ area }) => !AREAS_CON_PUESTOS_FIJOS.has(area as BloqueFicha["area"])),
+    [porArea]
+  );
+  const areaLibre = useCallback(
+    (nombre: string) => areasLibres.find((x) => x.area === nombre),
+    [areasLibres]
+  );
+
+  async function guardarCabecera() {
+    setGuardando(true);
+    setError(null);
+    const res = await fetch("/api/ficha-cabecera", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ servicio, fecha, ...form }),
+    });
+    const json = await res.json();
+    setGuardando(false);
+    if (!json.ok) { setError(json.error); return; }
+    setEditando(false);
+    await cargarFicha(servicio, fecha, campus);
+  }
+
+  async function alternarCierre(cerrar: boolean) {
+    setCerrando(true);
+    setError(null);
+    const res = await fetch("/api/ficha-cabecera/cerrar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ servicio, fecha, cerrada: cerrar }),
+    });
+    const json = await res.json();
+    setCerrando(false);
+    if (!json.ok) { setError(json.error); return; }
+    await cargarFicha(servicio, fecha, campus);
+  }
+
+  /** 18-dic, José (voz): "elimina la maldita imagen" — saca la exportación
+      a imagen PNG (botón "Descargar/compartir imagen") de la ficha
+      completa. Se mantiene "Compartir por WhatsApp" (texto plano, no usa
+      esta función) y la vista en pantalla tal cual. */
+
+  /** Arma la ficha como texto plano (mismo orden que el visor) y abre
+   * WhatsApp con el mensaje precargado — wa.me funciona igual en el
+   * celular (abre la app) que en el PC (abre WhatsApp Web), sin pedir
+   * permiso de compartir archivos como el botón de la imagen. */
+  function compartirWhatsApp() {
+    const c = datosCabecera;
+    const val = (v: string | null | undefined) => (v && v.trim() ? v : "—");
+    const lineas: string[] = [];
+    lineas.push(`*FICHA DE SERVICIO*`);
+    lineas.push(`ARM Global · ${campus}`);
+    lineas.push(`${servicio} · ${fechaLegible(fecha)}`);
+    if (c?.cabecera?.cerrada) lineas.push(`🔒 CERRADA${c.cabecera.cerrada_por ? ` · ${c.cabecera.cerrada_por}` : ""}`);
+    lineas.push("");
+    lineas.push(`*Horario:* ${c?.horario || "—"}`);
+    lineas.push(`*Pastores:* ${c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}`);
+    lineas.push(`*Administradores de Campus:* ${c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}`);
+    lineas.push(`*Líderes de Voluntarios:* ${val(c?.cabecera?.lider_voluntariado)}`);
+
+    for (const b of bloquesCatalogo) {
+      if (b.bloque === "Stand Oración") continue; // va en el pie, abajo
+      lineas.push("");
+      lineas.push(`*${b.bloque.toUpperCase()}*`);
+      lineas.push(`Encargado: ${b.encargado}`);
+      for (const p of b.puestos) {
+        lineas.push(`- ${p.puesto}: ${p.nombres.length > 0 ? p.nombres.join(", ") : "— sin asignar —"}`);
+      }
+    }
+    for (const entry of areasLibres) {
+      lineas.push("");
+      lineas.push(`*${entry.area.toUpperCase()}*`);
+      for (const p of entry.puestos) {
+        lineas.push(`- ${p.puesto}: ${p.nombres.length > 0 ? p.nombres.join(", ") : "— sin asignar —"}`);
+      }
+    }
+
+    lineas.push("");
+    lineas.push(`*Predicador:* ${val(c?.predicador)}`);
+    lineas.push(`*Siembra, Info y Despedida:* ${val(c?.siembra)} / ${val(c?.despedida)}`);
+    const standOracion = bloquesCatalogo.find((b) => b.bloque === "Stand Oración");
+    if (standOracion) {
+      lineas.push(`*Stand Oración:* ${standOracion.puestos.map((p) => p.nombres[0]).filter(Boolean).join(" y ") || "— sin asignar —"}`);
+    }
+    lineas.push(`*Producción*`);
+    lineas.push(`Productor General: ${val(c?.productorGeneral)}`);
+    lineas.push(`Encargados Técnicos de Campus: ${val(c?.encargadosTecnicos)}`);
+    lineas.push(`Productor Responsable del Encuentro: ${val(c?.productorEncuentro)}`);
+    lineas.push(`Stand AR Merch: ${val(c?.cabecera?.stand_merch)}`);
+    lineas.push(`*Stand APLC*`);
+    lineas.push(`Case de siembra Vol. 1: ${val(c?.cabecera?.case_siembra_vol1)} — Vol. 1: ${val(c?.cabecera?.aplc_vol1_nombre)}`);
+    lineas.push(`Case de siembra Vol. 2: ${val(c?.cabecera?.case_siembra_vol2)} — Vol. 2: ${val(c?.cabecera?.aplc_vol2_nombre)}`);
+    lineas.push(`Punto de siembra Vol. 3: ${val(c?.cabecera?.punto_siembra_vol1)} — Vol. 3: ${val(c?.cabecera?.aplc_vol3_nombre)}`);
+    lineas.push(`Punto de siembra Vol. 4: ${val(c?.cabecera?.punto_siembra_vol2)} — Vol. 4: ${val(c?.cabecera?.aplc_vol4_nombre)}`);
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(lineas.join("\n"))}`, "_blank");
+  }
+
+  const c = datosCabecera;
+  const vacio = (v: string | null | undefined) => (v && v.trim() ? v : "—");
+
+  return (
+    <div className="contenedor">
+      <p className="muted" style={{ marginBottom: 4 }}>
+        <Link href="/equipos" style={{ color: "var(--accent)" }}>← Mi equipo</Link>
+      </p>
+      <h1 className="titulo">Ficha completa</h1>
+      <p className="muted" style={{ marginTop: -8, marginBottom: 16 }}>
+        Todas las áreas juntas, igual que la ficha en papel.
+      </p>
+
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
+        <div className="campo" style={{ flex: 1, minWidth: 160 }}>
+          <label>Servicio</label>
+          <select
+            value={servicio}
+            onChange={(e) => {
+              const s = e.target.value as (typeof SERVICIOS)[number];
+              setServicio(s);
+              setFecha(proximaFecha(ENCUENTRO_DE_SERVICIO[s]));
+            }}
+          >
+            {SERVICIOS.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+        <div className="campo" style={{ flex: 1, minWidth: 140 }}>
+          <label>Fecha</label>
+          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+        </div>
+      </div>
+
+      {error && <p className="aviso">{error}</p>}
+      {cargando && <p className="muted">Cargando…</p>}
+
+      {!cargando && (
+        <>
+          {/* Montserrat (la fuente real de la planilla) para que el texto
+              sobrepuesto combine con el de la imagen de fondo. */}
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+          />
+
+          {c?.cabecera?.cerrada && (
+            <div style={{ fontSize: 11, fontWeight: 700, color: "#b91c1c", textAlign: "center", padding: "6px 0" }}>
+              🔒 CERRADA{c.cabecera.cerrada_por ? ` · ${c.cabecera.cerrada_por}` : ""}
+            </div>
+          )}
+          {c && !c.deTecnica && (
+            <div style={{ fontSize: 11, color: "#b45309", padding: "6px 0" }}>
+              No se pudo leer la planilla técnica — Predicador/Siembra/Producción quedan en lo último guardado manual.
+            </div>
+          )}
+
+          <div
+            style={{
+              position: "relative",
+              width: "100%",
+              maxWidth: ANCHO_FICHA_REAL,
+              margin: "0 auto",
+              fontFamily: MONTSERRAT_FONT_FAMILY,
+              containerType: "inline-size",
+            }}
+          >
+            <img src="/ficha-plantilla.png" alt="Ficha de voluntarios — planilla real" style={{ width: "100%", display: "block" }} />
+
+            {/* ── Cabecera: Fecha / Horario / Pastores / Administradores / Líderes ── */}
+            <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
+              {fechaLegible(fecha)}
+            </Campo>
+            <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.horarioValorCols[0], CABECERA.horarioValorCols[1])}>
+              {c?.horario || "—"}
+            </Campo>
+            <Campo box={pctBox(CABECERA.pastoresRow, CABECERA.pastoresRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
+              {c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}
+            </Campo>
+            <Campo box={pctBox(CABECERA.administradoresRow, CABECERA.administradoresRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
+              {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
+            </Campo>
+            <Campo box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}>
+              {vacio(c?.cabecera?.lider_voluntariado)}
+            </Campo>
+
+            {/* "Administración" y cualquier otra área sin catálogo fijo
+                (areasLibres) NO tienen una fila confirmada en la hoja real
+                "JUEVES 8pm" (no aparecen en el rango de filas 1-56 leído
+                celda por celda) — queda pendiente ubicarlas contra la hoja
+                real antes de dibujarlas encima de la imagen, para no
+                inventar una posición. Sus datos siguen intactos (se
+                comparten igual por WhatsApp, más abajo). */}
+
+            {/* ── Los 6 bloques fijos con catálogo (Auditorio, Galería Central,
+                Equipo Conexión, Sala de Bebés, AR Kids, AR Tweens) ── */}
+            {bloquesCatalogo
+              .filter((b) => b.bloque in BLOQUE_ROWS)
+              .map((b) => (
+                <BloqueOverlay
+                  key={b.bloque}
+                  bloqueNombre={b.bloque as keyof typeof BLOQUE_ROWS}
+                  encargado={b.encargado}
+                  puestos={b.puestos}
+                />
+              ))}
+
+            {/* ── Pie: Predicador / Siembra+Despedida / Stand Oración ── */}
+            <Campo box={pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1])} align="left" size={10}>
+              {vacio(c?.predicador)}
+            </Campo>
+            <Campo box={pctBox(PIE.siembraRow, PIE.siembraRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1])} align="left" size={10}>
+              {vacio(c?.siembra)} / {vacio(c?.despedida)}
+            </Campo>
+            {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (
+              <Campo
+                key={p.puesto}
+                box={pctBox(
+                  PIE.siembraRow,
+                  PIE.siembraRow + 1,
+                  i === 0 ? PIE.vol1ValorCols[0] : PIE.vol2ValorCols[0],
+                  i === 0 ? PIE.vol1ValorCols[1] : PIE.vol2ValorCols[1]
+                )}
+                size={10}
+              >
+                {p.nombres[0] || "—"}
+              </Campo>
+            ))}
+
+            {/* ── Producción ── */}
+            <Campo box={pctBox(PIE.productorGeneralRow, PIE.productorGeneralRow + 1, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
+              {vacio(c?.productorGeneral)}
+            </Campo>
+            <Campo box={pctBox(PIE.encargadosTecnicosRow, PIE.encargadosTecnicosRow + 1, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
+              {vacio(c?.encargadosTecnicos)}
+            </Campo>
+            <Campo box={pctBox(PIE.productorResponsableRow, PIE.productorResponsableRow + 1, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
+              {vacio(c?.productorEncuentro)}
+            </Campo>
+
+            {/* ── Stand AR Merch ── */}
+            <Campo box={pctBox(PIE.produccionHeaderRow, PIE.produccionHeaderRow + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.stand_merch)}
+            </Campo>
+
+            {/* ── Stand APLC ── */}
+            <Campo box={pctBox(PIE.productorGeneralRow, PIE.productorGeneralRow + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.case_siembra_vol1)}
+            </Campo>
+            <Campo box={pctBox(PIE.encargadosTecnicosRow, PIE.encargadosTecnicosRow + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.case_siembra_vol2)}
+            </Campo>
+            <Campo box={pctBox(PIE.productorResponsableRow, PIE.productorResponsableRow + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.punto_siembra_vol1)}
+            </Campo>
+            <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.punto_siembra_vol2)}
+            </Campo>
+            <Campo box={pctBox(PIE.productorGeneralRow, PIE.productorGeneralRow + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.aplc_vol1_nombre)}
+            </Campo>
+            <Campo box={pctBox(PIE.encargadosTecnicosRow, PIE.encargadosTecnicosRow + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.aplc_vol2_nombre)}
+            </Campo>
+            <Campo box={pctBox(PIE.productorResponsableRow, PIE.productorResponsableRow + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.aplc_vol3_nombre)}
+            </Campo>
+            <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
+              {vacio(c?.cabecera?.aplc_vol4_nombre)}
+            </Campo>
+          </div>
+
+          <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0" }}>
+            Generado desde la app · {new Date().toLocaleDateString("es-CL")}
+          </div>
+
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
+            <button
+              type="button"
+              className="boton-secundario"
+              style={{ width: "auto", padding: "0 14px", borderColor: "#25D366", color: "#1a9e4f" }}
+              onClick={compartirWhatsApp}
+            >
+              Compartir por WhatsApp
+            </button>
+            {esAdminApp && (
+              <button
+                type="button"
+                className="boton-secundario"
+                style={{ width: "auto", padding: "0 14px" }}
+                onClick={() => setEditando((v) => !v)}
+              >
+                {editando ? "Cerrar edición" : "Editar predicador / líder / stands"}
+              </button>
+            )}
+            <button
+              type="button"
+              className="boton-secundario"
+              style={{
+                width: "auto",
+                padding: "0 14px",
+                borderColor: datosCabecera?.cabecera?.cerrada ? "#16a34a" : "#b91c1c",
+                color: datosCabecera?.cabecera?.cerrada ? "#16a34a" : "#b91c1c",
+              }}
+              onClick={() => alternarCierre(!datosCabecera?.cabecera?.cerrada)}
+              disabled={cerrando}
+            >
+              {cerrando
+                ? "Guardando…"
+                : datosCabecera?.cabecera?.cerrada
+                ? "Reabrir ficha"
+                : "Cerrar ficha"}
+            </button>
+          </div>
+
+          {datosCabecera?.cabecera?.cerrada && (
+            <p className="muted" style={{ fontSize: "0.8rem", marginTop: 6 }}>
+              La ficha de esta semana está cerrada — ningún líder de área puede editarla hasta que la reabras.
+            </p>
+          )}
+
+          {puedeAdmins && semanaAdmin && (
+            <section className="tarjeta stack" style={{ marginTop: 14 }}>
+              <p style={{ fontWeight: 600, margin: 0 }}>Administradores de Campus de esta semana</p>
+              <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
+                Normalmente la llena el Pastor de Campus; si no lo hizo, tú (Admin app) puedes hacerlo de respaldo
+                acá mismo. Semana del {fechaLegible(semanaAdmin.semana)} al {fechaLegible(semanaAdmin.hasta)}.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {personasAdmin.map((p) => (
+                  <button
+                    key={p.correo}
+                    type="button"
+                    className="chip"
+                    aria-pressed={seleccionAdmin.includes(p.correo)}
+                    onClick={() => toggleAdmin(p.correo)}
+                  >
+                    {p.nombre}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="boton" onClick={guardarAdministradores} disabled={guardandoAdmin}>
+                {guardandoAdmin ? "Guardando…" : "Guardar administradores"}
+              </button>
+
+              <div
+                ref={visorAdminRef}
+                style={{
+                  background: "#ffffff", color: "#1a1a1a", maxWidth: 360, marginTop: 10,
+                  fontFamily: MONTSERRAT_FONT_FAMILY, fontSize: 12,
+                  border: "1px solid #e2e2e2", borderRadius: 8, padding: "14px 16px",
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: 13, textAlign: "center", borderBottom: "2px solid #1a1a1a", paddingBottom: 8, marginBottom: 8 }}>
+                  ADMINISTRADORES DE CAMPUS
+                </div>
+                <div style={{ fontSize: 11, color: "#555", textAlign: "center", marginBottom: 8 }}>
+                  {campus} · Semana del {fechaLegible(semanaAdmin.semana)} al {fechaLegible(semanaAdmin.hasta)}
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 600, textAlign: "center" }}>
+                  {personasAdmin.filter((p) => seleccionAdmin.includes(p.correo)).map((p) => p.nombre).join(" y ") || "— sin asignar —"}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="boton-secundario"
+                style={{ width: "auto", padding: "0 14px", marginTop: 8 }}
+                onClick={descargarImagenAdmin}
+                disabled={generandoImagenAdmin}
+              >
+                {generandoImagenAdmin ? "Generando…" : "Descargar / compartir imagen"}
+              </button>
+            </section>
+          )}
+
+          {editando && esAdminApp && (
+            <section className="tarjeta stack" style={{ marginTop: 14 }}>
+              <p className="muted" style={{ margin: 0, fontSize: "0.82rem" }}>
+                Siembra y Producción ya se copian solos desde la planilla técnica. Predicador se copia sola cuando la
+                planilla respondió — si no, la rellenas tú acá. El resto queda manual. En Predicador y Siembra el
+                desplegable parte con todos los pastores y ministros del campus; en los demás campos, con los
+                nombres que ya usaste antes. En cualquiera puedes escribir uno nuevo — queda guardado para la
+                próxima vez.
+              </p>
+              {CAMPOS_MANUALES.map((campo) => {
+                const listId = `sugerencias-${campo.key}`;
+                const basePastoresMinistros = CAMPOS_CON_PASTORES_MINISTROS.has(campo.key) ? (datosCabecera?.predicadores ?? []) : [];
+                const opciones = Array.from(new Set([...basePastoresMinistros, ...(sugerencias[campo.key] ?? [])]));
+                return (
+                  <div className="campo" key={campo.key}>
+                    <label>{campo.label}</label>
+                    <input
+                      list={listId}
+                      value={form[campo.key] ?? ""}
+                      onChange={(e) => setForm((f) => ({ ...f, [campo.key]: e.target.value }))}
+                      onFocus={() => {
+                        if (sugerencias[campo.key]) return;
+                        fetch(`/api/ficha-cabecera/sugerencias?campo=${encodeURIComponent(campo.key)}`)
+                          .then((r) => r.json())
+                          .then((j) => { if (j.ok) setSugerencias((s) => ({ ...s, [campo.key]: j.data })); })
+                          .catch(() => {});
+                      }}
+                      placeholder={
+                        campo.key === "lider_voluntariado" || campo.key === "siembra" || campo.key === "encargados_tecnicos"
+                          ? "Nombre y nombre (si son dos, sepáralos con un guión: Nombre - Nombre)"
+                          : undefined
+                      }
+                    />
+                    <datalist id={listId}>
+                      {opciones.map((n) => <option key={n} value={n} />)}
+                    </datalist>
+                  </div>
+                );
+              })}
+              <button type="button" className="boton" onClick={guardarCabecera} disabled={guardando}>
+                {guardando ? "Guardando…" : "Guardar"}
+              </button>
+            </section>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function FichaCompletaPage() {
+  return (
+    <Suspense fallback={<div className="contenedor"><p className="muted">Cargando…</p></div>}>
+      <FichaCompletaInner />
+    </Suspense>
+  );
 }
