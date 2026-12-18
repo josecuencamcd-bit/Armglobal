@@ -159,7 +159,19 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
         // (agrupa:1), que siempre repite el puesto en una fila nueva por
         // persona dejando la(s) otra(s) columna(s) de esa fila en blanco.
         const agrupa = p.agrupa ?? cols;
-        const filas = pares(p.nombres, agrupa);
+        // 18-dic, confirmado contra la foto real del 20-dic 9am: "Letreros"
+        // tenía 3 personas en un puesto de 2 columnas y la planilla NO abre
+        // una fila nueva — junta los nombres que sobran con " - " dentro de
+        // la última celda. Eso solo aplica a los puestos "normales" (agrupa
+        // === cols); Acomodadores sigue abriendo una fila nueva por persona.
+        const filas: (string | undefined)[][] =
+          agrupa === cols
+            ? [
+                p.nombres.length <= cols
+                  ? Array.from({ length: cols }, (_, c) => p.nombres[c])
+                  : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
+              ]
+            : pares(p.nombres, agrupa);
         return filas.map((fila, i) => (
           <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
             <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>

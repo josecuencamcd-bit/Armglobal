@@ -1775,7 +1775,19 @@ export default function EquiposPage() {
                       ? Math.min(4, Math.max(2, p.nombres.length || 2))
                       : p.max >= 4 ? p.max : 2;
                     const agrupa = p.agrupa ?? cols;
-                    const filas = pares(p.nombres, agrupa);
+                    // 18-dic, confirmado contra la foto real: un puesto
+                    // "normal" (agrupa === cols) con más gente que columnas
+                    // no abre fila nueva — junta el sobrante con " - " en la
+                    // última celda (ej. "Letreros" con 3 personas en 2
+                    // columnas). Acomodadores (agrupa:1) sigue abriendo fila.
+                    const filas: (string | undefined)[][] =
+                      agrupa === cols
+                        ? [
+                            p.nombres.length <= cols
+                              ? Array.from({ length: cols }, (_, c) => p.nombres[c])
+                              : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
+                          ]
+                        : pares(p.nombres, agrupa);
                     return filas.map((fila, i) => (
                       <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
                         <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
