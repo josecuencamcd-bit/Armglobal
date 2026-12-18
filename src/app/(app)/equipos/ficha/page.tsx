@@ -873,12 +873,14 @@ function FichaCompletaInner() {
                     { etiqueta: "Productor General", valor: vacio(c?.productorGeneral) },
                     { etiqueta: "Encargados Técnicos de Campus", valor: vacio(c?.encargadosTecnicos) },
                     { etiqueta: "Productor Responsable del Encuentro", valor: vacio(c?.productorEncuentro) },
-                    // 18-dic, José (voz): "mira bien cómo se construye" — en
-                    // la planilla real "Producción" tiene una 4ª fila en
-                    // blanco, misma altura que "Stand APLC" al lado.
-                    { etiqueta: "", valor: "" },
                   ]}
                 />
+                {/* 18-dic, corregido: en la foto real "Producción" NO tiene
+                    una 4ª fila con borde — abajo queda aire en blanco sin
+                    línea, porque "Stand APLC" (4 filas) es la caja más alta
+                    y el grid de ambas estira el contenedor parejo. Una fila
+                    extra con borde (como se había agregado) no está en la
+                    planilla. */}
               </div>
               <div style={{ display: "flex", flexDirection: "column", borderLeft: "1px solid #1a1a1a" }}>
                 <div style={{ borderBottom: "1px solid #1a1a1a" }}>
