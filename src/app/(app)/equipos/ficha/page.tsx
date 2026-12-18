@@ -3,6 +3,17 @@
 import { useEffect, useMemo, useRef, useState, useCallback, Suspense, type ReactNode } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
+
+// 18-dic, confirmado leyendo textFormat.fontFamily celda por celda de la
+// planilla real completa (todas las celdas, "JUEVES 8pm"): la fuente real
+// es Montserrat (ninguna celda usa otra), con tamaños 9/11/12/13 — el
+// código tenía Arial/Helvetica, una fuente completamente distinta.
+// Se carga con un <link> de Google Fonts en vez de next/font/google
+// porque next/font necesita bajar el archivo de la fuente en el momento
+// del build, y el entorno donde se valida este build (tsc + next build)
+// no tiene salida a internet — next/font rompía el build local. El
+// <link> la carga en el navegador, en runtime, sin tocar el build.
+const MONTSERRAT_FONT_FAMILY = "'Montserrat', Arial, Helvetica, sans-serif";
 import { proximaFecha } from "@/lib/sesiones";
 import { ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
 import { useCampus } from "@/lib/campus-context";
@@ -842,13 +853,24 @@ function FichaCompletaInner() {
               también achique el alto) — así siempre se ve entera, sin
               scroll horizontal ni cortes. Al exportar la imagen vuelve a
               ANCHO_FICHA_REAL reales por un instante para que no salga borrosa. */}
+          {/* 18-dic: carga Montserrat (la fuente real de la planilla) desde
+              Google Fonts en el navegador — next/font/google no se puede
+              usar acá porque necesita bajar el archivo de la fuente durante
+              el build, y el build de validación (tsc + next build) corre
+              sin salida a internet. */}
+          <link rel="preconnect" href="https://fonts.googleapis.com" />
+          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+          <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap"
+          />
           <div ref={envolturaRef} style={{ width: "100%", overflow: "hidden" }}>
           <div style={{ zoom: escala }}>
           <div
             ref={visorRef}
             style={{
               background: "#ffffff", color: "#1a1a1a", width: ANCHO_FICHA_REAL, minWidth: ANCHO_FICHA_REAL,
-              fontFamily: "Arial, Helvetica, sans-serif", fontSize: 12,
+              fontFamily: MONTSERRAT_FONT_FAMILY, fontSize: 12,
               // 18-dic: confirmado leyendo los bordes reales celda por celda
               // — el marco que envuelve TODA la ficha es "SOLID_THICK" (el
               // más grueso de los 3 niveles reales: SOLID 1px / SOLID_MEDIUM
@@ -1169,7 +1191,7 @@ function FichaCompletaInner() {
                 ref={visorAdminRef}
                 style={{
                   background: "#ffffff", color: "#1a1a1a", maxWidth: 360, marginTop: 10,
-                  fontFamily: "Arial, Helvetica, sans-serif", fontSize: 12,
+                  fontFamily: MONTSERRAT_FONT_FAMILY, fontSize: 12,
                   border: "1px solid #e2e2e2", borderRadius: 8, padding: "14px 16px",
                 }}
               >
