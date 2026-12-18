@@ -223,7 +223,19 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
  * sueltos, son una tabla de 2 columnas (rótulo a la izquierda, valor a la
  * derecha) con una línea separando cada fila, igual que el resto de la
  * ficha. */
-function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode; grisEtiqueta?: boolean }[] }) {
+function TablaEtiquetas({
+  filas, anchoEtiqueta = "58%",
+}: {
+  filas: { etiqueta: string; valor: ReactNode; grisEtiqueta?: boolean }[];
+  // 18-dic, José (voz): "en las medidas, cuadro a cuadro, sea perfecto e
+  // idéntico" — medí las columnas reales de cada caja del pie en la hoja
+  // con colores (no una sola proporción para las tres): Predicador/Siembra
+  // (fila 48-49, cols3-6 vs 7-12) da rótulo ≈49%; Producción (fila 52-54,
+  // cols3-7 vs 8-12, rótulos más largos) da rótulo ≈63%; Stand AR Merch
+  // (fila 51, cols14-15 vs 16-19) da rótulo ≈49%. Antes las tres usaban el
+  // mismo 58% aproximado.
+  anchoEtiqueta?: string;
+}) {
   return (
     <div>
       {filas.map((f, i) => (
@@ -236,7 +248,7 @@ function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode
             // columnas (por eso antes se veía desalineado: cada fila
             // corría el valor a un punto distinto según el largo del
             // rótulo). Tampoco lleva dos puntos.
-            display: "grid", gridTemplateColumns: "minmax(110px, 58%) 1fr",
+            display: "grid", gridTemplateColumns: `minmax(90px, ${anchoEtiqueta}) 1fr`,
             borderTop: i === 0 ? "none" : "1px solid #ddd",
           }}
         >
@@ -902,6 +914,10 @@ function FichaCompletaInner() {
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr" }}>
               <div style={{ borderRight: "1px solid #1a1a1a" }}>
                 <TablaEtiquetas
+                  // 18-dic, medido en la hoja real (fila 48-49, cols3-6
+                  // rótulo = 233px vs cols7-12 valor = 241px, de un total
+                  // de 474px): rótulo ≈49%, casi mitad y mitad — no 58%.
+                  anchoEtiqueta="49%"
                   filas={[
                     // 18-dic, confirmado contra los colores reales de la
                     // planilla (fila 48-49): el rótulo de Predicador y de
@@ -933,6 +949,12 @@ function FichaCompletaInner() {
               <div>
                 <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 0", background: "#efefef", borderBottom: "1px solid #1a1a1a" }}>Producción</div>
                 <TablaEtiquetas
+                  // 18-dic, medido en la hoja real (fila 52-54, cols3-7
+                  // rótulo = 297px vs cols8-12 valor = 177px, de 474px):
+                  // rótulo ≈63% — más ancho que Predicador/Siembra porque
+                  // acá los rótulos son más largos ("Productor Responsable
+                  // del Encuentro").
+                  anchoEtiqueta="63%"
                   filas={[
                     // 18-dic, confirmado contra los colores reales: las 3
                     // filas de Producción también llevan el rótulo gris.
@@ -949,15 +971,33 @@ function FichaCompletaInner() {
                     planilla. */}
               </div>
               <div style={{ display: "flex", flexDirection: "column", borderLeft: "1px solid #1a1a1a" }}>
-                <div style={{ borderBottom: "1px solid #1a1a1a" }}>
-                  <TablaEtiquetas filas={[{ etiqueta: "Stand AR Merch", valor: vacio(c?.cabecera?.stand_merch), grisEtiqueta: true }]} />
+                {/* 18-dic, José (voz): "no lo veo en el mismo orden" — en la
+                    hoja real con colores (fila 51), "Stand AR Merch" y el
+                    título "Stand APLC" NO van apilados (uno completo arriba
+                    del otro); van EN LA MISMA FILA, lado a lado — Merch
+                    ocupa la parte izquierda (cols14-19 ≈56%) y el título de
+                    APLC la derecha (cols20-25 ≈44%). Recién debajo de esa
+                    fila compartida empiezan las 4 filas de datos de Stand
+                    APLC, esas sí a todo el ancho. Antes Merch tenía su
+                    propia fila completa arriba y APLC su título completo
+                    debajo — dos bloques apilados en vez de uno compartido. */}
+                <div style={{ display: "grid", gridTemplateColumns: "56% 44%", borderBottom: "1px solid #1a1a1a" }}>
+                  <div style={{ borderRight: "1px solid #1a1a1a" }}>
+                    <TablaEtiquetas
+                      // 18-dic, medido (fila 51, cols14-15 rótulo=142px vs
+                      // cols16-19 valor=148px, de 290px): ≈49%.
+                      anchoEtiqueta="49%"
+                      filas={[{ etiqueta: "Stand AR Merch", valor: vacio(c?.cabecera?.stand_merch), grisEtiqueta: true }]}
+                    />
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 8px", background: "#efefef" }}>Stand APLC</div>
                 </div>
-                <CajaPie titulo="Stand APLC" sinBordeSuperior>
+                <div>
                   <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol1)} vol="Vol. 1" valorVol={vacio(c?.cabecera?.aplc_vol1_nombre)} />
                   <FilaStandAPLC etiqueta="Case de siembra" valor={vacio(c?.cabecera?.case_siembra_vol2)} vol="Vol. 2" valorVol={vacio(c?.cabecera?.aplc_vol2_nombre)} />
                   <FilaStandAPLC etiqueta="Punto de siembra" valor={vacio(c?.cabecera?.punto_siembra_vol1)} vol="Vol. 3" valorVol={vacio(c?.cabecera?.aplc_vol3_nombre)} />
                   <FilaStandAPLC etiqueta="Punto de siembra" valor={vacio(c?.cabecera?.punto_siembra_vol2)} vol="Vol. 4" valorVol={vacio(c?.cabecera?.aplc_vol4_nombre)} />
-                </CajaPie>
+                </div>
               </div>
             </div>
             </div>
