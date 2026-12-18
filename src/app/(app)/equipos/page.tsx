@@ -397,7 +397,8 @@ export default function EquiposPage() {
 
   const cargarFicha = useCallback(async (a: string, serv: string, f: string) => {
     const res = await fetch(
-      `/api/fichas-servicio?servicio=${encodeURIComponent(serv)}&tipo=${encodeURIComponent(a)}&fecha=${encodeURIComponent(f)}`
+      `/api/fichas-servicio?servicio=${encodeURIComponent(serv)}&tipo=${encodeURIComponent(a)}&fecha=${encodeURIComponent(f)}`,
+      { cache: "no-store" }
     );
     const json = await res.json();
     if (!json.ok) return;
@@ -409,7 +410,8 @@ export default function EquiposPage() {
   // área no se invente un encabezado aparte.
   const cargarCabeceraFicha = useCallback(async (serv: string, f: string, c: string) => {
     const res = await fetch(
-      `/api/ficha-cabecera?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}&campus=${encodeURIComponent(c)}`
+      `/api/ficha-cabecera?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}&campus=${encodeURIComponent(c)}`,
+      { cache: "no-store" }
     );
     const json = await res.json();
     if (!json.ok) { setCabeceraFicha(null); return; }

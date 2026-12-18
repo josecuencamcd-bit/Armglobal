@@ -452,8 +452,8 @@ function FichaCompletaInner() {
   const cargarFicha = useCallback(async (serv: string, f: string, c: string) => {
     setCargando(true);
     const [resFicha, resCab] = await Promise.all([
-      fetch(`/api/fichas-servicio?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}`),
-      fetch(`/api/ficha-cabecera?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}&campus=${encodeURIComponent(c)}`),
+      fetch(`/api/fichas-servicio?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}`, { cache: "no-store" }),
+      fetch(`/api/ficha-cabecera?servicio=${encodeURIComponent(serv)}&fecha=${encodeURIComponent(f)}&campus=${encodeURIComponent(c)}`, { cache: "no-store" }),
     ]);
     const [jsonFicha, jsonCab] = await Promise.all([resFicha.json(), resCab.json()]);
     setCargando(false);

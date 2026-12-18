@@ -7,7 +7,13 @@ import { ZodError, type ZodSchema } from "zod";
  * se migre después no tenga que reinventar su manejo de errores.
  */
 export function ok<T>(data: T, status = 200) {
-  return NextResponse.json({ ok: true, data }, { status });
+  // 18-dic, José: reportó la ficha mostrando datos de una semana que ya no
+  // existen en la base — por si el navegador/celular está cacheando estas
+  // respuestas GET, se fuerza a no guardarlas nunca en caché.
+  return NextResponse.json(
+    { ok: true, data },
+    { status, headers: { "Cache-Control": "no-store, must-revalidate" } }
+  );
 }
 
 export function fail(mensaje: string, status = 400) {
