@@ -112,7 +112,11 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     bloque: "Salita de Bebés",
     encargado: "Pra. Mariana Varela",
     color: "#8cc4c8",
-    puestos: [{ puesto: "Sala de bebés", max: 2 }],
+    // 18-dic, confirmado por bordes reales en la planilla con colores (no
+    // solo valores): la fila "Sala de bebés" tiene 4 celdas angostas con
+    // borde (igual que Kids/Tweens), no 2 anchas — normalmente solo la
+    // primera tiene nombre, pero las 4 casillas existen en la hoja real.
+    puestos: [{ puesto: "Sala de bebés", max: 4 }],
   },
   {
     area: "Kids",
