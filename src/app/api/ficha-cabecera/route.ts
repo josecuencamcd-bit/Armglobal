@@ -81,11 +81,14 @@ export async function GET(req: Request) {
     pastoresCampus,
     horario: horarioDeServicio(servicio),
     // Si la planilla técnica no respondió (red, hoja sin mapear), cada
-    // campo cae a lo guardado manual en ficha_cabecera, y despedida cae a
-    // los pastores de campus (ya con el respaldo fijo incluido).
+    // campo cae a lo guardado manual en ficha_cabecera. 17-dic: "Despedida"
+    // en la planilla real NO lleva el nombre de los pastores — lleva el
+    // rótulo fijo "Pastores de Campus" (confirmado letra por letra en dos
+    // fotos reales). Antes caía al nombre real de los pastores, lo que
+    // además podía ser largo y desbordar la celda.
     predicador: tecnica?.predicador || cabecera?.predicador || "",
     siembra: tecnica?.siembra || cabecera?.siembra || "",
-    despedida: tecnica?.despedida || (pastoresCampus.length > 0 ? pastoresCampus.join(" y ") : ""),
+    despedida: tecnica?.despedida || "Pastores de Campus",
     productorGeneral: tecnica?.productorGeneral || cabecera?.productor_general || "",
     encargadosTecnicos: tecnica?.encargadosTecnicos || cabecera?.encargados_tecnicos || "",
     productorEncuentro: tecnica?.productorEncuentro || cabecera?.productor_responsable || "",
