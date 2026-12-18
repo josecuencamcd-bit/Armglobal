@@ -298,7 +298,14 @@ function TablaEtiquetas({
           {/* 18-dic, José (voz): el cuadro de abajo es blanco con fondos
               grises solo en algunas celdas (los títulos de caja y "Stand AR
               Merch"), igual que la planilla real. */}
-          <b style={{ padding: "5px 8px", borderRight: "1px solid #1a1a1a", background: f.grisEtiqueta ? "#efefef" : undefined }}>{f.etiqueta}</b>
+          {/* 18-dic: display:"block" explícito — confirmado que con zoom
+              fraccionario (el ancho de celular, escala≈0.6) Chromium no
+              pintaba el fondo gris de este <b> (que es inline por defecto y
+              dependía de la "blockificación" implícita por ser hijo directo
+              de un grid) aunque el código ya lo traía desde el commit
+              3695be2. Con display:"block" explícito el fondo gris aparece
+              también a escala reducida, no solo a tamaño completo. */}
+          <b style={{ display: "block", padding: "5px 8px", borderRight: "1px solid #1a1a1a", background: f.grisEtiqueta ? "#efefef" : undefined }}>{f.etiqueta}</b>
           <span style={{ padding: "5px 8px" }}>{f.valor}</span>
         </div>
       ))}
@@ -321,14 +328,14 @@ function FilaStandAPLC({ etiqueta, valor, vol, valorVol }: { etiqueta: string; v
       {/* 18-dic, confirmado contra los colores reales: "Case/Punto de
           siembra" y "Vol. N" son rótulos, ambos con fondo gris — solo las
           2 casillas de nombre quedan blancas. */}
-      <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef" }}>{etiqueta}</b>
+      <b style={{ display: "block", padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef" }}>{etiqueta}</b>
       <span style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{valor}</span>
       {/* 18-dic, José (voz): "Vol. 1" se partía en dos líneas — con el
           ancho angosto de antes (680px totales) esta celda (9% de la mitad
           del ancho) no alcanzaba para el texto. Con ANCHO_FICHA_REAL ya
           sobra espacio, pero se deja whiteSpace: nowrap para que nunca más
           se corte, pase lo que pase con el ancho de pantalla. */}
-      <span style={{ fontWeight: 700, fontSize: 10.5, padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef", whiteSpace: "nowrap" }}>{vol}</span>
+      <span style={{ display: "block", fontWeight: 700, fontSize: 10.5, padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef", whiteSpace: "nowrap" }}>{vol}</span>
       <span style={{ padding: "4px 8px" }}>{valorVol}</span>
     </div>
   );
@@ -1056,7 +1063,7 @@ function FichaCompletaInner() {
                       {/* 18-dic, confirmado contra los colores reales: "Vol.
                           1"/"Vol. 2" también llevan fondo gris, como el
                           resto de los rótulos del pie. */}
-                      <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a", borderLeft: i === 0 ? "none" : "1px solid #1a1a1a", background: "#efefef" }}>{p.puesto}</b>
+                      <b style={{ display: "block", padding: "4px 8px", borderRight: "1px solid #1a1a1a", borderLeft: i === 0 ? "none" : "1px solid #1a1a1a", background: "#efefef" }}>{p.puesto}</b>
                       <span style={{ padding: "4px 8px", textAlign: "center" }}>{p.nombres[0] || "—"}</span>
                     </div>
                   ))}
