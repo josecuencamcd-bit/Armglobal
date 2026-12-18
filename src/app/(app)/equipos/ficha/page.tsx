@@ -231,7 +231,7 @@ function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode
           {/* 18-dic, José (voz): el cuadro de abajo es blanco con fondos
               grises solo en algunas celdas (los títulos de caja y "Stand AR
               Merch"), igual que la planilla real. */}
-          <b style={{ padding: "5px 8px", borderRight: "1px solid #1a1a1a", background: f.grisEtiqueta ? "#eeeeee" : undefined }}>{f.etiqueta}</b>
+          <b style={{ padding: "5px 8px", borderRight: "1px solid #1a1a1a", background: f.grisEtiqueta ? "#efefef" : undefined }}>{f.etiqueta}</b>
           <span style={{ padding: "5px 8px" }}>{f.valor}</span>
         </div>
       ))}
@@ -251,9 +251,12 @@ function TablaEtiquetas({ filas }: { filas: { etiqueta: string; valor: ReactNode
 function FilaStandAPLC({ etiqueta, valor, vol, valorVol }: { etiqueta: string; valor: ReactNode; vol: string; valorVol: ReactNode }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "28% 29% 9% 34%", alignItems: "center", borderTop: "1px solid #ddd" }}>
-      <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{etiqueta}</b>
+      {/* 18-dic, confirmado contra los colores reales: "Case/Punto de
+          siembra" y "Vol. N" son rótulos, ambos con fondo gris — solo las
+          2 casillas de nombre quedan blancas. */}
+      <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef" }}>{etiqueta}</b>
       <span style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{valor}</span>
-      <span style={{ fontWeight: 700, fontSize: 10.5, padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{vol}</span>
+      <span style={{ fontWeight: 700, fontSize: 10.5, padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef" }}>{vol}</span>
       <span style={{ padding: "4px 8px" }}>{valorVol}</span>
     </div>
   );
@@ -273,7 +276,7 @@ function CajaPie({
       {/* 18-dic, José (voz): el título de cada caja (Stand Oración, Stand
           APLC) va con fondo gris de borde a borde, igual que la planilla
           real — el resto del cuadro queda blanco. */}
-      <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 8px", background: "#eeeeee", borderBottom: "1px solid #1a1a1a" }}>{titulo}</div>
+      <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 8px", background: "#efefef", borderBottom: "1px solid #1a1a1a" }}>{titulo}</div>
       <div style={{ fontSize: 11.5, padding: "6px 8px" }}>{children}</div>
     </div>
   );
@@ -883,8 +886,12 @@ function FichaCompletaInner() {
               <div style={{ borderRight: "1px solid #1a1a1a" }}>
                 <TablaEtiquetas
                   filas={[
-                    { etiqueta: "Predicador", valor: vacio(c?.predicador) },
-                    { etiqueta: "Siembra, Info & Despedida", valor: `${vacio(c?.siembra)} / ${vacio(c?.despedida)}` },
+                    // 18-dic, confirmado contra los colores reales de la
+                    // planilla (fila 48-49): el rótulo de Predicador y de
+                    // Siembra también lleva fondo gris, igual que los demás
+                    // rótulos del pie — antes solo Stand AR Merch lo tenía.
+                    { etiqueta: "Predicador", valor: vacio(c?.predicador), grisEtiqueta: true },
+                    { etiqueta: "Siembra, Info & Despedida", valor: `${vacio(c?.siembra)} / ${vacio(c?.despedida)}`, grisEtiqueta: true },
                   ]}
                 />
               </div>
@@ -895,7 +902,10 @@ function FichaCompletaInner() {
                 <div style={{ display: "grid", gridTemplateColumns: "auto 1fr auto 1fr", margin: "-6px -8px" }}>
                   {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (
                     <div key={p.puesto} style={{ display: "contents" }}>
-                      <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a", borderLeft: i === 0 ? "none" : "1px solid #1a1a1a" }}>{p.puesto}</b>
+                      {/* 18-dic, confirmado contra los colores reales: "Vol.
+                          1"/"Vol. 2" también llevan fondo gris, como el
+                          resto de los rótulos del pie. */}
+                      <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a", borderLeft: i === 0 ? "none" : "1px solid #1a1a1a", background: "#efefef" }}>{p.puesto}</b>
                       <span style={{ padding: "4px 8px", textAlign: "center" }}>{p.nombres[0] || "—"}</span>
                     </div>
                   ))}
@@ -904,12 +914,14 @@ function FichaCompletaInner() {
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #1a1a1a" }}>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 0", background: "#eeeeee", borderBottom: "1px solid #1a1a1a" }}>Producción</div>
+                <div style={{ fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 0", background: "#efefef", borderBottom: "1px solid #1a1a1a" }}>Producción</div>
                 <TablaEtiquetas
                   filas={[
-                    { etiqueta: "Productor General", valor: vacio(c?.productorGeneral) },
-                    { etiqueta: "Encargados Técnicos de Campus", valor: vacio(c?.encargadosTecnicos) },
-                    { etiqueta: "Productor Responsable del Encuentro", valor: vacio(c?.productorEncuentro) },
+                    // 18-dic, confirmado contra los colores reales: las 3
+                    // filas de Producción también llevan el rótulo gris.
+                    { etiqueta: "Productor General", valor: vacio(c?.productorGeneral), grisEtiqueta: true },
+                    { etiqueta: "Encargados Técnicos de Campus", valor: vacio(c?.encargadosTecnicos), grisEtiqueta: true },
+                    { etiqueta: "Productor Responsable del Encuentro", valor: vacio(c?.productorEncuentro), grisEtiqueta: true },
                   ]}
                 />
                 {/* 18-dic, corregido: en la foto real "Producción" NO tiene
