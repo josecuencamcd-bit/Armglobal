@@ -33,6 +33,13 @@ export type PuestoFicha = {
    * defecto se agrupa de a 2 (o de a `max` en Kids/Tweens); solo
    * Acomodadores necesita `agrupa: 1`. */
   agrupa?: number;
+  /** 18-dic, José (voz): la cantidad de filas/casillas de cada puesto es
+   * FIJA en la planilla real — no se achica según cuánta gente hay
+   * cargada esa semana, igual que Kids/Tweens ya mostraban sus 4 columnas
+   * vacías. Acomodadores SIEMPRE tiene 3 filas (una persona por fila);
+   * Kids/Tweens "Voluntarios" SIEMPRE tiene 2 filas de 4 columnas (8
+   * casillas). Sin este valor, un puesto normal sigue siendo 1 sola fila. */
+  filasFijas?: number;
 };
 export type BloqueFicha = {
   /** Área real de fichas_servicio/permisos (quién puede editar este bloque). */
@@ -68,7 +75,7 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     puestos: [
       { puesto: "Ingreso auditorio 1", max: 2 },
       { puesto: "Ingreso auditorio 2", max: 2 },
-      { puesto: "Acomodadores", max: 2, agrupa: 1 },
+      { puesto: "Acomodadores", max: 2, agrupa: 1, filasFijas: 3 },
       { puesto: "Voluntarios Siembra", max: 2 },
     ],
   },
@@ -113,7 +120,7 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     encargado: "Santiaga Medina - Dayana Moises",
     color: "#ffe599",
     valorConColor: true,
-    puestos: [{ puesto: "Voluntarios", max: 4 }],
+    puestos: [{ puesto: "Voluntarios", max: 4, filasFijas: 2 }],
   },
   {
     area: "Tweens",
@@ -121,7 +128,7 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     encargado: "Dariana Bonilla - Carlos Gonzalez",
     color: "#6d9eeb",
     valorConColor: true,
-    puestos: [{ puesto: "Voluntarios", max: 4 }],
+    puestos: [{ puesto: "Voluntarios", max: 4, filasFijas: 2 }],
   },
   /**
    * 15-dic, confirmado contra la planilla real (hoja "Fichas DOMINGO 6pm"

@@ -1746,10 +1746,7 @@ export default function EquiposPage() {
                 // "1fr 2fr" sin importar el bloque), así que la línea
                 // divisoria no quedaba alineada entre ambas filas. Ahora usa
                 // el mismo ancho que sus puestos.
-                const colsDe = (p: { puesto: string; max: number; nombres: string[] }) =>
-                  p.puesto === "Conexión"
-                    ? Math.min(4, Math.max(2, p.nombres.length || 2))
-                    : p.max >= 4 ? p.max : 2;
+                const colsDe = (p: { max: number }) => (p.max >= 4 ? p.max : 2);
                 const bloqueCols = b.puestos.reduce((m, p) => Math.max(m, colsDe(p)), 2);
                 return (
                 <div key={b.bloque} style={{ marginTop: 8 }}>
@@ -1765,29 +1762,34 @@ export default function EquiposPage() {
                     </div>
                   </div>
                   {b.puestos.map((p) => {
-                    // 17-dic: igual que la ficha completa — Kids/Tweens
-                    // siempre 4 columnas angostas fijas; "Conexión" ajusta
-                    // el ancho según cuánta gente hay esa semana (2→anchas,
-                    // 4→angostas); el resto usa 2 fijas. "agrupa" decide
-                    // cuántos nombres comparten fila (Acomodadores: 1, deja
-                    // la otra columna en blanco en vez de juntar 2).
-                    const cols = p.puesto === "Conexión"
-                      ? Math.min(4, Math.max(2, p.nombres.length || 2))
-                      : p.max >= 4 ? p.max : 2;
+                    // 18-dic, José (voz): "Conexión debe tener 4 cuadros" —
+                    // SIEMPRE 4 columnas fijas, igual que Kids/Tweens; ya no
+                    // se achica según cuánta gente hay cargada esa semana.
+                    const cols = p.max >= 4 ? p.max : 2;
                     const agrupa = p.agrupa ?? cols;
-                    // 18-dic, confirmado contra la foto real: un puesto
-                    // "normal" (agrupa === cols) con más gente que columnas
-                    // no abre fila nueva — junta el sobrante con " - " en la
-                    // última celda (ej. "Letreros" con 3 personas en 2
-                    // columnas). Acomodadores (agrupa:1) sigue abriendo fila.
-                    const filas: (string | undefined)[][] =
-                      agrupa === cols
-                        ? [
-                            p.nombres.length <= cols
-                              ? Array.from({ length: cols }, (_, c) => p.nombres[c])
-                              : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
-                          ]
-                        : pares(p.nombres, agrupa);
+                    const filasFijas = p.filasFijas ?? 1;
+                    let filas: (string | undefined)[][];
+                    if (agrupa < cols) {
+                      // Acomodadores: 1 nombre por fila, siempre al menos
+                      // `filasFijas` filas (en blanco si falta gente).
+                      const pad = [...p.nombres];
+                      while (pad.length < filasFijas) pad.push("");
+                      filas = pares(pad, agrupa);
+                    } else if (filasFijas > 1) {
+                      // Kids/Tweens "Voluntarios": filas fijas de `cols`
+                      // columnas, siempre visibles aunque estén vacías.
+                      const pad = [...p.nombres];
+                      while (pad.length < filasFijas * cols) pad.push("");
+                      filas = pares(pad, cols);
+                    } else {
+                      // Puesto normal: 1 fila, nombres de más se juntan con
+                      // " - " en la última celda (confirmado con "Letreros").
+                      filas = [
+                        p.nombres.length <= cols
+                          ? Array.from({ length: cols }, (_, c) => p.nombres[c])
+                          : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
+                      ];
+                    }
                     return filas.map((fila, i) => (
                       <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
                         <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>

@@ -99,7 +99,7 @@ function pares<T>(arr: T[], n: number): T[][] {
 }
 
 type BloqueConDatos = Omit<BloqueFicha, "puestos"> & {
-  puestos: { puesto: string; max: number; agrupa?: number; nombres: string[] }[];
+  puestos: { puesto: string; max: number; agrupa?: number; filasFijas?: number; nombres: string[] }[];
 };
 
 /** Un bloque del catálogo fijo (Auditorio, Galería Central, etc.) — siempre
@@ -124,10 +124,7 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
   // con la fila de abajo — en el resto de los bloques (2 columnas) sí
   // coincidía de pura casualidad. Ahora ENCARGADO usa el mismo ancho de
   // columna que sus puestos, para que todas las líneas queden alineadas.
-  const cols = (p: { puesto: string; max: number; nombres: string[] }) =>
-    p.puesto === "Conexión"
-      ? Math.min(4, Math.max(2, p.nombres.length || 2))
-      : p.max >= 4 ? p.max : 2;
+  const cols = (p: { max: number }) => (p.max >= 4 ? p.max : 2);
   const bloqueCols = b.puestos.reduce((m, p) => Math.max(m, cols(p)), 2);
   return (
     // 16-dic, José: entre un recuadro de color y el siguiente debe verse una
@@ -146,32 +143,41 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
         </div>
       </div>
       {b.puestos.map((p) => {
-        // 17-dic, confirmado con dos fotos reales (20-dic 9am y 4pm):
-        // Kids/Tweens siempre usan 4 columnas angostas fijas; "Conexión" en
-        // cambio AJUSTA el ancho según cuánta gente hay esa semana (2
-        // personas → 2 columnas anchas, 4 → 4 angostas); el resto de los
-        // puestos usa 2 columnas fijas.
-        const cols = p.puesto === "Conexión"
-          ? Math.min(4, Math.max(2, p.nombres.length || 2))
-          : p.max >= 4 ? p.max : 2;
+        // 18-dic, José (voz): "Conexión debe tener 4 cuadros" — SIEMPRE 4
+        // columnas fijas, igual que Kids/Tweens; no se achica según cuánta
+        // gente hay cargada esa semana (lo dinámico de antes era un error).
+        const cols = p.max >= 4 ? p.max : 2;
         // "agrupa" = cuántos nombres comparten una fila antes de pasar a la
         // siguiente — por defecto igual a `cols`, salvo Acomodadores
         // (agrupa:1), que siempre repite el puesto en una fila nueva por
         // persona dejando la(s) otra(s) columna(s) de esa fila en blanco.
         const agrupa = p.agrupa ?? cols;
-        // 18-dic, confirmado contra la foto real del 20-dic 9am: "Letreros"
-        // tenía 3 personas en un puesto de 2 columnas y la planilla NO abre
-        // una fila nueva — junta los nombres que sobran con " - " dentro de
-        // la última celda. Eso solo aplica a los puestos "normales" (agrupa
-        // === cols); Acomodadores sigue abriendo una fila nueva por persona.
-        const filas: (string | undefined)[][] =
-          agrupa === cols
-            ? [
-                p.nombres.length <= cols
-                  ? Array.from({ length: cols }, (_, c) => p.nombres[c])
-                  : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
-              ]
-            : pares(p.nombres, agrupa);
+        const filasFijas = p.filasFijas ?? 1;
+        let filas: (string | undefined)[][];
+        if (agrupa < cols) {
+          // Acomodadores: 1 nombre por fila, siempre al menos `filasFijas`
+          // filas (en blanco si todavía no hay gente cargada esa semana).
+          const pad = [...p.nombres];
+          while (pad.length < filasFijas) pad.push("");
+          filas = pares(pad, agrupa);
+        } else if (filasFijas > 1) {
+          // Kids/Tweens "Voluntarios": `filasFijas` filas fijas de `cols`
+          // columnas cada una (8 casillas), siempre visibles aunque estén
+          // vacías — no se juntan nombres de más con guion acá.
+          const pad = [...p.nombres];
+          while (pad.length < filasFijas * cols) pad.push("");
+          filas = pares(pad, cols);
+        } else {
+          // 18-dic, confirmado contra la foto real del 20-dic 9am:
+          // "Letreros" tenía 3 personas en un puesto de 2 columnas y la
+          // planilla NO abre una fila nueva — junta los nombres que sobran
+          // con " - " dentro de la última celda.
+          filas = [
+            p.nombres.length <= cols
+              ? Array.from({ length: cols }, (_, c) => p.nombres[c])
+              : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
+          ];
+        }
         return filas.map((fila, i) => (
           <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
             <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
@@ -846,11 +852,17 @@ function FichaCompletaInner() {
                 />
               </div>
               <CajaPie titulo="Stand Oración">
-                {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p) => (
-                  <span key={p.puesto} style={{ marginRight: 14 }}>
-                    <b>{p.puesto}</b> {p.nombres[0] || "—"}
-                  </span>
-                ))}
+                {/* 18-dic, José (voz): "ahí deberían haber 2 casillas" —
+                    Vol. 1 y Vol. 2 van en celdas con borde, en una sola
+                    fila, no como texto suelto. */}
+                <div style={{ display: "grid", gridTemplateColumns: "auto 1fr auto 1fr", margin: "-6px -8px" }}>
+                  {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (
+                    <div key={p.puesto} style={{ display: "contents" }}>
+                      <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a", borderLeft: i === 0 ? "none" : "1px solid #1a1a1a" }}>{p.puesto}</b>
+                      <span style={{ padding: "4px 8px", textAlign: "center" }}>{p.nombres[0] || "—"}</span>
+                    </div>
+                  ))}
+                </div>
               </CajaPie>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid #1a1a1a" }}>
@@ -861,6 +873,10 @@ function FichaCompletaInner() {
                     { etiqueta: "Productor General", valor: vacio(c?.productorGeneral) },
                     { etiqueta: "Encargados Técnicos de Campus", valor: vacio(c?.encargadosTecnicos) },
                     { etiqueta: "Productor Responsable del Encuentro", valor: vacio(c?.productorEncuentro) },
+                    // 18-dic, José (voz): "mira bien cómo se construye" — en
+                    // la planilla real "Producción" tiene una 4ª fila en
+                    // blanco, misma altura que "Stand APLC" al lado.
+                    { etiqueta: "", valor: "" },
                   ]}
                 />
               </div>
