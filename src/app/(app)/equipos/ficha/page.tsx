@@ -117,15 +117,15 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
   // al de la hoja real y, al copiar el color exacto, el bloque entero se ve
   // uniforme como en la planilla.
   const valorBg = b.valorConColor ? b.color : "#ffffff";
-  // 18-dic, José (marcó con una línea roja): en AR Kids/AR Tweens la fila
-  // "ENCARGADO DE ÁREA" quedaba con MÁS columnas angostas que "Voluntarios"
-  // (esa fila estaba fija en "1.2fr 1fr 1fr" sin importar el bloque), así
-  // que la línea divisoria entre rótulo y valor no coincidía verticalmente
-  // con la fila de abajo — en el resto de los bloques (2 columnas) sí
-  // coincidía de pura casualidad. Ahora ENCARGADO usa el mismo ancho de
-  // columna que sus puestos, para que todas las líneas queden alineadas.
-  const cols = (p: { max: number }) => (p.max >= 4 ? p.max : 2);
-  const bloqueCols = b.puestos.reduce((m, p) => Math.max(m, cols(p)), 2);
+  // 18-dic, José: "mira que los cuadros tienen todos la misma línea,
+  // ordenada" — en la hoja real TODAS las filas de TODOS los bloques
+  // comparten la misma base de 4 columnas angostas (igual que Kids/Tweens/
+  // Conexión); un puesto de 2 columnas simplemente ocupa 2 de esas 4
+  // angostas (gridColumn: span 2), no un ancho propio distinto por bloque.
+  // Por eso la línea entre rótulo y valores queda siempre en el mismo
+  // lugar, sea cual sea el color/bloque. BLOQUE_COLS_BASE es esa base fija,
+  // NUNCA por-bloque.
+  const BLOQUE_COLS_BASE = 4;
   return (
     // 16-dic, José: entre un recuadro de color y el siguiente debe verse una
     // línea blanca completa de separación, no quedar pegados — cada bloque
@@ -134,7 +134,7 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
       <div style={{ background: b.color, fontWeight: 700, fontSize: 12, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
         {b.bloque}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${bloqueCols}, 1fr)` }}>
+      <div style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${BLOQUE_COLS_BASE}, 1fr)` }}>
         <div style={{ padding: "4px 12px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
           ENCARGADO DE ÁREA:
         </div>
@@ -178,13 +178,17 @@ function BloqueCatalogo({ b }: { b: BloqueConDatos }) {
               : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
           ];
         }
+        // 18-dic: cada celda de valor ocupa `span` columnas angostas de la
+        // base fija (4 / cols) para que, sea cual sea `cols`, la línea
+        // entre rótulo y valores quede siempre en el mismo lugar.
+        const span = BLOQUE_COLS_BASE / cols;
         return filas.map((fila, i) => (
-          <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${cols}, 1fr)` }}>
+          <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1.2fr repeat(${BLOQUE_COLS_BASE}, 1fr)` }}>
             <div style={{ padding: "4px 12px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
               {p.puesto}
             </div>
             {Array.from({ length: cols }).map((_, c) => (
-              <div key={c} style={{ padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+              <div key={c} style={{ gridColumn: `span ${span}`, padding: "4px 12px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
                 {fila[c] ?? ""}
               </div>
             ))}

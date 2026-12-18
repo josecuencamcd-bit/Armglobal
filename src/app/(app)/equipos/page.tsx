@@ -1746,14 +1746,17 @@ export default function EquiposPage() {
                 // "1fr 2fr" sin importar el bloque), así que la línea
                 // divisoria no quedaba alineada entre ambas filas. Ahora usa
                 // el mismo ancho que sus puestos.
-                const colsDe = (p: { max: number }) => (p.max >= 4 ? p.max : 2);
-                const bloqueCols = b.puestos.reduce((m, p) => Math.max(m, colsDe(p)), 2);
+                // 18-dic, José: "los cuadros tienen todos la misma línea,
+                // ordenada" — TODAS las filas de TODOS los bloques comparten
+                // la misma base fija de 4 columnas angostas; un puesto de 2
+                // columnas ocupa 2 de esas 4 (span 2), no un ancho propio.
+                const BLOQUE_COLS_BASE = 4;
                 return (
                 <div key={b.bloque} style={{ marginTop: 8 }}>
                   <div style={{ background: b.color, fontWeight: 700, fontSize: 11, textAlign: "center", padding: "4px 10px", textTransform: "uppercase", border: "1px solid #1a1a1a" }}>
                     {b.bloque}
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: `1fr repeat(${bloqueCols}, 1fr)`, fontSize: 11 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: `1fr repeat(${BLOQUE_COLS_BASE}, 1fr)`, fontSize: 11 }}>
                     <div style={{ padding: "4px 10px", background: b.color, fontWeight: 700, border: "1px solid #1a1a1a", borderTop: "none" }}>
                       ENCARGADO DE ÁREA:
                     </div>
@@ -1790,13 +1793,14 @@ export default function EquiposPage() {
                           : [...p.nombres.slice(0, cols - 1), p.nombres.slice(cols - 1).join(" - ")],
                       ];
                     }
+                    const span = BLOQUE_COLS_BASE / cols;
                     return filas.map((fila, i) => (
-                      <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${cols}, 1fr)`, fontSize: 11 }}>
+                      <div key={`${p.puesto}-${i}`} style={{ display: "grid", gridTemplateColumns: `1fr repeat(${BLOQUE_COLS_BASE}, 1fr)`, fontSize: 11 }}>
                         <div style={{ padding: "4px 10px", fontWeight: 700, background: b.color, border: "1px solid #1a1a1a", borderTop: "none" }}>
                           {p.puesto}
                         </div>
                         {Array.from({ length: cols }).map((_, c) => (
-                          <div key={c} style={{ padding: "4px 10px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
+                          <div key={c} style={{ gridColumn: `span ${span}`, padding: "4px 10px", background: valorBg, fontWeight: 600, textAlign: "center", border: "1px solid #1a1a1a", borderTop: "none", borderLeft: "none" }}>
                             {fila[c] ?? ""}
                           </div>
                         ))}
