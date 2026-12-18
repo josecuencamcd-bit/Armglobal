@@ -347,6 +347,27 @@ function FichaCompletaInner() {
   const [cerrando, setCerrando] = useState(false);
   const visorRef = useRef<HTMLDivElement>(null);
 
+  // 18-dic, José: todas las capturas que manda vienen cortadas a la mitad
+  // (izquierda o derecha) — la ficha se dibuja SIEMPRE a 680px reales y
+  // antes había que hacer scroll horizontal para verla completa, pero
+  // nunca la scrollea del todo y por eso cada vez parece "desordenada" o
+  // "distinta a la foto", cuando en realidad solo está viendo un pedazo.
+  // Ahora se encoge automáticamente (con `zoom`, que si achica también el
+  // alto, no como `transform: scale`) para que quepa entera en la
+  // pantalla sin scroll, y al exportar la imagen se vuelve a su tamaño
+  // real de 680px por un instante para que la descarga no salga borrosa.
+  const envolturaRef = useRef<HTMLDivElement>(null);
+  const [escala, setEscala] = useState(1);
+  useEffect(() => {
+    function recalcular() {
+      const ancho = envolturaRef.current?.offsetWidth ?? 680;
+      setEscala(Math.min(1, ancho / 680));
+    }
+    recalcular();
+    window.addEventListener("resize", recalcular);
+    return () => window.removeEventListener("resize", recalcular);
+  }, []);
+
   // 15-dic, José (voz): el selector de "Administradores de Campus" de la
   // semana va ACÁ (donde se llena la ficha), no en "Mi perfil" — lo llena
   // normalmente el Pastor, y José (Admin app) como respaldo si el Pastor no
@@ -554,6 +575,10 @@ function FichaCompletaInner() {
     setGenerandoImagen(true);
     setError(null);
     try {
+      // vuelve a su tamaño real (680px) antes de capturar — si no, la
+      // imagen descargada saldría encogida/borrosa por el zoom de pantalla
+      setEscala(1);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const { default: html2canvas } = await import("html2canvas");
       const canvas = await html2canvas(visorRef.current, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
       const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
@@ -575,6 +600,8 @@ function FichaCompletaInner() {
       setError("No se pudo generar la imagen. Intenta de nuevo.");
     } finally {
       setGenerandoImagen(false);
+      const ancho = envolturaRef.current?.offsetWidth ?? 680;
+      setEscala(Math.min(1, ancho / 680));
     }
   }
 
@@ -672,13 +699,14 @@ function FichaCompletaInner() {
 
       {!cargando && (
         <>
-          {/* 15-dic, José: "no cumple con las medidas... la parte de arriba
-              es un desastre" — el motivo era que el cuadro se achicaba al
-              ancho del celular y el encabezado se cortaba/envolvía mal.
-              Ahora el cuadro SIEMPRE se dibuja a su ancho real (680px, el
-              mismo que la imagen que se descarga/comparte) y el celular
-              scrollea horizontal para verlo completo, en vez de deformarlo. */}
-          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+          {/* 18-dic: la ficha se dibuja SIEMPRE a su ancho real (680px, el
+              mismo que la imagen que se descarga/comparte) pero se encoge
+              a pantalla completa con `zoom` (no `transform`, para que
+              también achique el alto) — así siempre se ve entera, sin
+              scroll horizontal ni cortes. Al exportar la imagen vuelve a
+              680px reales por un instante para que no salga borrosa. */}
+          <div ref={envolturaRef} style={{ width: "100%", overflow: "hidden" }}>
+          <div style={{ zoom: escala }}>
           <div
             ref={visorRef}
             style={{
@@ -823,6 +851,7 @@ function FichaCompletaInner() {
             <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0", borderTop: "1px solid #1a1a1a" }}>
               Generado desde la app · {new Date().toLocaleDateString("es-CL")}
             </div>
+          </div>
           </div>
           </div>
           </div>

@@ -258,6 +258,21 @@ export default function EquiposPage() {
   const [mostrarVistaPrevia, setMostrarVistaPrevia] = useState(false);
   const [generandoImagen, setGenerandoImagen] = useState(false);
   const vistaPreviaRef = useRef<HTMLDivElement>(null);
+  // 18-dic: misma razón que en /equipos/ficha — la vista previa se dibuja
+  // siempre a su ancho real (460px) y antes había que scrollear horizontal
+  // para verla completa; con `zoom` se encoge para que quepa entera en
+  // pantalla sin scroll ni cortes.
+  const envolturaPreviaRef = useRef<HTMLDivElement>(null);
+  const [escalaPrevia, setEscalaPrevia] = useState(1);
+  useEffect(() => {
+    function recalcular() {
+      const ancho = envolturaPreviaRef.current?.offsetWidth ?? 460;
+      setEscalaPrevia(Math.min(1, ancho / 460));
+    }
+    recalcular();
+    window.addEventListener("resize", recalcular);
+    return () => window.removeEventListener("resize", recalcular);
+  }, []);
 
   // Solicitud de polera/polerón: cualquier líder la arma para un integrante
   // de su propio equipo — resolverla (Aprobar/Rechazar/Entregar) vive en
@@ -628,6 +643,8 @@ export default function EquiposPage() {
     setGenerandoImagen(true);
     setError(null);
     try {
+      setEscalaPrevia(1);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const { default: html2canvas } = await import("html2canvas");
       const canvas = await html2canvas(vistaPreviaRef.current, {
         scale: 2,
@@ -653,6 +670,8 @@ export default function EquiposPage() {
       setError("No se pudo generar la imagen de la ficha. Intenta de nuevo.");
     } finally {
       setGenerandoImagen(false);
+      const ancho = envolturaPreviaRef.current?.offsetWidth ?? 460;
+      setEscalaPrevia(Math.min(1, ancho / 460));
     }
   }
 
@@ -1655,11 +1674,11 @@ export default function EquiposPage() {
 
       {mostrarVistaPrevia && ficha && (tienePuestosFijos || ficha.length > 0) && (
         <div style={{ marginBottom: 20 }}>
-          {/* 15-dic, José: el cuadro se achicaba al ancho del celular y el
-              encabezado se cortaba/envolvía mal. Ahora se dibuja siempre a
-              su ancho real (460px, el mismo de la imagen compartida) y el
-              celular scrollea horizontal, en vez de deformarlo. */}
-          <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+          {/* 18-dic: se dibuja siempre a su ancho real (460px, el mismo de
+              la imagen compartida) pero se encoge con `zoom` para que quepa
+              entera en pantalla sin scroll horizontal ni cortes. */}
+          <div ref={envolturaPreviaRef} style={{ width: "100%", overflow: "hidden" }}>
+          <div style={{ zoom: escalaPrevia }}>
           <div
             ref={vistaPreviaRef}
             style={{
@@ -1779,6 +1798,7 @@ export default function EquiposPage() {
             <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0", borderTop: "1px solid #1a1a1a" }}>
               Generado desde la app · {new Date().toLocaleDateString("es-CL")}
             </div>
+          </div>
           </div>
           </div>
           <button
