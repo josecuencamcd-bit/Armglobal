@@ -8,6 +8,18 @@ import { ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
 import { useCampus } from "@/lib/campus-context";
 import { BLOQUES_FICHA, AREAS_CON_PUESTOS_FIJOS, type BloqueFicha } from "@/lib/ficha-puestos";
 
+// 18-dic, José (voz): "la ficha sigue angosta... no es la réplica ancha de
+// la planilla" — el ancho de 680px era una medida arbitraria pensada para
+// el celular, no el ancho real de la planilla. Medido directo de la hoja
+// real (columnas C a AA, "JUEVES 8pm"): 1071px de contenido. Con el marco
+// (2px de borde) y el margen interior (10px a cada lado, ver "padding:
+// 10" más abajo) da 1071 + 4 + 20 = 1095. Se redondea a 1100 — ya no es
+// un ancho de celular, es el ancho horizontal real de la planilla; el
+// `zoom` (ver ANCHO_FICHA_REAL más abajo) la sigue encogiendo entera a
+// pantalla completa igual que antes, solo que ahora las proporciones
+// internas son las de la hoja, no las de un diseño angosto inventado.
+const ANCHO_FICHA_REAL = 1100;
+
 type Ficha = {
   id: number;
   servicio: string;
@@ -256,7 +268,12 @@ function FilaStandAPLC({ etiqueta, valor, vol, valorVol }: { etiqueta: string; v
           2 casillas de nombre quedan blancas. */}
       <b style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef" }}>{etiqueta}</b>
       <span style={{ padding: "4px 8px", borderRight: "1px solid #1a1a1a" }}>{valor}</span>
-      <span style={{ fontWeight: 700, fontSize: 10.5, padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef" }}>{vol}</span>
+      {/* 18-dic, José (voz): "Vol. 1" se partía en dos líneas — con el
+          ancho angosto de antes (680px totales) esta celda (9% de la mitad
+          del ancho) no alcanzaba para el texto. Con ANCHO_FICHA_REAL ya
+          sobra espacio, pero se deja whiteSpace: nowrap para que nunca más
+          se corte, pase lo que pase con el ancho de pantalla. */}
+      <span style={{ fontWeight: 700, fontSize: 10.5, padding: "4px 8px", borderRight: "1px solid #1a1a1a", background: "#efefef", whiteSpace: "nowrap" }}>{vol}</span>
       <span style={{ padding: "4px 8px" }}>{valorVol}</span>
     </div>
   );
@@ -411,20 +428,20 @@ function FichaCompletaInner() {
   const visorRef = useRef<HTMLDivElement>(null);
 
   // 18-dic, José: todas las capturas que manda vienen cortadas a la mitad
-  // (izquierda o derecha) — la ficha se dibuja SIEMPRE a 680px reales y
+  // (izquierda o derecha) — la ficha se dibuja SIEMPRE a su ancho real (ANCHO_FICHA_REAL) y
   // antes había que hacer scroll horizontal para verla completa, pero
   // nunca la scrollea del todo y por eso cada vez parece "desordenada" o
   // "distinta a la foto", cuando en realidad solo está viendo un pedazo.
   // Ahora se encoge automáticamente (con `zoom`, que si achica también el
   // alto, no como `transform: scale`) para que quepa entera en la
   // pantalla sin scroll, y al exportar la imagen se vuelve a su tamaño
-  // real de 680px por un instante para que la descarga no salga borrosa.
+  // real (ANCHO_FICHA_REAL) por un instante para que la descarga no salga borrosa.
   const envolturaRef = useRef<HTMLDivElement>(null);
   const [escala, setEscala] = useState(1);
   useEffect(() => {
     function recalcular() {
-      const ancho = envolturaRef.current?.offsetWidth ?? 680;
-      setEscala(Math.min(1, ancho / 680));
+      const ancho = envolturaRef.current?.offsetWidth ?? ANCHO_FICHA_REAL;
+      setEscala(Math.min(1, ancho / ANCHO_FICHA_REAL));
     }
     recalcular();
     window.addEventListener("resize", recalcular);
@@ -651,7 +668,7 @@ function FichaCompletaInner() {
     setGenerandoImagen(true);
     setError(null);
     try {
-      // vuelve a su tamaño real (680px) antes de capturar — si no, la
+      // vuelve a su tamaño real (ANCHO_FICHA_REAL) antes de capturar — si no, la
       // imagen descargada saldría encogida/borrosa por el zoom de pantalla
       setEscala(1);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -676,8 +693,8 @@ function FichaCompletaInner() {
       setError("No se pudo generar la imagen. Intenta de nuevo.");
     } finally {
       setGenerandoImagen(false);
-      const ancho = envolturaRef.current?.offsetWidth ?? 680;
-      setEscala(Math.min(1, ancho / 680));
+      const ancho = envolturaRef.current?.offsetWidth ?? ANCHO_FICHA_REAL;
+      setEscala(Math.min(1, ancho / ANCHO_FICHA_REAL));
     }
   }
 
@@ -775,18 +792,18 @@ function FichaCompletaInner() {
 
       {!cargando && (
         <>
-          {/* 18-dic: la ficha se dibuja SIEMPRE a su ancho real (680px, el
+          {/* 18-dic: la ficha se dibuja SIEMPRE a su ancho real (ANCHO_FICHA_REAL, el
               mismo que la imagen que se descarga/comparte) pero se encoge
               a pantalla completa con `zoom` (no `transform`, para que
               también achique el alto) — así siempre se ve entera, sin
               scroll horizontal ni cortes. Al exportar la imagen vuelve a
-              680px reales por un instante para que no salga borrosa. */}
+              ANCHO_FICHA_REAL reales por un instante para que no salga borrosa. */}
           <div ref={envolturaRef} style={{ width: "100%", overflow: "hidden" }}>
           <div style={{ zoom: escala }}>
           <div
             ref={visorRef}
             style={{
-              background: "#ffffff", color: "#1a1a1a", width: 680, minWidth: 680,
+              background: "#ffffff", color: "#1a1a1a", width: ANCHO_FICHA_REAL, minWidth: ANCHO_FICHA_REAL,
               fontFamily: "Arial, Helvetica, sans-serif", fontSize: 12,
               border: "2px solid #1a1a1a", borderRadius: 6, overflow: "hidden",
             }}
