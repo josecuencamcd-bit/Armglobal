@@ -106,17 +106,24 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
   },
   {
     area: "Kids",
-    // 17-dic, letra por letra contra la foto real: el título del recuadro
-    // dice "SALITA DE BEBÉS" (diminutivo) y la fila del puesto dice "Sala
-    // de bebés" (con b minúscula) — dos textos distintos, no el mismo.
-    bloque: "Salita de Bebés",
+    // 18-dic: exporté la planilla real como PDF directo desde Drive (no
+    // una foto) para comparar letra por letra — el título del recuadro es
+    // "SALA DE BEBES" (sin diminutivo, sin tilde) y la fila del puesto es
+    // "Sala de Bebés" (con B mayúscula y tilde). La suposición anterior
+    // ("Salita de Bebés") no coincidía con NINGÚN filtro de renderizado —
+    // por eso este bloque entero llevaba días sin aparecer en la app: el
+    // filtro en ficha/page.tsx busca exactamente b.bloque === "Sala de
+    // Bebés", así que con el texto viejo el .filter() nunca encontraba
+    // nada y el bloque se renderizaba vacío, sin que ningún otro chequeo
+    // (tsc, build) lo detectara porque no es un error de tipos.
+    bloque: "Sala de Bebés",
     encargado: "Pra. Mariana Varela",
     color: "#8cc4c8",
     // 18-dic, confirmado por bordes reales en la planilla con colores (no
-    // solo valores): la fila "Sala de bebés" tiene 4 celdas angostas con
+    // solo valores): la fila "Sala de Bebés" tiene 4 celdas angostas con
     // borde (igual que Kids/Tweens), no 2 anchas — normalmente solo la
     // primera tiene nombre, pero las 4 casillas existen en la hoja real.
-    puestos: [{ puesto: "Sala de bebés", max: 4 }],
+    puestos: [{ puesto: "Sala de Bebés", max: 4 }],
   },
   {
     area: "Kids",
