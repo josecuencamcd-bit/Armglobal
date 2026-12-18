@@ -478,7 +478,6 @@ function FichaCompletaInner() {
   const [ficha, setFicha] = useState<Ficha[] | null>(null);
   const [datosCabecera, setDatosCabecera] = useState<DatosCabecera | null>(null);
   const [cargando, setCargando] = useState(false);
-  const [generandoImagen, setGenerandoImagen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -725,40 +724,10 @@ function FichaCompletaInner() {
     await cargarFicha(servicio, fecha, campus);
   }
 
-  async function descargarImagen() {
-    if (!visorRef.current) return;
-    setGenerandoImagen(true);
-    setError(null);
-    try {
-      // vuelve a su tamaño real (ANCHO_FICHA_REAL) antes de capturar — si no, la
-      // imagen descargada saldría encogida/borrosa por el zoom de pantalla
-      setEscala(1);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      const { default: html2canvas } = await import("html2canvas");
-      const canvas = await html2canvas(visorRef.current, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
-      const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
-      if (!blob) throw new Error("sin blob");
-      const nombreArchivo = `Ficha completa - ${servicio} - ${fecha}.png`.replace(/\//g, "-");
-      const file = new File([blob], nombreArchivo, { type: "image/png" });
-      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean; share?: (data: ShareData) => Promise<void> };
-      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
-        await nav.share({ files: [file], title: nombreArchivo });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = nombreArchivo;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
-    } catch {
-      setError("No se pudo generar la imagen. Intenta de nuevo.");
-    } finally {
-      setGenerandoImagen(false);
-      const ancho = envolturaRef.current?.offsetWidth ?? ANCHO_FICHA_REAL;
-      setEscala(Math.min(1, ancho / ANCHO_FICHA_REAL));
-    }
-  }
+  /** 18-dic, José (voz): "elimina la maldita imagen" — saca la exportación
+      a imagen PNG (botón "Descargar/compartir imagen") de la ficha
+      completa. Se mantiene "Compartir por WhatsApp" (texto plano, no usa
+      esta función) y la vista en pantalla tal cual. */
 
   /** Arma la ficha como texto plano (mismo orden que el visor) y abre
    * WhatsApp con el mensaje precargado — wa.me funciona igual en el
@@ -1156,9 +1125,6 @@ function FichaCompletaInner() {
           </div>
 
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 14 }}>
-            <button className="boton" onClick={descargarImagen} disabled={generandoImagen}>
-              {generandoImagen ? "Generando…" : "Descargar / compartir imagen"}
-            </button>
             <button
               type="button"
               className="boton-secundario"
