@@ -827,39 +827,50 @@ function FichaCompletaInner() {
             {/* 17-dic, José: mandó la foto real ("Así se tiene que ver") —
                 el bloque de campos (Fecha/Horario, Pastores, Administradores
                 de Campus/Líderes de Voluntarios) va CENTRADO como un bloque
-                compacto, no pegado al borde izquierdo, sobre la misma banda
-                gris del título/logo. Administradores y Líderes van en la
-                MISMA fila (Pastores queda solo en la suya). */}
-            <div style={{ background: "#efefef", padding: "6px 16px 10px", borderBottom: "2px solid #1a1a1a" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.2 }}>
-                    VOLUNTARIOS CAMPUS {campus.toUpperCase()}
+                compacto, no pegado al borde izquierdo. Administradores y
+                Líderes van en la MISMA fila (Pastores queda solo en la suya).
+                18-dic, José (voz): el membrete NO es un gris continuo — lo
+                confirmé leyendo backgroundColor celda por celda directo de
+                la planilla real (filas 2-4 y 8 de "JUEVES 8pm"): gris
+                (título+logo), blanco (Fecha/Horario/Pastores/Administradores/
+                Líderes), y una franja gris DELGADA de cierre (fila 8, 16px
+                de alto real vs. ~21-25px de las filas de datos). Por eso son
+                3 tramos apilados, no un solo div gris. */}
+            <div style={{ borderBottom: "2px solid #1a1a1a" }}>
+              <div style={{ background: "#efefef", padding: "6px 16px 8px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: 0.2 }}>
+                      VOLUNTARIOS CAMPUS {campus.toUpperCase()}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#444", marginTop: 1 }}>Campus {campus}</div>
                   </div>
-                  <div style={{ fontSize: 11, color: "#444", marginTop: 1 }}>Campus {campus}</div>
-                </div>
-                <div style={{ fontWeight: 700, fontSize: 17 }}>
-                  arm <span style={{ fontWeight: 800 }}>global</span>
-                </div>
-              </div>
-              <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
-                <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 5, fontSize: 11.5 }}>
-                  <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegible(fecha)}</span>
-                  <b style={{ marginLeft: 18, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{c?.horario || "—"}</span>
-
-                  <b style={{ textAlign: "right" }}>Pastores:</b>
-                  <span style={{ textAlign: "center" }}>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
-                  <span />
-                  <span />
-
-                  <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
-                  <span style={{ textAlign: "center" }}>
-                    {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
-                  </span>
-                  <b style={{ marginLeft: 18, textAlign: "right" }}>Líderes de Voluntarios:</b>
-                  <span style={{ textAlign: "center" }}>{vacio(c?.cabecera?.lider_voluntariado)}</span>
+                  <div style={{ fontWeight: 700, fontSize: 17 }}>
+                    arm <span style={{ fontWeight: 800 }}>global</span>
+                  </div>
                 </div>
               </div>
+              <div style={{ background: "#fff", padding: "6px 16px" }}>
+                <div style={{ display: "flex", justifyContent: "center" }}>
+                  <div style={{ display: "inline-grid", gridTemplateColumns: "auto auto auto auto", columnGap: 10, rowGap: 5, fontSize: 11.5 }}>
+                    <b style={{ textAlign: "right" }}>Fecha:</b><span style={{ textAlign: "center" }}>{fechaLegible(fecha)}</span>
+                    <b style={{ marginLeft: 18, textAlign: "right" }}>Horario:</b><span style={{ textAlign: "center" }}>{c?.horario || "—"}</span>
+
+                    <b style={{ textAlign: "right" }}>Pastores:</b>
+                    <span style={{ textAlign: "center" }}>{c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}</span>
+                    <span />
+                    <span />
+
+                    <b style={{ textAlign: "right" }}>Administradores de Campus:</b>
+                    <span style={{ textAlign: "center" }}>
+                      {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
+                    </span>
+                    <b style={{ marginLeft: 18, textAlign: "right" }}>Líderes de Voluntarios:</b>
+                    <span style={{ textAlign: "center" }}>{vacio(c?.cabecera?.lider_voluntariado)}</span>
+                  </div>
+                </div>
+              </div>
+              <div style={{ background: "#efefef", height: 7 }} />
             </div>
 
             {c?.cabecera?.cerrada && (
