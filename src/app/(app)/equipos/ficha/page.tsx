@@ -179,6 +179,11 @@ function Campo({
         alignItems: "center",
         justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
         padding: "0 2cqw",
+        // 19-dic, José: en el celular no se podía hacer scroll sobre la
+        // ficha — estos textos sobrepuestos (hay decenas, cubriendo toda
+        // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
+        // que se dejan pasar los gestos a la página de abajo.
+        pointerEvents: "none",
         fontWeight: 700,
         color: "#1a1a1a",
         fontSize: cqw(size),
