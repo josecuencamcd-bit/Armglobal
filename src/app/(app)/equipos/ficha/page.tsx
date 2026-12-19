@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useCallback, Suspense, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback, useContext, createContext, Suspense, type ReactNode } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -141,14 +141,21 @@ import {
 
 const FICHA_IMG = "/ficha-plantilla.png";
 
-/** Tamaño de letra expresado en cqw (% del ancho del contenedor con
- * `container-type: inline-size`) para que escale igual que la imagen de
- * fondo a cualquier tamaño de pantalla, sin usar `zoom` — evita el bug de
- * Chromium (fondos de <b>/<span> invisibles en grid a zoom fraccionario)
- * que ya se había diagnosticado y parchado en el código anterior, porque
- * acá directamente no hace falta `zoom` para nada. */
-function cqw(pxEnAnchoReal: number): string {
-  return `${(pxEnAnchoReal / TOTAL_W) * 100}cqw`;
+/** 19-dic, José: "no me deja hacer scroll" en el celular. La primera
+ * sospecha (los textos sobrepuestos tapando el toque) ya se corrigió con
+ * `pointerEvents:"none"`, pero por si el problema real era el costo de
+ * recalcular `container-type: inline-size` + `cqw` en decenas de celdas a
+ * la vez en un celular modesto (un feature más nuevo y más pesado que no
+ * hace falta), se cambia a algo más simple y más compatible: medir una
+ * sola vez (con ResizeObserver) el ancho real en píxeles con el que se
+ * está dibujando la imagen, y repartir ese número a cada celda por
+ * contexto — un cálculo de JS liviano, en vez de cientos de unidades
+ * `cqw` recalculándose solas. */
+const EscalaCtx = createContext(1);
+
+function usePx(pxEnAnchoReal: number): number {
+  const escala = useContext(EscalaCtx);
+  return pxEnAnchoReal * escala;
 }
 
 /** Una celda de VALOR (dato que cambia cada semana) sobrepuesta en la
@@ -167,6 +174,8 @@ function Campo({
   align?: "left" | "center" | "right";
   size?: number;
 }) {
+  const fontSize = usePx(size);
+  const padX = usePx(2);
   return (
     <div
       style={{
@@ -178,7 +187,7 @@ function Campo({
         display: "flex",
         alignItems: "center",
         justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
-        padding: "0 2cqw",
+        padding: `0 ${padX}px`,
         // 19-dic, José: en el celular no se podía hacer scroll sobre la
         // ficha — estos textos sobrepuestos (hay decenas, cubriendo toda
         // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
@@ -186,7 +195,7 @@ function Campo({
         pointerEvents: "none",
         fontWeight: 700,
         color: "#1a1a1a",
-        fontSize: cqw(size),
+        fontSize: `${fontSize}px`,
         lineHeight: 1.1,
         overflow: "hidden",
         whiteSpace: "nowrap",
@@ -327,10 +336,23 @@ function FichaCompletaInner() {
   // en cada campo manual, para no escribirlos de nuevo cada semana.
   const [sugerencias, setSugerencias] = useState<Record<string, string[]>>({});
   const [cerrando, setCerrando] = useState(false);
-  // 18-dic: ya no hace falta el truco de `zoom`/`escala` para que la ficha
-  // quepa en pantalla — el nuevo render (imagen real + datos sobrepuestos
-  // en %, container-type:"inline-size") escala solo con el ancho del
-  // contenedor, sin JS ni listener de resize.
+  // 19-dic, José: "no me deja hacer scroll" en el celular. Se cambió de
+  // `container-type: inline-size` + `cqw` (que recalcula solo cientos de
+  // unidades y en un celular modesto puede dejar la página pesada/trabada)
+  // a medir UNA vez el ancho real en px con ResizeObserver y repartirlo a
+  // cada celda por contexto (ver EscalaCtx) — mismo resultado visual, con
+  // mucho menos trabajo para el navegador.
+  const fichaWrapRef = useRef<HTMLDivElement>(null);
+  const [anchoFichaPx, setAnchoFichaPx] = useState(ANCHO_FICHA_REAL);
+  useEffect(() => {
+    const el = fichaWrapRef.current;
+    if (!el) return;
+    const medir = () => setAnchoFichaPx(el.offsetWidth || ANCHO_FICHA_REAL);
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
 
   // 15-dic, José (voz): el selector de "Administradores de Campus" de la
   // semana va ACÁ (donde se llena la ficha), no en "Mi perfil" — lo llena
@@ -667,16 +689,17 @@ function FichaCompletaInner() {
           )}
 
           <div
+            ref={fichaWrapRef}
             style={{
               position: "relative",
               width: "100%",
               maxWidth: ANCHO_FICHA_REAL,
               margin: "0 auto",
               fontFamily: MONTSERRAT_FONT_FAMILY,
-              containerType: "inline-size",
             }}
           >
             <img src="/ficha-plantilla.png" alt="Ficha de voluntarios — planilla real" style={{ width: "100%", display: "block" }} />
+            <EscalaCtx.Provider value={anchoFichaPx / TOTAL_W}>
 
             {/* ── Cabecera: Fecha / Horario / Pastores / Administradores / Líderes ── */}
             <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
@@ -779,6 +802,7 @@ function FichaCompletaInner() {
             <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol4_nombre)}
             </Campo>
+            </EscalaCtx.Provider>
           </div>
 
           <div style={{ fontSize: 10, color: "#aaa", textAlign: "center", padding: "8px 0" }}>
