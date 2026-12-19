@@ -219,7 +219,7 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   const header = BLOQUE_ROWS[bloqueNombre].header;
   let row = header + 2;
   const elems: ReactNode[] = [
-    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="left" size={10}>
+    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={10}>
       {encargado}
     </Campo>,
   ];
