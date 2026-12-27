@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useCallback, useContext, createContext, Suspense, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, useContext, createContext, Suspense, type ReactNode } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -174,10 +174,35 @@ function Campo({
   align?: "left" | "center" | "right";
   size?: number;
 }) {
+  const escala = useContext(EscalaCtx);
   const fontSize = usePx(size);
   const padX = usePx(2);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+  const textoRef = useRef<HTMLSpanElement>(null);
+  // 27-dic, José: "las letras son muy grandes no se lee todo" — nombres
+  // largos (dos pastores juntos, "Pra Fulana B. / Pastora de Campus",
+  // etc.) no entraban en su recuadro con un tamaño fijo y se cortaban.
+  // En vez de un tamaño fijo para todos, se mide el ancho real del texto
+  // y se achica SOLO si no entra — igual que el auto-ajuste de Google
+  // Sheets — para que un nombre corto se vea grande y uno largo se vea
+  // chico pero completo, nunca cortado.
+  const [factorAjuste, setFactorAjuste] = useState(1);
+  useLayoutEffect(() => {
+    const cont = contenedorRef.current;
+    const texto = textoRef.current;
+    if (!cont || !texto) return;
+    texto.style.transform = "scale(1)";
+    const disponible = cont.clientWidth - padX * 2;
+    const necesario = texto.scrollWidth;
+    if (disponible > 0 && necesario > disponible) {
+      setFactorAjuste(Math.max(0.5, (disponible / necesario) * 0.97));
+    } else {
+      setFactorAjuste(1);
+    }
+  }, [children, fontSize, padX, box.width, escala]);
   return (
     <div
+      ref={contenedorRef}
       style={{
         position: "absolute",
         top: `${box.top}%`,
@@ -193,16 +218,21 @@ function Campo({
         // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
         // que se dejan pasar los gestos a la página de abajo.
         pointerEvents: "none",
-        fontWeight: 700,
-        color: "#1a1a1a",
-        fontSize: `${fontSize}px`,
-        lineHeight: 1.1,
         overflow: "hidden",
-        whiteSpace: "nowrap",
-        textOverflow: "ellipsis",
       }}
     >
-      {children}
+      <span
+        ref={textoRef}
+        style={{
+          fontWeight: 700,
+          color: "#1a1a1a",
+          fontSize: `${fontSize * factorAjuste}px`,
+          lineHeight: 1.1,
+          whiteSpace: "nowrap",
+        }}
+      >
+        {children}
+      </span>
     </div>
   );
 }
