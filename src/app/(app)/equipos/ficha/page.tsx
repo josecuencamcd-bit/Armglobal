@@ -241,7 +241,11 @@ function Campo({
     if (altoDisponible > 0 && altoNecesario > altoDisponible) {
       factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
     }
-    setFactorAjuste(Math.max(0.5, factor));
+    const finalFactor = Math.max(0.5, factor);
+    if (typeof window !== "undefined" && (window as any).__debugCampo) {
+      console.log("[Campo]", JSON.stringify(children).slice(0, 40), { anchoDisponible, anchoNecesario, altoDisponible, altoNecesario, factor: finalFactor, remedirTick });
+    }
+    setFactorAjuste(finalFactor);
   }, [children, fontSize, padX, box.width, box.height, escala, remedirTick]);
   return (
     <div
