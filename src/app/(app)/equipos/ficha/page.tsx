@@ -159,15 +159,13 @@ const EscalaCtx = createContext(1);
  * de fondo termina de cargar y el contenedor ya tiene su alto real (ver
  * comentario 27-dic). */
 const RemedirCtx = createContext(0);
-// 27-dic, 2do aviso de José el mismo día: con la grilla DOM (LineaH/
-// LineaV) dibujada solo bajo cierto ancho, la línea entre "ENCARGADO DE
-// ÁREA" y "Conexión" (Lucho/Pedro) — y la de Horario/Líderes en la
-// cabecera — quedaban en la franja de ancho donde NI la imagen (que
-// falla más abajo de lo estimado) NI el refuerzo DOM (que recién
-// empezaba más abajo todavía) se veían: un hueco entre los dos
-// umbrales. Se saca el umbral: la grilla DOM se dibuja SIEMPRE — más
-// vale una línea levemente más gruesa en pantallas grandes (donde la
-// imagen igual la muestra bien) que una línea ausente en el celular.
+// 27-dic, 4to aviso de José el mismo día: reforzar con DOM la grilla
+// COMPLETA de cada bloque duplicaba el borde que la imagen real ya
+// trae (líneas "de más"/dobladas) en todo lo que la imagen ya dibuja
+// bien. Ahora LineaH/LineaV se usan solo puntualmente (ver
+// BloqueOverlay/CABECERA) para los 2-3 bordes puntuales confirmados
+// como débiles en la imagen real — por eso quedan siempre encendidas,
+// sin umbral de ancho: no hay nada que puedan "duplicar".
 const LineasDomCtx = createContext(true);
 
 /** 27-dic, 3er aviso de José el mismo día (voz): "tiene que haber una
@@ -423,20 +421,20 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
       row += 1;
     }
   }
-  // Grilla completa del bloque (ver comentario 27-dic en LineaH/LineaV):
-  // una línea horizontal en cada borde de fila (encargado + cada puesto),
-  // y las verticales que separan la columna de rótulo del área de valor.
-  // Los bordes EXTERIORES (izq/der) usan BORDE_COLS (el borde físico real
-  // de la hoja), no LABEL_COLS/ENCARGADO_COLS (esas son los límites de las
-  // CELDAS de dato, más angostos que el borde real — con eso el borde
-  // derecho quedaba ~50px corrido hacia adentro, dejando sin cerrar el
-  // cuadro en los bloques con fondo de color, AR Kids/AR Tweens).
-  for (let r = header + 1; r <= row; r++) {
-    elems.push(<LineaH key={`h-${r}`} row={r} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />);
+  // 27-dic, 5to aviso de José: reforzar TODA la grilla duplicaba el
+  // borde que la imagen real ya trae (líneas "de más"/dobladas). José
+  // confirmó con fotos que el borde de la imagen es correcto en el
+  // resto del bloque — así que acá SOLO se refuerza con DOM lo
+  // puntualmente confirmado como débil en la imagen: la línea entre
+  // "ENCARGADO DE ÁREA" y la primera fila de puestos (reportada
+  // "imperceptible" en Equipo Conexión), y el borde derecho real en los
+  // bloques con fondo de color (Kids/Tweens, con BORDE_COLS, no
+  // ENCARGADO_COLS — ver nota de ficha-coords.ts). Todo lo demás queda
+  // solo a cargo de la imagen.
+  elems.push(<LineaH key="h-encargado" row={header + 2} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />);
+  if (bloqueNombre === "AR Kids" || bloqueNombre === "AR Tweens") {
+    elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={BORDE_COLS[1]} />);
   }
-  elems.push(<LineaV key="v-izq" r1={header + 1} r2={row} col={BORDE_COLS[0]} />);
-  elems.push(<LineaV key="v-mid" r1={header + 1} r2={row} col={ENCARGADO_COLS[0]} />);
-  elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={BORDE_COLS[1]} />);
   return <>{elems}</>;
 }
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
@@ -938,23 +936,12 @@ function FichaCompletaInner() {
               {vacio(c?.cabecera?.lider_voluntariado)}
             </Campo>
             {/* 27-dic, José (voz): "donde dice Horario... Líderes de
-                Voluntarios, ahí también está cortado, la línea" — la
-                cabecera no tenía grilla DOM (solo los 6 bloques fijos la
-                tenían). Mismas líneas que ya usa BloqueOverlay, adaptadas
-                a que acá "Líderes" ocupa 2 filas fusionadas (no hay borde
-                horizontal entre pastoresRow y administradoresRow del lado
-                derecho). */}
-            <LineaH row={CABECERA.fechaRow} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />
-            <LineaH row={CABECERA.pastoresRow} c1={CABECERA.labelIzqCols[0]} c2={CABECERA.valorIzqCols[1]} />
+                Voluntarios, ahí también está cortado, la línea" — ese
+                único borde (lado derecho, entre Horario y Líderes de
+                Voluntarios) es el confirmado débil en la imagen real.
+                27-dic, 5to aviso: el resto de la grilla de la cabecera
+                SÍ la trae bien la imagen — se saca para no duplicarla. */}
             <LineaH row={CABECERA.pastoresRow} c1={CABECERA.horarioLabelCols[0]} c2={CABECERA.horarioValorCols[1]} />
-            <LineaH row={CABECERA.administradoresRow} c1={CABECERA.labelIzqCols[0]} c2={CABECERA.valorIzqCols[1]} />
-            <LineaH row={CABECERA.cierreRow} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />
-            <LineaH row={CABECERA.cierreRow + 1} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />
-            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={BORDE_COLS[0]} />
-            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={CABECERA.labelIzqCols[1]} />
-            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={CABECERA.valorIzqCols[1]} />
-            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={CABECERA.horarioLabelCols[1]} />
-            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={BORDE_COLS[1]} />
 
             {/* "Administración" y cualquier otra área sin catálogo fijo
                 (areasLibres) NO tienen una fila confirmada en la hoja real
