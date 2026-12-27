@@ -23,15 +23,25 @@
  * inventado).
  */
 
+// 27-dic, José (voz): "cambia toda la imagen, desde el Drive" — se
+// reemplazó la imagen de fondo por UNA SOLA plantilla compartida para
+// los 3 servicios (antes solo existía la de "JUEVES 8pm"), construida
+// exportando la hoja "DOMINGO 6pm" con sus celdas dinámicas vaciadas
+// (vía Sheets API, en una copia temporal — nunca se tocó la hoja en
+// vivo) para que la imagen quede 100% en blanco, sin parches ni
+// recortes manuales. Estas constantes son ahora las de "DOMINGO 6pm"
+// (confirmadas con la API de Sheets), usadas para los 3 servicios por
+// igual — Jueves 8pm, Domingo 11am y Domingo 6pm comparten la misma
+// plantilla e ingresan sus datos en las mismas posiciones.
 const ROWS_PX = [
   24, 24, 20, 30, 25, 21, 21, 24, 16, 17, 24, 24, 24, 24, 24, 24, 24, 26, 16,
-  16, 24, 24, 24, 24, 24, 24, 22, 22, 24, 24, 22, 21, 21, 21, 18, 24, 24, 24,
-  24, 24, 24, 24, 24, 24, 20, 20, 24, 24, 24, 24, 19, 24, 24, 24, 24, 24, 24,
-  24, 17, 17,
+  24, 24, 24, 24, 24, 24, 22, 22, 24, 24, 22, 21, 24, 21, 20, 24, 24, 24, 24,
+  24, 24, 24, 24, 24, 20, 20, 20, 24, 24, 24, 19, 24, 24, 24, 24, 24, 24, 24,
+  17, 17, 17,
 ];
 const COLS_PX = [
-  28, 28, 32, 32, 32, 27, 142, 64, 27, 28, 28, 54, 40, 20, 33, 109, 35, 31,
-  39, 43, 21, 24, 97, 28, 28, 28, 29, 28, 28,
+  28, 28, 32, 32, 32, 32, 134, 66, 28, 28, 28, 52, 58, 28, 50, 95, 35, 28,
+  22, 42, 32, 17, 52, 28, 28, 50, 38, 28,
 ];
 const ROW_START = 1;
 const ROW_END = 58;
@@ -100,11 +110,11 @@ export const LABEL_COLS: [number, number] = [2, 7];
  * primerPuestoRow = headerRow+2. */
 export const BLOQUE_ROWS: Record<string, { header: number }> = {
   Auditorio: { header: 10 },
-  "Galería Central": { header: 20 },
-  "Equipo Conexión": { header: 26 },
-  "Sala de Bebés": { header: 30 },
-  "AR Kids": { header: 36 },
-  "AR Tweens": { header: 40 },
+  "Galería Central": { header: 19 },
+  "Equipo Conexión": { header: 25 },
+  "Sala de Bebés": { header: 29 },
+  "AR Kids": { header: 35 },
+  "AR Tweens": { header: 39 },
 };
 
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
@@ -134,14 +144,14 @@ export const CABECERA = {
 // Pie: Predicador/Siembra + Stand Oración (filas 48-49), Producción +
 // Stand AR Merch + Stand APLC (filas 51-55), franja de cierre fila 56.
 export const PIE = {
-  predicadorRow: 48,
-  siembraRow: 49,
-  produccionHeaderRow: 51,
-  productorGeneralRow: 52,
-  encargadosTecnicosRow: 53,
-  productorResponsableRow: 54,
-  vol4Row: 55,
-  cierreRow: 56,
+  predicadorRow: 47,
+  siembraRow: 48,
+  produccionHeaderRow: 50,
+  productorGeneralRow: 51,
+  encargadosTecnicosRow: 52,
+  productorResponsableRow: 53,
+  vol4Row: 54,
+  cierreRow: 55,
   // Predicador/Siembra/Producción (columna izquierda del pie)
   labelIzqCols: [3, 8] as [number, number],
   // Predicador/Siembra usan un valor más ancho (sin "Case/Punto de
