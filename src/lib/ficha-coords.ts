@@ -37,6 +37,18 @@ const ROW_START = 1;
 const ROW_END = 58;
 const COL_START = 1;
 const COL_END = 28;
+/** 27-dic, José (voz): en AR Kids/AR Tweens "al final no se cierra el
+ * cuadro" — el borde derecho que se dibuja con DOM (ver LineaV en
+ * ficha/page.tsx) usaba `ENCARGADO_COLS[1]` (27) como borde EXTERIOR,
+ * pero 27 es solo el límite de la celda de valor, no el borde real de
+ * la hoja: el borde físico (confirmado sumando COLS_PX) está en la
+ * columna 28, ~50px más a la derecha en la imagen real — por eso con
+ * fondo de color (Kids/Tweens) se veía una tira sin cerrar entre la
+ * línea nueva y el borde de la imagen. Estos son los bordes
+ * EXTERIORES reales de la planilla exportada, para usar en las líneas
+ * de borde, no en las celdas de dato. */
+export const BORDE_COLS: [number, number] = [COL_START, COL_END];
+export const BORDE_ROWS: [number, number] = [ROW_START, ROW_END];
 
 const sum = (arr: number[], a: number, b: number) =>
   arr.slice(a, b).reduce((s, v) => s + v, 0);

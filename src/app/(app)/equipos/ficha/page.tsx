@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, useContext, createContext, Suspense, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, useContext, createContext, useId, Suspense, type ReactNode } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -137,6 +137,7 @@ import {
   CABECERA,
   PIE,
   TOTAL_W,
+  BORDE_COLS,
   type PctBox,
 } from "@/lib/ficha-coords";
 
@@ -158,19 +159,35 @@ const EscalaCtx = createContext(1);
  * de fondo termina de cargar y el contenedor ya tiene su alto real (ver
  * comentario 27-dic). */
 const RemedirCtx = createContext(0);
-/** 27-dic, 2do aviso de José el mismo día: con la grilla DOM (LineaH/
- * LineaV) dibujada SIEMPRE, a ancho normal/escritorio se ve una línea
- * "duplicada" — la línea de la imagen (que a ese ancho el navegador SÍ
- * alcanza a mostrar bien) y la línea DOM caen un pixel o dos corridas
- * entre sí (percentage vs. el pixel real donde quedó dibujada la línea
- * al exportar/engrosar la imagen), y se ven dos líneas pegadas en vez de
- * una. La imagen sola alcanza hasta ~530px de ancho de ficha; sólo por
- * debajo de eso sus líneas se vuelven invisibles (ver LineaH/LineaV). Se
- * dibuja la grilla DOM únicamente bajo ese umbral, para no duplicar nada
- * arriba de él.
- */
-const UMBRAL_LINEAS_DOM = 480;
-const LineasDomCtx = createContext(false);
+// 27-dic, 2do aviso de José el mismo día: con la grilla DOM (LineaH/
+// LineaV) dibujada solo bajo cierto ancho, la línea entre "ENCARGADO DE
+// ÁREA" y "Conexión" (Lucho/Pedro) — y la de Horario/Líderes en la
+// cabecera — quedaban en la franja de ancho donde NI la imagen (que
+// falla más abajo de lo estimado) NI el refuerzo DOM (que recién
+// empezaba más abajo todavía) se veían: un hueco entre los dos
+// umbrales. Se saca el umbral: la grilla DOM se dibuja SIEMPRE — más
+// vale una línea levemente más gruesa en pantallas grandes (donde la
+// imagen igual la muestra bien) que una línea ausente en el celular.
+const LineasDomCtx = createContext(true);
+
+/** 27-dic, 3er aviso de José el mismo día (voz): "tiene que haber una
+ * letra estándar... no se tiene que ver un cuadro con letra más chica y
+ * un cuadro con letra más grande" — el auto-ajuste por celda (cada
+ * `Campo` se achica SOLO lo que necesita) hacía que un nombre corto se
+ * viera grande/negrita y uno largo se viera chico, en la MISMA fila de
+ * puestos — inconsistente aunque ningún nombre individual se cortara.
+ * Se cambia a un ajuste GLOBAL: cada `Campo` sigue midiendo cuánto
+ * necesitaría achicarse él solo, pero en vez de aplicar su propio
+ * número, lo reporta acá — y una sola pasada (en el nivel de la ficha
+ * completa, después de que TODOS los `Campo` ya midieron, en el mismo
+ * commit de React) calcula el mínimo de todos y se lo aplica a TODOS
+ * por igual, así ningún cuadro queda con una letra visualmente distinta
+ * a los demás. */
+type FactorRegistrado = { span: HTMLSpanElement; fontSizeBase: number; factor: number };
+const RegistroFactorCtx = createContext<{
+  registrar: (id: string, entry: FactorRegistrado) => void;
+  quitar: (id: string) => void;
+}>({ registrar: () => {}, quitar: () => {} });
 
 function usePx(pxEnAnchoReal: number): number {
   const escala = useContext(EscalaCtx);
@@ -195,10 +212,12 @@ function Campo({
 }) {
   const escala = useContext(EscalaCtx);
   const remedirTick = useContext(RemedirCtx);
+  const { registrar, quitar } = useContext(RegistroFactorCtx);
   const fontSize = usePx(size);
   const padX = usePx(2);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const textoRef = useRef<HTMLSpanElement>(null);
+  const id = useId();
   // 27-dic, José: "las letras son muy grandes no se lee todo" — nombres
   // largos (dos pastores juntos, "Pra Fulana B. / Pastora de Campus",
   // etc.) no entraban en su recuadro con un tamaño fijo y se cortaban.
@@ -216,6 +235,12 @@ function Campo({
   // recuadro lo recorta (overflow:hidden), un texto que casi no entra se
   // ve pegado/encimado con la fila de arriba. Se agrega el mismo ajuste
   // mirando el ALTO disponible, no solo el ancho.
+  //
+  // 3er aviso, mismo día (voz): "tiene que haber una letra estándar" —
+  // este efecto YA NO aplica su propio factor: mide cuánto necesitaría
+  // achicarse ESTE campo y lo REPORTA (ver RegistroFactorCtx); quien
+  // aplica el tamaño final a todos por igual es la pasada global en el
+  // nivel de la ficha completa, más abajo.
   useLayoutEffect(() => {
     const cont = contenedorRef.current;
     const texto = textoRef.current;
@@ -240,16 +265,9 @@ function Campo({
     if (altoDisponible > 0 && altoNecesario > altoDisponible) {
       factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
     }
-    const finalFactor = Math.max(0.5, factor);
-    // 27-dic (3er intento, mismo día): guardar el factor en un useState y
-    // dejar que React lo pinte en el próximo render no estaba
-    // funcionando en producción (confirmado con logs: el cálculo da bien
-    // el factor achicado, pero el <span> seguía mostrando el tamaño
-    // completo) — se aplica el tamaño DIRECTO sobre el nodo acá mismo,
-    // sin pasar por el estado de React, para que nunca dependa de que
-    // React decida repintar.
-    texto.style.fontSize = `${fontSize * finalFactor}px`;
-  }, [children, fontSize, padX, box.width, box.height, escala, remedirTick]);
+    registrar(id, { span: texto, fontSizeBase: fontSize, factor });
+  }, [id, registrar, children, fontSize, padX, box.width, box.height, escala, remedirTick]);
+  useEffect(() => () => quitar(id), [id, quitar]);
   return (
     <div
       ref={contenedorRef}
@@ -408,12 +426,17 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   // Grilla completa del bloque (ver comentario 27-dic en LineaH/LineaV):
   // una línea horizontal en cada borde de fila (encargado + cada puesto),
   // y las verticales que separan la columna de rótulo del área de valor.
+  // Los bordes EXTERIORES (izq/der) usan BORDE_COLS (el borde físico real
+  // de la hoja), no LABEL_COLS/ENCARGADO_COLS (esas son los límites de las
+  // CELDAS de dato, más angostos que el borde real — con eso el borde
+  // derecho quedaba ~50px corrido hacia adentro, dejando sin cerrar el
+  // cuadro en los bloques con fondo de color, AR Kids/AR Tweens).
   for (let r = header + 1; r <= row; r++) {
-    elems.push(<LineaH key={`h-${r}`} row={r} c1={LABEL_COLS[0]} c2={ENCARGADO_COLS[1]} />);
+    elems.push(<LineaH key={`h-${r}`} row={r} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />);
   }
-  elems.push(<LineaV key="v-izq" r1={header + 1} r2={row} col={LABEL_COLS[0]} />);
+  elems.push(<LineaV key="v-izq" r1={header + 1} r2={row} col={BORDE_COLS[0]} />);
   elems.push(<LineaV key="v-mid" r1={header + 1} r2={row} col={ENCARGADO_COLS[0]} />);
-  elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={ENCARGADO_COLS[1]} />);
+  elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={BORDE_COLS[1]} />);
   return <>{elems}</>;
 }
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
@@ -515,7 +538,33 @@ function FichaCompletaInner() {
     const obs = new ResizeObserver(medir);
     obs.observe(el);
     return () => obs.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // 27-dic, 3er aviso (voz): "letra estándar" — cada `Campo` reporta acá
+  // (sin aplicar nada él mismo) cuánto necesitaría achicarse; esta pasada
+  // corre DESPUÉS de todos ellos en el mismo commit de React (los efectos
+  // de los hijos siempre corren antes que los del padre), así que cuando
+  // llega acá ya están TODOS los reportes de esta vuelta — calcula el
+  // mínimo y lo aplica, el mismo número, a cada uno. Sin lista de
+  // dependencias: corre después de cada render, para no perderse ningún
+  // reporte nuevo (nombre que cambió, campus distinto, etc.).
+  const mapaFactoresRef = useRef(new Map<string, FactorRegistrado>());
+  const registrarFactor = useCallback((id: string, entry: FactorRegistrado) => {
+    mapaFactoresRef.current.set(id, entry);
+  }, []);
+  const quitarFactor = useCallback((id: string) => {
+    mapaFactoresRef.current.delete(id);
+  }, []);
+  useLayoutEffect(() => {
+    const entradas = Array.from(mapaFactoresRef.current.values());
+    if (entradas.length === 0) return;
+    const factorEstandar = Math.max(0.5, Math.min(...entradas.map((e) => e.factor)));
+    for (const e of entradas) {
+      e.span.style.fontSize = `${e.fontSizeBase * factorEstandar}px`;
+    }
+    // Sin lista de dependencias a propósito: debe correr después de
+    // CADA render, no solo al montar.
+  });
 
   // 15-dic, José (voz): el selector de "Administradores de Campus" de la
   // semana va ACÁ (donde se llena la ficha), no en "Mi perfil" — lo llena
@@ -869,7 +918,8 @@ function FichaCompletaInner() {
             />
             <EscalaCtx.Provider value={anchoFichaPx / TOTAL_W}>
             <RemedirCtx.Provider value={remedirTick}>
-            <LineasDomCtx.Provider value={anchoFichaPx < UMBRAL_LINEAS_DOM}>
+            <LineasDomCtx.Provider value={true}>
+            <RegistroFactorCtx.Provider value={{ registrar: registrarFactor, quitar: quitarFactor }}>
 
             {/* ── Cabecera: Fecha / Horario / Pastores / Administradores / Líderes ── */}
             <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
@@ -887,6 +937,24 @@ function FichaCompletaInner() {
             <Campo box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}>
               {vacio(c?.cabecera?.lider_voluntariado)}
             </Campo>
+            {/* 27-dic, José (voz): "donde dice Horario... Líderes de
+                Voluntarios, ahí también está cortado, la línea" — la
+                cabecera no tenía grilla DOM (solo los 6 bloques fijos la
+                tenían). Mismas líneas que ya usa BloqueOverlay, adaptadas
+                a que acá "Líderes" ocupa 2 filas fusionadas (no hay borde
+                horizontal entre pastoresRow y administradoresRow del lado
+                derecho). */}
+            <LineaH row={CABECERA.fechaRow} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />
+            <LineaH row={CABECERA.pastoresRow} c1={CABECERA.labelIzqCols[0]} c2={CABECERA.valorIzqCols[1]} />
+            <LineaH row={CABECERA.pastoresRow} c1={CABECERA.horarioLabelCols[0]} c2={CABECERA.horarioValorCols[1]} />
+            <LineaH row={CABECERA.administradoresRow} c1={CABECERA.labelIzqCols[0]} c2={CABECERA.valorIzqCols[1]} />
+            <LineaH row={CABECERA.cierreRow} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />
+            <LineaH row={CABECERA.cierreRow + 1} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />
+            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={BORDE_COLS[0]} />
+            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={CABECERA.labelIzqCols[1]} />
+            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={CABECERA.valorIzqCols[1]} />
+            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={CABECERA.horarioLabelCols[1]} />
+            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={BORDE_COLS[1]} />
 
             {/* "Administración" y cualquier otra área sin catálogo fijo
                 (areasLibres) NO tienen una fila confirmada en la hoja real
@@ -972,6 +1040,7 @@ function FichaCompletaInner() {
             <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol4_nombre)}
             </Campo>
+            </RegistroFactorCtx.Provider>
             </LineasDomCtx.Provider>
             </RemedirCtx.Provider>
             </EscalaCtx.Provider>
