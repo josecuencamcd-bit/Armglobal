@@ -158,6 +158,19 @@ const EscalaCtx = createContext(1);
  * de fondo termina de cargar y el contenedor ya tiene su alto real (ver
  * comentario 27-dic). */
 const RemedirCtx = createContext(0);
+/** 27-dic, 2do aviso de José el mismo día: con la grilla DOM (LineaH/
+ * LineaV) dibujada SIEMPRE, a ancho normal/escritorio se ve una línea
+ * "duplicada" — la línea de la imagen (que a ese ancho el navegador SÍ
+ * alcanza a mostrar bien) y la línea DOM caen un pixel o dos corridas
+ * entre sí (percentage vs. el pixel real donde quedó dibujada la línea
+ * al exportar/engrosar la imagen), y se ven dos líneas pegadas en vez de
+ * una. La imagen sola alcanza hasta ~530px de ancho de ficha; sólo por
+ * debajo de eso sus líneas se vuelven invisibles (ver LineaH/LineaV). Se
+ * dibuja la grilla DOM únicamente bajo ese umbral, para no duplicar nada
+ * arriba de él.
+ */
+const UMBRAL_LINEAS_DOM = 480;
+const LineasDomCtx = createContext(false);
 
 function usePx(pxEnAnchoReal: number): number {
   const escala = useContext(EscalaCtx);
@@ -208,7 +221,15 @@ function Campo({
     const cont = contenedorRef.current;
     const texto = textoRef.current;
     if (!cont || !texto) return;
-    texto.style.transform = "scale(1)";
+    // 27-dic (2do bug del mismo día): este efecto se repite varias veces
+    // (remedirTick sube con Montserrat, con el resize del contenedor, con
+    // la carga de la imagen...). La 2da vez que corre, el <span> ya está
+    // pintado con el fontSize ACHICADO de la vez anterior — medir
+    // scrollWidth ahí da un ancho más chico que el real, "entra" de
+    // sobra, factorAjuste vuelve a 1, y el texto se recorta de nuevo. Hay
+    // que medir siempre contra el tamaño NATURAL (sin achicar), nunca
+    // contra lo que esté pintado en ese momento.
+    texto.style.fontSize = `${fontSize}px`;
     const anchoDisponible = cont.clientWidth - padX * 2;
     const anchoNecesario = texto.scrollWidth;
     const altoDisponible = cont.clientHeight;
@@ -272,7 +293,9 @@ function Campo({
 // ya calculada con pctBox — un div nunca pierde su grosor al achicarse,
 // a diferencia de un pixel de una imagen.
 function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
+  const mostrar = useContext(LineasDomCtx);
   const box = pctBox(row, row, c1, c2);
+  if (!mostrar) return null;
   return (
     <div
       style={{
@@ -288,7 +311,9 @@ function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
   );
 }
 function LineaV({ r1, r2, col }: { r1: number; r2: number; col: number }) {
+  const mostrar = useContext(LineasDomCtx);
   const box = pctBox(r1, r2, col, col);
+  if (!mostrar) return null;
   return (
     <div
       style={{
@@ -837,6 +862,7 @@ function FichaCompletaInner() {
             />
             <EscalaCtx.Provider value={anchoFichaPx / TOTAL_W}>
             <RemedirCtx.Provider value={remedirTick}>
+            <LineasDomCtx.Provider value={anchoFichaPx < UMBRAL_LINEAS_DOM}>
 
             {/* ── Cabecera: Fecha / Horario / Pastores / Administradores / Líderes ── */}
             <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
@@ -939,6 +965,7 @@ function FichaCompletaInner() {
             <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol4_nombre)}
             </Campo>
+            </LineasDomCtx.Provider>
             </RemedirCtx.Provider>
             </EscalaCtx.Provider>
           </div>
