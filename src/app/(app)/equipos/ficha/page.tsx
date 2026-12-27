@@ -421,26 +421,20 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
       row += 1;
     }
   }
-  // 27-dic, 5to aviso de José: reforzar TODA la grilla duplicaba el
-  // borde que la imagen real ya trae (líneas "de más"/dobladas) —
-  // se sacó. 27-dic, 6to aviso (foto marcada con rojo): el borde
-  // DERECHO falta en TODO el documento, no solo en Kids/Tweens como se
-  // pensó — se restaura para los 6 bloques. La línea entre "ENCARGADO
-  // DE ÁREA" y la primera fila de puestos (Conexión) también se
-  // mantiene. El resto (izquierda, divisor medio, horizontales
-  // internas) sigue a cargo solo de la imagen, que ahí sí es correcta.
-  // 27-dic, 7mo aviso (voz): "sale una línea que está fuera de los
-  // marcos" en el encargado, en todos los bloques — BORDE_COLS[0] (col
-  // 1) es el borde EXTERIOR real de toda la hoja exportada, no el
-  // borde izquierdo de esta fila interna; es más ancho que la celda
-  // real (confirmado a ojo: la línea sobresalía del marco por la
-  // izquierda en los 6 bloques). El lado izquierdo de este divisor
-  // interno debe alinearse con LABEL_COLS[0], igual que el resto de
-  // las celdas de la fila (encargado/puestos), no con el borde
-  // exterior. El lado derecho sí se mantiene en BORDE_COLS[1] (ese
-  // closing fue el que se confirmó correcto el 6to aviso).
+  // 27-dic, 8vo aviso (voz, muy insistente — "cada cuadro debe tener
+  // sus líneas completas", "en muchos cuadros colocaste doble línea"):
+  // se midió PIXEL POR PIXEL (script sobre ficha-plantilla.png, no a
+  // ojo) la franja vertical a la derecha de los 6 bloques — el borde
+  // derecho real de la imagen YA está presente y completo en el 100%
+  // de las filas de los 6 bloques (y de la cabecera). El diagnóstico
+  // del 6to aviso ("falta en todo el documento") fue un error: la
+  // línea v-der que se agregó ahí duplicaba un borde que la imagen
+  // siempre tuvo. Se saca esa línea; el borde derecho queda 100% a
+  // cargo de la imagen, igual que el resto de la grilla. Solo se
+  // mantiene el divisor horizontal entre "ENCARGADO DE ÁREA" y el
+  // primer puesto (esa sí es una línea real y débil en la imagen,
+  // confirmada por el mismo método).
   elems.push(<LineaH key="h-encargado" row={header + 2} c1={LABEL_COLS[0]} c2={BORDE_COLS[1]} />);
-  elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={BORDE_COLS[1]} />);
   return <>{elems}</>;
 }
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
@@ -942,12 +936,12 @@ function FichaCompletaInner() {
               {vacio(c?.cabecera?.lider_voluntariado)}
             </Campo>
             {/* 27-dic, José (voz): línea entre Horario y Líderes de
-                Voluntarios, débil en la imagen real. 27-dic, 6to aviso
-                (foto marcada con rojo): el borde DERECHO de toda la
-                ficha (incluida la cabecera) también falta en la
-                imagen — se restaura acá igual que en BloqueOverlay. */}
+                Voluntarios, débil en la imagen real — se mantiene.
+                27-dic, 8vo aviso: el borde DERECHO de la cabecera
+                también se midió pixel por pixel y SÍ está completo en
+                la imagen (100% de las filas) — la línea agregada acá
+                duplicaba ese borde; se saca. */}
             <LineaH row={CABECERA.pastoresRow} c1={CABECERA.horarioLabelCols[0]} c2={CABECERA.horarioValorCols[1]} />
-            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={BORDE_COLS[1]} />
 
             {/* "Administración" y cualquier otra área sin catálogo fijo
                 (areasLibres) NO tienen una fila confirmada en la hoja real
