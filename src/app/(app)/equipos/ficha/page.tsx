@@ -429,7 +429,17 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   // DE ÁREA" y la primera fila de puestos (Conexión) también se
   // mantiene. El resto (izquierda, divisor medio, horizontales
   // internas) sigue a cargo solo de la imagen, que ahí sí es correcta.
-  elems.push(<LineaH key="h-encargado" row={header + 2} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />);
+  // 27-dic, 7mo aviso (voz): "sale una línea que está fuera de los
+  // marcos" en el encargado, en todos los bloques — BORDE_COLS[0] (col
+  // 1) es el borde EXTERIOR real de toda la hoja exportada, no el
+  // borde izquierdo de esta fila interna; es más ancho que la celda
+  // real (confirmado a ojo: la línea sobresalía del marco por la
+  // izquierda en los 6 bloques). El lado izquierdo de este divisor
+  // interno debe alinearse con LABEL_COLS[0], igual que el resto de
+  // las celdas de la fila (encargado/puestos), no con el borde
+  // exterior. El lado derecho sí se mantiene en BORDE_COLS[1] (ese
+  // closing fue el que se confirmó correcto el 6to aviso).
+  elems.push(<LineaH key="h-encargado" row={header + 2} c1={LABEL_COLS[0]} c2={BORDE_COLS[1]} />);
   elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={BORDE_COLS[1]} />);
   return <>{elems}</>;
 }
