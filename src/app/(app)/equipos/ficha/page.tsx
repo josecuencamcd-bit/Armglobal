@@ -422,19 +422,15 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
     }
   }
   // 27-dic, 5to aviso de José: reforzar TODA la grilla duplicaba el
-  // borde que la imagen real ya trae (líneas "de más"/dobladas). José
-  // confirmó con fotos que el borde de la imagen es correcto en el
-  // resto del bloque — así que acá SOLO se refuerza con DOM lo
-  // puntualmente confirmado como débil en la imagen: la línea entre
-  // "ENCARGADO DE ÁREA" y la primera fila de puestos (reportada
-  // "imperceptible" en Equipo Conexión), y el borde derecho real en los
-  // bloques con fondo de color (Kids/Tweens, con BORDE_COLS, no
-  // ENCARGADO_COLS — ver nota de ficha-coords.ts). Todo lo demás queda
-  // solo a cargo de la imagen.
+  // borde que la imagen real ya trae (líneas "de más"/dobladas) —
+  // se sacó. 27-dic, 6to aviso (foto marcada con rojo): el borde
+  // DERECHO falta en TODO el documento, no solo en Kids/Tweens como se
+  // pensó — se restaura para los 6 bloques. La línea entre "ENCARGADO
+  // DE ÁREA" y la primera fila de puestos (Conexión) también se
+  // mantiene. El resto (izquierda, divisor medio, horizontales
+  // internas) sigue a cargo solo de la imagen, que ahí sí es correcta.
   elems.push(<LineaH key="h-encargado" row={header + 2} c1={BORDE_COLS[0]} c2={BORDE_COLS[1]} />);
-  if (bloqueNombre === "AR Kids" || bloqueNombre === "AR Tweens") {
-    elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={BORDE_COLS[1]} />);
-  }
+  elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={BORDE_COLS[1]} />);
   return <>{elems}</>;
 }
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
@@ -935,13 +931,13 @@ function FichaCompletaInner() {
             <Campo box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}>
               {vacio(c?.cabecera?.lider_voluntariado)}
             </Campo>
-            {/* 27-dic, José (voz): "donde dice Horario... Líderes de
-                Voluntarios, ahí también está cortado, la línea" — ese
-                único borde (lado derecho, entre Horario y Líderes de
-                Voluntarios) es el confirmado débil en la imagen real.
-                27-dic, 5to aviso: el resto de la grilla de la cabecera
-                SÍ la trae bien la imagen — se saca para no duplicarla. */}
+            {/* 27-dic, José (voz): línea entre Horario y Líderes de
+                Voluntarios, débil en la imagen real. 27-dic, 6to aviso
+                (foto marcada con rojo): el borde DERECHO de toda la
+                ficha (incluida la cabecera) también falta en la
+                imagen — se restaura acá igual que en BloqueOverlay. */}
             <LineaH row={CABECERA.pastoresRow} c1={CABECERA.horarioLabelCols[0]} c2={CABECERA.horarioValorCols[1]} />
+            <LineaV r1={CABECERA.fechaRow} r2={CABECERA.cierreRow + 1} col={BORDE_COLS[1]} />
 
             {/* "Administración" y cualquier otra área sin catálogo fijo
                 (areasLibres) NO tienen una fila confirmada en la hoja real
