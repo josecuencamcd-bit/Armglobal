@@ -216,7 +216,6 @@ function Campo({
   // recuadro lo recorta (overflow:hidden), un texto que casi no entra se
   // ve pegado/encimado con la fila de arriba. Se agrega el mismo ajuste
   // mirando el ALTO disponible, no solo el ancho.
-  const [factorAjuste, setFactorAjuste] = useState(1);
   useLayoutEffect(() => {
     const cont = contenedorRef.current;
     const texto = textoRef.current;
@@ -242,10 +241,14 @@ function Campo({
       factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
     }
     const finalFactor = Math.max(0.5, factor);
-    if (typeof window !== "undefined" && (window as any).__debugCampo) {
-      console.log("[Campo]", JSON.stringify(children).slice(0, 40), { anchoDisponible, anchoNecesario, altoDisponible, altoNecesario, factor: finalFactor, remedirTick });
-    }
-    setFactorAjuste(finalFactor);
+    // 27-dic (3er intento, mismo día): guardar el factor en un useState y
+    // dejar que React lo pinte en el próximo render no estaba
+    // funcionando en producción (confirmado con logs: el cálculo da bien
+    // el factor achicado, pero el <span> seguía mostrando el tamaño
+    // completo) — se aplica el tamaño DIRECTO sobre el nodo acá mismo,
+    // sin pasar por el estado de React, para que nunca dependa de que
+    // React decida repintar.
+    texto.style.fontSize = `${fontSize * finalFactor}px`;
   }, [children, fontSize, padX, box.width, box.height, escala, remedirTick]);
   return (
     <div
@@ -273,7 +276,7 @@ function Campo({
         style={{
           fontWeight: 700,
           color: "#1a1a1a",
-          fontSize: `${fontSize * factorAjuste}px`,
+          fontSize: `${fontSize}px`,
           lineHeight: 1.1,
           whiteSpace: "nowrap",
         }}
