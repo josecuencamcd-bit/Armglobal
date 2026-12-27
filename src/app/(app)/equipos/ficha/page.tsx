@@ -132,6 +132,7 @@ import {
   COLS_WIDE2,
   COLS_NARROW4,
   ENCARGADO_COLS,
+  LABEL_COLS,
   BLOQUE_ROWS,
   CABECERA,
   PIE,
@@ -152,9 +153,11 @@ const FICHA_IMG = "/ficha-plantilla.png";
  * contexto — un cálculo de JS liviano, en vez de cientos de unidades
  * `cqw` recalculándose solas. */
 const EscalaCtx = createContext(1);
-/** Sube cada vez que Montserrat termina de cargar — obliga a los `Campo`
- * a re-medir su texto con la tipografía real (ver comentario 27-dic). */
-const FontsListosCtx = createContext(0);
+/** Sube cuando hay que re-medir todos los `Campo` con datos ya
+ * definitivos: cuando Montserrat termina de cargar, y cuando la imagen
+ * de fondo termina de cargar y el contenedor ya tiene su alto real (ver
+ * comentario 27-dic). */
+const RemedirCtx = createContext(0);
 
 function usePx(pxEnAnchoReal: number): number {
   const escala = useContext(EscalaCtx);
@@ -178,7 +181,7 @@ function Campo({
   size?: number;
 }) {
   const escala = useContext(EscalaCtx);
-  const fontsListos = useContext(FontsListosCtx);
+  const remedirTick = useContext(RemedirCtx);
   const fontSize = usePx(size);
   const padX = usePx(2);
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -218,7 +221,7 @@ function Campo({
       factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
     }
     setFactorAjuste(Math.max(0.5, factor));
-  }, [children, fontSize, padX, box.width, box.height, escala, fontsListos]);
+  }, [children, fontSize, padX, box.width, box.height, escala, remedirTick]);
   return (
     <div
       ref={contenedorRef}
@@ -256,6 +259,51 @@ function Campo({
   );
 }
 
+// 27-dic, José: "hay vario lugares que no estan las lineas completadas"
+// — varias líneas internas de la grilla (entre "Ingreso auditorio 1" y
+// "2", entre los puestos de cada área, etc.) SÍ están en la imagen real
+// a resolución completa (se revisó pixel a pixel), pero al achicar la
+// imagen para que entre completa en una pantalla de celular, esas
+// líneas de 1-2px quedan demasiado finas para el navegador y
+// desaparecen — un problema de la imagen RASTER al achicarse, no de los
+// datos. Engrosarlas más en la imagen no alcanza sin also engrosar la
+// letra (ya se probó y José lo rechazó, 19-dic). La solución robusta:
+// dibujar esas líneas con DOM (no con la imagen), en la posición exacta
+// ya calculada con pctBox — un div nunca pierde su grosor al achicarse,
+// a diferencia de un pixel de una imagen.
+function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
+  const box = pctBox(row, row, c1, c2);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: `${box.top}%`,
+        left: `${box.left}%`,
+        width: `${box.width}%`,
+        height: 0,
+        borderTop: "1.5px solid #1a1a1a",
+        pointerEvents: "none",
+      }}
+    />
+  );
+}
+function LineaV({ r1, r2, col }: { r1: number; r2: number; col: number }) {
+  const box = pctBox(r1, r2, col, col);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: `${box.top}%`,
+        left: `${box.left}%`,
+        width: 0,
+        height: `${box.height}%`,
+        borderLeft: "1.5px solid #1a1a1a",
+        pointerEvents: "none",
+      }}
+    />
+  );
+}
+
 /** Los nombres de un puesto, sobrepuestos en la fila `row` — 2 columnas
  * anchas o 4 angostas, igual que la planilla real (ver COLS_WIDE2 /
  * COLS_NARROW4 en ficha-coords.ts). */
@@ -266,6 +314,10 @@ function FilaNombres({ row, cols, nombres }: { row: number; cols: [number, numbe
         <Campo key={i} box={pctBox(row, row + 1, c[0], c[1])}>
           {nombres[i] ?? ""}
         </Campo>
+      ))}
+      {/* divisores entre columnas (p.ej. "Lucho" | "Pedro") — ver LineaV */}
+      {cols.slice(0, -1).map((c, i) => (
+        <LineaV key={`div-${i}`} r1={row} r2={row + 1} col={c[1]} />
       ))}
     </>
   );
@@ -289,14 +341,12 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   for (const p of puestos) {
     if (p.agrupa === 1) {
       // Acomodadores: una fila por persona, nombre solo en la 1ª columna
-      // ancha (la 2ª queda en blanco, igual que en la hoja real).
+      // ancha (la 2ª queda en blanco, igual que en la hoja real). Se usa
+      // FilaNombres (en vez de un Campo suelto) para que también dibuje
+      // el divisor entre las dos columnas anchas, igual que las demás filas.
       const filas = p.filasFijas ?? 1;
       for (let i = 0; i < filas; i++) {
-        elems.push(
-          <Campo key={`${p.puesto}-${i}`} box={pctBox(row, row + 1, COLS_WIDE2[0][0], COLS_WIDE2[0][1])}>
-            {p.nombres[i] ?? ""}
-          </Campo>
-        );
+        elems.push(<FilaNombres key={`${p.puesto}-${i}`} row={row} cols={COLS_WIDE2} nombres={[p.nombres[i] ?? ""]} />);
         row += 1;
       }
     } else if ((p.filasFijas ?? 1) > 1) {
@@ -323,6 +373,15 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
       row += 1;
     }
   }
+  // Grilla completa del bloque (ver comentario 27-dic en LineaH/LineaV):
+  // una línea horizontal en cada borde de fila (encargado + cada puesto),
+  // y las verticales que separan la columna de rótulo del área de valor.
+  for (let r = header + 1; r <= row; r++) {
+    elems.push(<LineaH key={`h-${r}`} row={r} c1={LABEL_COLS[0]} c2={ENCARGADO_COLS[1]} />);
+  }
+  elems.push(<LineaV key="v-izq" r1={header + 1} r2={row} col={LABEL_COLS[0]} />);
+  elems.push(<LineaV key="v-mid" r1={header + 1} r2={row} col={ENCARGADO_COLS[0]} />);
+  elems.push(<LineaV key="v-der" r1={header + 1} r2={row} col={ENCARGADO_COLS[1]} />);
   return <>{elems}</>;
 }
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
@@ -391,26 +450,39 @@ function FichaCompletaInner() {
   // a medir UNA vez el ancho real en px con ResizeObserver y repartirlo a
   // cada celda por contexto (ver EscalaCtx) — mismo resultado visual, con
   // mucho menos trabajo para el navegador.
+  // 27-dic: el auto-ajuste de cada nombre mide el ancho/alto real del
+  // texto apenas se pinta — pero si Montserrat (Google Fonts) todavía no
+  // cargó en ese instante, mide con la tipografía de reemplazo del
+  // navegador (otro ancho) y el cálculo queda mal. Además, el recuadro de
+  // CADA celda es un % de alto del contenedor, cuya altura real la pone la
+  // imagen de fondo recién cuando termina de cargar — antes de eso el
+  // contenedor mide 0 de alto, el chequeo de alto se salta (ver Campo) y
+  // el tamaño queda sin achicar aunque la fila real sea angosta (así se
+  // vio "Conexión" pisado contra la línea de arriba). Se vuelve a medir
+  // todo cuando (a) la tipografía real ya cargó y (b) la imagen de fondo
+  // ya cargó y el contenedor tiene su alto final.
+  const [remedirTick, setRemedirTick] = useState(0);
+  useEffect(() => {
+    if (typeof document === "undefined" || !("fonts" in document)) return;
+    document.fonts.ready.then(() => setRemedirTick((n) => n + 1));
+  }, []);
   const fichaWrapRef = useRef<HTMLDivElement>(null);
   const [anchoFichaPx, setAnchoFichaPx] = useState(ANCHO_FICHA_REAL);
   useEffect(() => {
     const el = fichaWrapRef.current;
     if (!el) return;
-    const medir = () => setAnchoFichaPx(el.offsetWidth || ANCHO_FICHA_REAL);
+    const medir = () => {
+      setAnchoFichaPx(el.offsetWidth || ANCHO_FICHA_REAL);
+      // el ResizeObserver también dispara cuando cambia el ALTO del
+      // contenedor (p.ej. cuando la imagen de fondo termina de cargar y
+      // deja de medir 0) — se aprovecha para forzar que cada Campo
+      // re-mida su propio alto disponible (ver RemedirCtx).
+      setRemedirTick((n) => n + 1);
+    };
     medir();
     const obs = new ResizeObserver(medir);
     obs.observe(el);
     return () => obs.disconnect();
-  }, []);
-  // 27-dic: el auto-ajuste de cada nombre mide el ancho/alto real del
-  // texto apenas se pinta — pero si Montserrat (Google Fonts) todavía no
-  // cargó en ese instante, mide con la tipografía de reemplazo del
-  // navegador (otro ancho) y el cálculo queda mal. Se vuelve a medir todo
-  // una vez que la tipografía real ya está lista.
-  const [fontsListos, setFontsListos] = useState(0);
-  useEffect(() => {
-    if (typeof document === "undefined" || !("fonts" in document)) return;
-    document.fonts.ready.then(() => setFontsListos((n) => n + 1));
   }, []);
 
   // 15-dic, José (voz): el selector de "Administradores de Campus" de la
@@ -757,9 +829,14 @@ function FichaCompletaInner() {
               fontFamily: MONTSERRAT_FONT_FAMILY,
             }}
           >
-            <img src="/ficha-plantilla.png" alt="Ficha de voluntarios — planilla real" style={{ width: "100%", display: "block" }} />
+            <img
+              src="/ficha-plantilla.png"
+              alt="Ficha de voluntarios — planilla real"
+              style={{ width: "100%", display: "block" }}
+              onLoad={() => setRemedirTick((n) => n + 1)}
+            />
             <EscalaCtx.Provider value={anchoFichaPx / TOTAL_W}>
-            <FontsListosCtx.Provider value={fontsListos}>
+            <RemedirCtx.Provider value={remedirTick}>
 
             {/* ── Cabecera: Fecha / Horario / Pastores / Administradores / Líderes ── */}
             <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
@@ -862,7 +939,7 @@ function FichaCompletaInner() {
             <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol4_nombre)}
             </Campo>
-            </FontsListosCtx.Provider>
+            </RemedirCtx.Provider>
             </EscalaCtx.Provider>
           </div>
 
