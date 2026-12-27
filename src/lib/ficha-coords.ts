@@ -113,8 +113,8 @@ export const BLOQUE_ROWS: Record<string, { header: number }> = {
   "Galería Central": { header: 19 },
   "Equipo Conexión": { header: 25 },
   "Sala de Bebés": { header: 29 },
-  "AR Kids": { header: 35 },
-  "AR Tweens": { header: 39 },
+  "AR Kids": { header: 36 },
+  "AR Tweens": { header: 40 },
 };
 
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
@@ -146,12 +146,12 @@ export const CABECERA = {
 export const PIE = {
   predicadorRow: 47,
   siembraRow: 48,
-  produccionHeaderRow: 50,
-  productorGeneralRow: 51,
-  encargadosTecnicosRow: 52,
-  productorResponsableRow: 53,
-  vol4Row: 54,
-  cierreRow: 55,
+  produccionHeaderRow: 51,
+  productorGeneralRow: 52,
+  encargadosTecnicosRow: 53,
+  productorResponsableRow: 54,
+  vol4Row: 55,
+  cierreRow: 56,
   // Predicador/Siembra/Producción (columna izquierda del pie)
   labelIzqCols: [3, 8] as [number, number],
   // Predicador/Siembra usan un valor más ancho (sin "Case/Punto de
