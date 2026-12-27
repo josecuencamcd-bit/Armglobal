@@ -152,6 +152,9 @@ const FICHA_IMG = "/ficha-plantilla.png";
  * contexto — un cálculo de JS liviano, en vez de cientos de unidades
  * `cqw` recalculándose solas. */
 const EscalaCtx = createContext(1);
+/** Sube cada vez que Montserrat termina de cargar — obliga a los `Campo`
+ * a re-medir su texto con la tipografía real (ver comentario 27-dic). */
+const FontsListosCtx = createContext(0);
 
 function usePx(pxEnAnchoReal: number): number {
   const escala = useContext(EscalaCtx);
@@ -175,6 +178,7 @@ function Campo({
   size?: number;
 }) {
   const escala = useContext(EscalaCtx);
+  const fontsListos = useContext(FontsListosCtx);
   const fontSize = usePx(size);
   const padX = usePx(2);
   const contenedorRef = useRef<HTMLDivElement>(null);
@@ -186,20 +190,35 @@ function Campo({
   // y se achica SOLO si no entra — igual que el auto-ajuste de Google
   // Sheets — para que un nombre corto se vea grande y uno largo se vea
   // chico pero completo, nunca cortado.
+  //
+  // Mismo día, José mandó foto de "Equipo Conexión": el nombre del
+  // encargado se veía "pisado" contra el título de arriba, como si le
+  // faltara la línea de separación. No era la imagen (se revisó pixel a
+  // pixel, la línea está ahí) ni el ancho — era el ALTO: en una fila bien
+  // angosta, el texto (tamaño fijo en sheet-units) terminaba más alto que
+  // su propia fila una vez convertido a píxeles de pantalla, y aunque el
+  // recuadro lo recorta (overflow:hidden), un texto que casi no entra se
+  // ve pegado/encimado con la fila de arriba. Se agrega el mismo ajuste
+  // mirando el ALTO disponible, no solo el ancho.
   const [factorAjuste, setFactorAjuste] = useState(1);
   useLayoutEffect(() => {
     const cont = contenedorRef.current;
     const texto = textoRef.current;
     if (!cont || !texto) return;
     texto.style.transform = "scale(1)";
-    const disponible = cont.clientWidth - padX * 2;
-    const necesario = texto.scrollWidth;
-    if (disponible > 0 && necesario > disponible) {
-      setFactorAjuste(Math.max(0.5, (disponible / necesario) * 0.97));
-    } else {
-      setFactorAjuste(1);
+    const anchoDisponible = cont.clientWidth - padX * 2;
+    const anchoNecesario = texto.scrollWidth;
+    const altoDisponible = cont.clientHeight;
+    const altoNecesario = texto.scrollHeight;
+    let factor = 1;
+    if (anchoDisponible > 0 && anchoNecesario > anchoDisponible) {
+      factor = Math.min(factor, (anchoDisponible / anchoNecesario) * 0.97);
     }
-  }, [children, fontSize, padX, box.width, escala]);
+    if (altoDisponible > 0 && altoNecesario > altoDisponible) {
+      factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
+    }
+    setFactorAjuste(Math.max(0.5, factor));
+  }, [children, fontSize, padX, box.width, box.height, escala, fontsListos]);
   return (
     <div
       ref={contenedorRef}
@@ -382,6 +401,16 @@ function FichaCompletaInner() {
     const obs = new ResizeObserver(medir);
     obs.observe(el);
     return () => obs.disconnect();
+  }, []);
+  // 27-dic: el auto-ajuste de cada nombre mide el ancho/alto real del
+  // texto apenas se pinta — pero si Montserrat (Google Fonts) todavía no
+  // cargó en ese instante, mide con la tipografía de reemplazo del
+  // navegador (otro ancho) y el cálculo queda mal. Se vuelve a medir todo
+  // una vez que la tipografía real ya está lista.
+  const [fontsListos, setFontsListos] = useState(0);
+  useEffect(() => {
+    if (typeof document === "undefined" || !("fonts" in document)) return;
+    document.fonts.ready.then(() => setFontsListos((n) => n + 1));
   }, []);
 
   // 15-dic, José (voz): el selector de "Administradores de Campus" de la
@@ -730,6 +759,7 @@ function FichaCompletaInner() {
           >
             <img src="/ficha-plantilla.png" alt="Ficha de voluntarios — planilla real" style={{ width: "100%", display: "block" }} />
             <EscalaCtx.Provider value={anchoFichaPx / TOTAL_W}>
+            <FontsListosCtx.Provider value={fontsListos}>
 
             {/* ── Cabecera: Fecha / Horario / Pastores / Administradores / Líderes ── */}
             <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
@@ -832,6 +862,7 @@ function FichaCompletaInner() {
             <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol4_nombre)}
             </Campo>
+            </FontsListosCtx.Provider>
             </EscalaCtx.Provider>
           </div>
 
