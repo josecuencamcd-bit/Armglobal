@@ -71,26 +71,40 @@ export default function SoportePage() {
     await cargar();
   }
 
-  async function verComo(perfilId: string, nombre: string) {
-    if (!confirm(`¿Entrar a la app como ${nombre}? Lo que registres desde ahí va a quedar guardado a su nombre.`)) return;
+  // 28-dic, José (voz): "la selecciono y no hace nada / se queda pegado" —
+  // window.confirm() queda bloqueado/sin respuesta en algunos navegadores
+  // móviles (sobre todo en modo "agregado a inicio"/PWA), así que el click
+  // nunca pasaba del confirm(). Se reemplaza por una confirmación propia
+  // (ver JSX más abajo), y el fetch queda en try/finally para que el botón
+  // nunca quede pegado en "Entrando…" si la red falla.
+  const [confirmandoVerComo, setConfirmandoVerComo] = useState<string | null>(null);
+
+  async function verComo(perfilId: string) {
+    setConfirmandoVerComo(null);
     setEntrando(perfilId);
-    const res = await fetch("/api/admin/impersonar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ perfilId }),
-    });
-    const json = await res.json();
-    setEntrando(null);
-    if (!json.ok) { setError(json.error); return; }
-    // 28-dic, José (voz, bug recurrente): router.push+refresh NO vuelve a
-    // montar el layout de (app) (sigue siendo la misma navegación dentro
-    // del mismo layout), así que el useEffect que revisa si hay "vista
-    // como X" activa (AppLayout, src/app/(app)/layout.tsx) nunca se
-    // volvía a ejecutar — la "franja amarilla" para salir no aparecía
-    // aunque la impersonación sí quedaba activa en la base de datos.
-    // Recarga completa (como ya hacía salirDeLaVista) para que el layout
-    // se monte de nuevo y la detecte.
-    window.location.href = "/inicio";
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/impersonar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ perfilId }),
+      });
+      const json = await res.json();
+      if (!json.ok) { setError(json.error); return; }
+      // 28-dic, José (voz, bug recurrente): router.push+refresh NO vuelve a
+      // montar el layout de (app) (sigue siendo la misma navegación dentro
+      // del mismo layout), así que el useEffect que revisa si hay "vista
+      // como X" activa (AppLayout, src/app/(app)/layout.tsx) nunca se
+      // volvía a ejecutar — la "franja amarilla" para salir no aparecía
+      // aunque la impersonación sí quedaba activa en la base de datos.
+      // Recarga completa (como ya hacía salirDeLaVista) para que el layout
+      // se monte de nuevo y la detecte.
+      window.location.href = "/inicio";
+    } catch {
+      setError("No se pudo entrar — revisa tu conexión e intenta de nuevo.");
+    } finally {
+      setEntrando(null);
+    }
   }
 
   useEffect(() => {
@@ -152,9 +166,19 @@ export default function SoportePage() {
               <small>{a.correo}</small>
               {a.mensaje && <small>Dice: {a.mensaje}</small>}
             </div>
-            <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
-              {a.perfil_id && (
-                <button className="boton-secundario" style={{ padding: "6px 10px", fontSize: "0.82rem" }} disabled={entrando === a.perfil_id} onClick={() => verComo(a.perfil_id!, a.nombre ?? a.correo)}>
+            <div style={{ display: "flex", gap: 6, flexShrink: 0, flexWrap: "wrap", alignItems: "center" }}>
+              {a.perfil_id && confirmandoVerComo === a.perfil_id && (
+                <>
+                  <button className="boton" style={{ padding: "6px 10px", fontSize: "0.82rem" }} disabled={entrando === a.perfil_id} onClick={() => verComo(a.perfil_id!)}>
+                    {entrando === a.perfil_id ? "Entrando…" : "Sí, entrar"}
+                  </button>
+                  <button className="boton-secundario" style={{ padding: "6px 10px", fontSize: "0.82rem" }} onClick={() => setConfirmandoVerComo(null)}>
+                    Cancelar
+                  </button>
+                </>
+              )}
+              {a.perfil_id && confirmandoVerComo !== a.perfil_id && (
+                <button className="boton-secundario" style={{ padding: "6px 10px", fontSize: "0.82rem" }} onClick={() => setConfirmandoVerComo(a.perfil_id!)}>
                   👁 Ver como
                 </button>
               )}

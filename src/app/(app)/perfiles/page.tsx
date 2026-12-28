@@ -48,6 +48,13 @@ export default function PerfilesPage() {
   const [abierto, setAbierto] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [entrando, setEntrando] = useState<string | null>(null);
+  // 28-dic, José (voz): "la selecciono y no hace nada / se queda pegado" —
+  // window.confirm() queda bloqueado/sin respuesta en algunos navegadores
+  // móviles (sobre todo en modo "agregado a inicio"/PWA), así que el click
+  // nunca pasaba del confirm() ni llegaba a llamar a la API. Reemplazado
+  // por una confirmación propia (un segundo botón "Sí, entrar"), que no
+  // depende de un diálogo nativo del navegador.
+  const [confirmandoVerComo, setConfirmandoVerComo] = useState<string | null>(null);
   const [nombresMod, setNombresMod] = useState<Record<string, string>>({});
   const [mostrarNombres, setMostrarNombres] = useState(false);
 
@@ -98,21 +105,29 @@ export default function PerfilesPage() {
     setPerfiles((prev) => prev?.map((p) => (p.id === id ? { ...p, ...json.data } : p)) ?? null);
   }
 
-  async function verComo(id: string, nombre: string) {
-    if (!confirm(`¿Entrar a la app como ${nombre}? Lo que registres desde ahí va a quedar guardado a su nombre.`)) return;
+  async function verComo(id: string) {
+    setConfirmandoVerComo(null);
     setEntrando(id);
-    const res = await fetch("/api/admin/impersonar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ perfilId: id }),
-    });
-    const json = await res.json();
-    setEntrando(null);
-    if (!json.ok) { setError(json.error); return; }
-    // 28-dic, José (voz, bug recurrente): mismo fix que en /soporte — ver
-    // ese comentario. router.push+refresh no remonta el layout de (app),
-    // así que la "franja amarilla" para salir no llegaba a aparecer.
-    window.location.href = "/inicio";
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/impersonar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ perfilId: id }),
+      });
+      const json = await res.json();
+      if (!json.ok) { setError(json.error); return; }
+      // 28-dic, José (voz, bug recurrente): mismo fix que en /soporte — ver
+      // ese comentario. router.push+refresh no remonta el layout de (app),
+      // así que la "franja amarilla" para salir no llegaba a aparecer.
+      window.location.href = "/inicio";
+    } catch {
+      setError("No se pudo entrar — revisa tu conexión e intenta de nuevo.");
+    } finally {
+      // Si window.location.href funcionó la página ya está navegando, pero
+      // si falló (fetch/red) el botón no debe quedar pegado en "Entrando…".
+      setEntrando(null);
+    }
   }
 
   async function guardarModulosPersona(id: string, modulos_on: string[], modulos_off: string[]) {
@@ -305,14 +320,27 @@ export default function PerfilesPage() {
                 </select>
               </div>
 
-              <button
-                className="boton-secundario"
-                style={{ marginBottom: 14 }}
-                disabled={entrando === p.id}
-                onClick={() => verComo(p.id, p.nombre)}
-              >
-                {entrando === p.id ? "Entrando…" : `Ver la app como ${p.nombre.split(" ")[0]}`}
-              </button>
+              {confirmandoVerComo === p.id ? (
+                <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14, flexWrap: "wrap" }}>
+                  <span className="muted" style={{ fontSize: "0.82rem" }}>
+                    ¿Entrar como {p.nombre}? Lo que registres queda a su nombre.
+                  </span>
+                  <button className="boton" style={{ width: "auto", padding: "6px 12px" }} disabled={entrando === p.id} onClick={() => verComo(p.id)}>
+                    {entrando === p.id ? "Entrando…" : "Sí, entrar"}
+                  </button>
+                  <button className="boton-secundario" style={{ width: "auto", padding: "6px 12px" }} onClick={() => setConfirmandoVerComo(null)}>
+                    Cancelar
+                  </button>
+                </div>
+              ) : (
+                <button
+                  className="boton-secundario"
+                  style={{ marginBottom: 14 }}
+                  onClick={() => setConfirmandoVerComo(p.id)}
+                >
+                  {`Ver la app como ${p.nombre.split(" ")[0]}`}
+                </button>
+              )}
 
               <p className="label">Módulos (aparte de su perfil)</p>
               <p className="eco-sub" style={{ margin: "0 0 8px" }}>
