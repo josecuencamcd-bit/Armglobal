@@ -1026,10 +1026,15 @@ function FichaCompletaInner() {
               ))}
 
             {/* ── Pie: Predicador / Siembra+Despedida / Stand Oración ── */}
-            <Campo box={pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1])} align="left" size={10}>
+            {/* 28-dic, José: "centres los nombres dentro de cada cuadro sin mover nada más" —
+                estos dos campos traían align="left" a diferencia de TODOS los demás de la ficha
+                (confirmado en vivo: justifyContent:flex-start vs center en el resto), por eso
+                quedaban pegados a la izquierda. Se quita el align="left" para que usen el
+                centrado por defecto de Campo, igual que el resto de la planilla. */}
+            <Campo box={pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1])} size={10}>
               {vacio(c?.predicador)}
             </Campo>
-            <Campo box={pctBox(PIE.siembraRow, PIE.siembraRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1])} align="left" size={10}>
+            <Campo box={pctBox(PIE.siembraRow, PIE.siembraRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1])} size={10}>
               {vacio(c?.siembra)} / {vacio(c?.despedida)}
             </Campo>
             {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (
