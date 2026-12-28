@@ -134,20 +134,21 @@ export const BLOQUE_ROWS: Record<string, { header: number }> = {
  * con pctBox() para Sala de Bebés en adelante queda sistemáticamente
  * más arriba de lo que debería.
  *
- * En vez de seguir ajustando a ojo, se midió PIXEL POR PIXEL (líneas de
- * borde reales detectadas en ficha-plantilla-v4.png, 2192px de alto) el
- * tope y el piso exactos de la fila ENCARGADO DE ÁREA de los 6 bloques,
- * y se usan esos porcentajes directos — ya no pctBox(header+1,
- * header+2, ...) — solo para este campo, que es el que se venía
- * reportando mal. El resto de la ficha (puestos, nombres) no se toca:
- * esos campos nunca se quejaron de desalineación. */
+ * Se midió PIXEL POR PIXEL (líneas de borde reales detectadas en
+ * ficha-plantilla-v4.png, 2192px de alto) el tope y el piso exactos de
+ * la fila ENCARGADO DE ÁREA de los 6 bloques. El primer intento quedó
+ * UNA fila corrida (usó el límite de la fila siguiente — "Ingreso
+ * auditorio 1"/"Voluntarios" — en vez de la fila de "ENCARGADO DE
+ * ÁREA:" misma); se verificó cada bloque recortando la imagen real y
+ * mirando directamente qué fila cae en cada rango de píxeles, no solo
+ * contando líneas. Valores ya confirmados así, uno por uno. */
 export const ENCARGADO_ROW_PCT: Record<string, { top: number; bottom: number }> = {
-  Auditorio: { top: 17.2217, bottom: 19.0693 },
-  "Galería Central": { top: 34.0557, bottom: 35.9033 },
-  "Equipo Conexión": { top: 44.9589, bottom: 46.6697 },
-  "Sala de Bebés": { top: 52.0301, bottom: 53.7181 },
-  "AR Kids": { top: 64.2564, bottom: 66.0812 },
-  "AR Tweens": { top: 71.6013, bottom: 73.4717 },
+  Auditorio: { top: 15.3741, bottom: 17.2217 },
+  "Galería Central": { top: 32.1624, bottom: 34.0557 },
+  "Equipo Conexión": { top: 43.2482, bottom: 44.9589 },
+  "Sala de Bebés": { top: 50.3193, bottom: 52.0301 },
+  "AR Kids": { top: 62.4088, bottom: 64.2564 },
+  "AR Tweens": { top: 69.7765, bottom: 71.6013 },
 };
 
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
