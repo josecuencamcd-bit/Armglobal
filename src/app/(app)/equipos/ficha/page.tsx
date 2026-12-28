@@ -274,7 +274,14 @@ function Campo({
     // roza la línea divisoria de la imagen y se ve como una tachadura. Se
     // reserva 1px arriba y 1px abajo (padY) para que nunca toque el borde.
     const padY = 1;
-    const altoDisponible = cont.clientHeight - padY * 2 - biasDownPx;
+    // 27-dic, José: "el numero de letra te pedi que fuera 12, es una
+    // orden" — el cálculo de si el texto entra o no NO debe restar el
+    // `biasDown` (eso achicaba el factor global y de rebote achicaba
+    // TODOS los campos, no solo este). El biasDown es solo un corrimiento
+    // visual del texto dentro de la caja (ver el padding más abajo); la
+    // caja sigue siendo igual de "generosa" para decidir si el tamaño 12
+    // entra completo o no.
+    const altoDisponible = cont.clientHeight - padY * 2;
     const altoNecesario = texto.scrollHeight;
     let factor = 1;
     if (anchoDisponible > 0 && anchoNecesario > anchoDisponible) {
