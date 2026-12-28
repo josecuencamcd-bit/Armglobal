@@ -160,6 +160,28 @@ export const ENCARGADO_ROW_PCT: Record<string, { top: number; bottom: number }> 
   "AR Tweens": { top: 69.7765, bottom: 71.6013 },
 };
 
+// 27-dic, José: "centra los nombres sin tocar lo que ya está bien" — el
+// mismo corrimiento de pctBox() que afectaba la fila de ENCARGADO (ver
+// arriba) también corre las filas de NOMBRES que van justo debajo, en
+// Equipo Conexión/Sala de Bebés/AR Kids/AR Tweens (Auditorio y Galería NO
+// se tocan: sus filas de nombres miden bien con pctBox, igual que su
+// encargado). Medido igual que arriba: líneas de borde reales detectadas
+// directo en ficha-plantilla-v4.png (gradiente de color entre filas, no
+// solo pixeles oscuros — en Kids/Tweens la fila va pintada de color, así
+// que un borde blanco/negro no sirve, hace falta el cambio de color real).
+export const PUESTO_ROW_PCT: Record<string, { top: number; bottom: number }[]> = {
+  "Equipo Conexión": [{ top: 46.6469, bottom: 48.4717 }],
+  "Sala de Bebés": [{ top: 53.7181, bottom: 55.5429 }],
+  "AR Kids": [
+    { top: 64.2336, bottom: 66.0812 },
+    { top: 66.0812, bottom: 67.8832 },
+  ],
+  "AR Tweens": [
+    { top: 71.6013, bottom: 73.4489 },
+    { top: 73.4489, bottom: 75.2509 },
+  ],
+};
+
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
  * valores, no a ojo) para la cabecera (filas 1-8) y el pie (filas 48-56)
  * de "JUEVES 8pm". Todo 0-indexed estilo Sheets. */

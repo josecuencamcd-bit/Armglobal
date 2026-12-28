@@ -135,6 +135,7 @@ import {
   LABEL_COLS,
   BLOQUE_ROWS,
   ENCARGADO_ROW_PCT,
+  PUESTO_ROW_PCT,
   CABECERA,
   PIE,
   TOTAL_W,
@@ -354,14 +355,38 @@ function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
 /** Los nombres de un puesto, sobrepuestos en la fila `row` — 2 columnas
  * anchas o 4 angostas, igual que la planilla real (ver COLS_WIDE2 /
  * COLS_NARROW4 en ficha-coords.ts). */
-function FilaNombres({ row, cols, nombres }: { row: number; cols: [number, number][]; nombres: string[] }) {
+function FilaNombres({
+  row,
+  cols,
+  nombres,
+  filaPct,
+}: {
+  row: number;
+  cols: [number, number][];
+  nombres: string[];
+  /** 27-dic, José: "centra los nombres sin tocar lo que ya está bien" —
+   * igual que ENCARGADO_ROW_PCT, para Conexión/Sala de Bebés/Kids/Tweens
+   * el top/height de la fila de NOMBRES tampoco sale de pctBox (mismo
+   * corrimiento que ya se corrigió para su encargado) — sale medido
+   * directo del PNG real. Auditorio/Galería no mandan esto, así que
+   * siguen con pctBox tal cual, sin tocarlos. */
+  filaPct?: { top: number; bottom: number };
+}) {
   return (
     <>
-      {cols.map((c, i) => (
-        <Campo key={i} box={pctBox(row, row + 1, c[0], c[1])}>
-          {nombres[i] ?? ""}
-        </Campo>
-      ))}
+      {cols.map((c, i) => {
+        const colBox = pctBox(row, row + 1, c[0], c[1]);
+        const box: PctBox = filaPct
+          ? { top: filaPct.top, height: filaPct.bottom - filaPct.top, left: colBox.left, width: colBox.width }
+          : colBox;
+        return (
+          // 27-dic, José: "letra 14 en los nombres de los voluntarios" —
+          // antes caían en el tamaño por defecto de Campo (11).
+          <Campo key={i} box={box} size={14}>
+            {nombres[i] ?? ""}
+          </Campo>
+        );
+      })}
       {/* 27-dic, José (voz, muy insistente): "en muchos cuadros colocaste
           doble línea" — medido pixel por pixel contra ficha-plantilla-v4.png
           (Auditorio/Galería col 2-anchas, Sala de Bebés/Kids/Tweens
@@ -404,6 +429,11 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
       {encargado}
     </Campo>,
   ];
+  // 27-dic, José: mismo corrimiento del encargado (ver ENCARGADO_ROW_PCT)
+  // en las filas de NOMBRES de Conexión/Sala de Bebés/Kids/Tweens — se
+  // mide directo del PNG real (PUESTO_ROW_PCT), SOLO para esos 4 bloques;
+  // Auditorio/Galería no tienen entrada ahí y siguen con pctBox tal cual.
+  const filaPctBloque = PUESTO_ROW_PCT[bloqueNombre];
   for (const p of puestos) {
     if (p.agrupa === 1) {
       // Acomodadores: una fila por persona, nombre solo en la 1ª columna
@@ -426,6 +456,7 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
             row={row + i}
             cols={COLS_NARROW4}
             nombres={p.nombres.slice(i * COLS_NARROW4.length, (i + 1) * COLS_NARROW4.length)}
+            filaPct={filaPctBloque?.[i]}
           />
         );
       }
@@ -433,9 +464,18 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
     } else {
       // Conexión ajusta su ancho según cuánta gente hay esa semana (2
       // columnas anchas con 2 o menos; 4 angostas con más), confirmado
-      // contra dos fotos reales de semanas distintas.
-      const cols = p.max === 4 || p.nombres.length > 2 ? COLS_NARROW4 : COLS_WIDE2;
-      elems.push(<FilaNombres key={p.puesto} row={row} cols={cols} nombres={p.nombres} />);
+      // contra dos fotos reales de semanas distintas. 27-dic: el chequeo
+      // "p.max === 4" estaba MAL — `max` es el tope fijo del catálogo
+      // (siempre 4 para Conexión, sea cual sea la cantidad real de esta
+      // semana), así que esa condición daba SIEMPRE verdadero y Conexión
+      // quedaba en 4 columnas angostas aunque hubiera solo 2 personas
+      // (se veían los nombres pegados a la izquierda, sin usar el ancho
+      // real de su fila). Sala de Bebés SÍ debe ser siempre angosta (lo
+      // dice su propio catálogo), por eso se distingue por bloque, no
+      // por `max`.
+      const cols =
+        bloqueNombre === "Equipo Conexión" && p.nombres.length <= 2 ? COLS_WIDE2 : COLS_NARROW4;
+      elems.push(<FilaNombres key={p.puesto} row={row} cols={cols} nombres={p.nombres} filaPct={filaPctBloque?.[0]} />);
       row += 1;
     }
   }
