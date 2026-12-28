@@ -102,7 +102,13 @@ export function modulosVisibles(p: PerfilVisibilidad): Set<string> {
   if (fondosMios(p).length && !esFin(p)) t.add("fondo");
   if (esPastorC(p) || tiene(p, "Ministro") || tiene(p, "Administrador")) t.add("administracion");
   if (esLider(p) && !esPanorama(p) && !esFin(p)) t.add("equipostats");
-  t.add("reuniones");
+  // Reuniones es una herramienta para coordinar (reunión de equipo, 1 a 1,
+  // café) — le corresponde a quien lidera o administra algo, no a un
+  // voluntario raso que solo sirve en su equipo (José, 28-dic: "ya que no
+  // administra nada... debería mostrar solo [equipo/encuesta/cumpleaños/
+  // merch]", sin mencionar Reuniones). Antes era incondicional para
+  // cualquier rol.
+  if (esLider(p) || esFin(p) || tiene(p, "Admin app")) t.add("reuniones");
   t.add("miperfil");
   if (puedeSoporte(p)) t.add("soporte");
   if (puedeSoporte(p) || esFin(p)) t.add("notificaciones");
