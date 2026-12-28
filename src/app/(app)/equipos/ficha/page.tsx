@@ -205,11 +205,20 @@ function Campo({
   children,
   align = "center",
   size = 11,
+  wrap = false,
 }: {
   box: PctBox;
   children: ReactNode;
   align?: "left" | "center" | "right";
   size?: number;
+  // 28-dic, José (auditoría): "Líderes de Voluntarios" junta 2 nombres
+  // ("Mario Villegas - Nicol Oyarzo") en una celda angosta que en la
+  // ficha real solo alcanza para una palabra corta ("06:00 pm" en
+  // Horario) — ni al tamaño mínimo (factor 0.5) entraba una sola línea
+  // sin cortarse contra el borde. La fila SÍ tiene alto de sobra para 2
+  // líneas. Con wrap=true el texto quiebra en el salto de línea ("\n")
+  // que le pase el llamador, en vez de recortarse en una sola línea.
+  wrap?: boolean;
 }) {
   const escala = useContext(EscalaCtx);
   const remedirTick = useContext(RemedirCtx);
@@ -309,7 +318,8 @@ function Campo({
           color: "#1a1a1a",
           fontSize: `${fontSize}px`,
           lineHeight: 1.1,
-          whiteSpace: "nowrap",
+          whiteSpace: wrap ? "pre-line" : "nowrap",
+          textAlign: wrap ? (align === "left" ? "left" : align === "right" ? "right" : "center") : undefined,
         }}
       >
         {children}
@@ -1024,8 +1034,16 @@ function FichaCompletaInner() {
             <Campo box={pctBox(CABECERA.administradoresRow, CABECERA.administradoresRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
               {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
             </Campo>
-            <Campo box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}>
-              {vacio(c?.cabecera?.lider_voluntariado)}
+            <Campo
+              box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
+              wrap
+            >
+              {/* 28-dic, José (auditoría): la celda real solo tiene ancho
+                  para una palabra corta ("06:00 pm") — "Nombre - Nombre"
+                  no entra en una línea ni al tamaño mínimo. Se quiebra en
+                  2 líneas (una por líder) en vez de cortarse contra el
+                  borde; la fila tiene alto de sobra para las 2. */}
+              {vacio(c?.cabecera?.lider_voluntariado).replace(/\s*-\s*/g, "\n")}
             </Campo>
             {/* 27-dic, José: "en horario tienes una línea de más" — esta
                 LineaH se había agregado antes asumiendo que la imagen
