@@ -142,11 +142,20 @@ export const BLOQUE_ROWS: Record<string, { header: number }> = {
  * ÁREA:" misma); se verificó cada bloque recortando la imagen real y
  * mirando directamente qué fila cae en cada rango de píxeles, no solo
  * contando líneas. Valores ya confirmados así, uno por uno. */
+// 27-dic, José: el segundo intento corrió los 6 bloques por igual un
+// "paso" hacia arriba — eso arregló AR Kids/AR Tweens pero rompió
+// Auditorio/Galería/Equipo Conexión/Sala de Bebés (quedaron pisando el
+// título). El corrimiento NO es parejo en toda la ficha (crece
+// gradualmente y dentro de todo era chico hasta Sala de Bebés — por
+// eso esos 4 bloques ya estaban bien con el valor original). Se
+// revierte Auditorio/Galería/Conexión/Sala de Bebés al valor que medía
+// bien, y se deja el corregido SOLO en Kids/Tweens, que es donde
+// estaba el salto grande.
 export const ENCARGADO_ROW_PCT: Record<string, { top: number; bottom: number }> = {
-  Auditorio: { top: 15.3741, bottom: 17.2217 },
-  "Galería Central": { top: 32.1624, bottom: 34.0557 },
-  "Equipo Conexión": { top: 43.2482, bottom: 44.9589 },
-  "Sala de Bebés": { top: 50.3193, bottom: 52.0301 },
+  Auditorio: { top: 17.2217, bottom: 19.0693 },
+  "Galería Central": { top: 34.0557, bottom: 35.9033 },
+  "Equipo Conexión": { top: 44.9589, bottom: 46.6697 },
+  "Sala de Bebés": { top: 52.0301, bottom: 53.7181 },
   "AR Kids": { top: 62.4088, bottom: 64.2564 },
   "AR Tweens": { top: 69.7765, bottom: 71.6013 },
 };
