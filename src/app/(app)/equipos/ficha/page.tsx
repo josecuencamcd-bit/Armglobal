@@ -658,7 +658,9 @@ function FichaCompletaInner() {
     const el = fichaWrapRef.current;
     if (!el) return;
     const medir = () => {
-      setAnchoFichaPx(el.offsetWidth || ANCHO_FICHA_REAL);
+      const w = el.offsetWidth || ANCHO_FICHA_REAL;
+      if (typeof window !== "undefined") (window as any).__DEBUG_ANCHO_FICHA = w;
+      setAnchoFichaPx(w);
       // el ResizeObserver también dispara cuando cambia el ALTO del
       // contenedor (p.ej. cuando la imagen de fondo termina de cargar y
       // deja de medir 0) — se aprovecha para forzar que cada Campo
