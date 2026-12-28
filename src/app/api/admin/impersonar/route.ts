@@ -20,15 +20,20 @@ export async function GET() {
   } = await supabase.auth.getUser();
   if (!user) return fail("No autenticado.", 401);
 
-  const { data: imp } = await supabase
+  const { data: imp, error: errImp } = await supabase
     .from("impersonaciones_activas")
     .select("target_id, target_correo, target_nombre, iniciada_en")
     .eq("admin_id", user.id)
     .maybeSingle();
 
+  // DIAGNÓSTICO TEMPORAL (28-dic, José: "no sale la franja amarilla" con
+  // Magaly) — quitar una vez confirmado el root cause.
+  console.log("[diag impersonar GET]", { userId: user.id, imp, errImp: errImp?.message });
+
   if (!imp) return ok({ activo: false });
 
-  const { data: target } = await supabase.from("perfiles").select("*").eq("id", imp.target_id).maybeSingle();
+  const { data: target, error: errTarget } = await supabase.from("perfiles").select("*").eq("id", imp.target_id).maybeSingle();
+  console.log("[diag impersonar GET target]", { targetId: imp.target_id, targetFound: !!target, errTarget: errTarget?.message });
   return ok({ activo: true, target, iniciada_en: imp.iniciada_en });
 }
 

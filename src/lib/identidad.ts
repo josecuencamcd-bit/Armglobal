@@ -34,9 +34,14 @@ export async function identidadActuante(
     .eq("admin_id", user.id)
     .maybeSingle();
 
+  // DIAGNÓSTICO TEMPORAL (28-dic, José: menú/franja incorrectos con
+  // Magaly) — quitar una vez confirmado el root cause.
+  console.log("[diag identidadActuante]", { userId: user.id, imp });
+
   if (!imp) return { real, perfil: real, impersonando: false };
 
   const { data: target } = await supabase.from("perfiles").select("*").eq("id", imp.target_id).maybeSingle();
+  console.log("[diag identidadActuante target]", { targetId: imp.target_id, targetNombre: target?.nombre, targetRoles: target?.roles });
   // Si el target fue borrado o algo falló, no bloquea: sigue como el admin real.
   if (!target) return { real, perfil: real, impersonando: false };
 
