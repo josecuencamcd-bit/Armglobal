@@ -1523,6 +1523,7 @@ export type Database = {
           correo: string
           creado_en: string
           foto_url: string | null
+          genero: string | null
           id: string
           modulos_off: string[]
           modulos_on: string[]
@@ -1545,6 +1546,7 @@ export type Database = {
           correo: string
           creado_en?: string
           foto_url?: string | null
+          genero?: string | null
           id: string
           modulos_off?: string[]
           modulos_on?: string[]
@@ -1566,6 +1568,7 @@ export type Database = {
           correo?: string
           creado_en?: string
           foto_url?: string | null
+          genero?: string | null
           id?: string
           modulos_off?: string[]
           modulos_on?: string[]

@@ -25,6 +25,7 @@ type Perfil = {
   areas_nuevas: string[] | null;
   rol_cambia_desde: string | null;
   puede_cargar_gastos: boolean;
+  genero: "M" | "F" | null;
 };
 
 type Solicitud = {
@@ -93,7 +94,7 @@ export default function PerfilesPage() {
     await cargar();
   }
 
-  async function guardarPerfil(id: string, cambios: Partial<Pick<Perfil, "roles" | "areas" | "sirve" | "campus" | "bloqueado" | "roles_nuevos" | "areas_nuevas" | "rol_cambia_desde" | "puede_cargar_gastos">>) {
+  async function guardarPerfil(id: string, cambios: Partial<Pick<Perfil, "roles" | "areas" | "sirve" | "campus" | "bloqueado" | "roles_nuevos" | "areas_nuevas" | "rol_cambia_desde" | "puede_cargar_gastos" | "genero">>) {
     setGuardando(true);
     const res = await fetch(`/api/perfiles/${id}`, {
       method: "PATCH",
@@ -332,6 +333,19 @@ export default function PerfilesPage() {
                 />
                 Puede registrar gastos de su equipo (permiso individual, no por área)
               </label>
+
+              <div className="campo" style={{ marginBottom: 14 }}>
+                <label>Género (solo para "Pr"/"Pas" en Administración semanal, si es Pastor)</label>
+                <select
+                  value={p.genero ?? ""}
+                  disabled={guardando}
+                  onChange={(e) => guardarPerfil(p.id, { genero: e.target.value ? (e.target.value as "M" | "F") : null })}
+                >
+                  <option value="">Sin definir</option>
+                  <option value="M">Hombre (Pr)</option>
+                  <option value="F">Mujer (Pas)</option>
+                </select>
+              </div>
 
               {confirmandoVerComo === p.id ? (
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14, flexWrap: "wrap" }}>

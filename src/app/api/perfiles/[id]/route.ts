@@ -36,6 +36,9 @@ const PerfilGuardarSchema = z
     // equipo — José, 28-dic: solo Magaly lo tiene hoy, no cualquiera que
     // sirve en un área.
     puede_cargar_gastos: z.boolean().optional(),
+    // José, 28-dic: solo se usa para decidir "Pr" vs "Pas" en
+    // Administración semanal (Ministro/Ministra no distingue género).
+    genero: z.enum(["M", "F"]).nullable().optional(),
   })
   .refine((o) => Object.keys(o).length > 0, { message: "Nada que actualizar." });
 

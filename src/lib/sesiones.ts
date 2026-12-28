@@ -7,6 +7,25 @@ import { z } from "zod";
  * frontend que ya los conoce, no haya que retraducir nada.
  */
 export const CAMPUS = ["Punta Arenas", "Puerto Natales"] as const;
+
+/**
+ * José, 28-dic-2026 (voz): en "Administración semanal" el nombre debe salir
+ * con su cargo — "Pr" (Pastor), "Pas" (Pastora, según perfiles.genero),
+ * "Min" (Ministro/Ministra — NO distingue género), o sin prefijo si la
+ * persona solo es Administrador. Se usa el rol más alto que tenga.
+ */
+export function tituloCargo(roles: string[] | null | undefined, genero: string | null | undefined): string {
+  const r = roles ?? [];
+  if (r.includes("Pastor principal") || r.includes("Pastor de campus") || r.includes("Pastor")) {
+    return genero === "F" ? "Pas" : "Pr";
+  }
+  if (r.includes("Ministro")) return "Min";
+  return "";
+}
+export function nombreConCargo(nombre: string, roles: string[] | null | undefined, genero: string | null | undefined): string {
+  const t = tituloCargo(roles, genero);
+  return t ? `${t} ${nombre}` : nombre;
+}
 /** Mismo enum `area_t` que en Postgres — usado por integrantes, fondos_equipo, etc.
  * "Merch" y "Amor por la Casa" habilitados como equipo propio (perfil,
  * integrantes, ficha) — si no se usan en una semana, quedan vacíos en la

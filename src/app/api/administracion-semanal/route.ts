@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fromSupabaseError, parseBody } from "@/lib/api-helpers";
-import { CAMPUS, lunesDe } from "@/lib/sesiones";
+import { CAMPUS, lunesDe, nombreConCargo } from "@/lib/sesiones";
 import { identidadActuante } from "@/lib/identidad";
 import { z } from "zod";
 
@@ -42,22 +42,27 @@ export async function GET(req: Request) {
     // ve este usuario (su propio campus, o todos si su rol lo permite).
     // José, 28-dic: solo quien tiene el rol "Administrador" puede quedar
     // como elegible acá — antes salía cualquier perfil no bloqueado.
-    supabase.from("perfiles").select("correo, nombre, roles, bloqueado"),
+    supabase.from("perfiles").select("correo, nombre, roles, genero, bloqueado"),
   ]);
   if (e1) return fromSupabaseError(e1);
   if (e2) return fromSupabaseError(e2);
 
-  // Nombre por correo, de TODO perfil (bloqueado o no, Administrador o no)
-  // — para poder mostrar el nombre de quien quedó guardado en una semana
-  // pasada aunque hoy ya no sea Administrador o esté bloqueado.
-  const nombrePorCorreo = new Map((perfiles ?? []).map((p) => [p.correo, p.nombre]));
+  // Nombre (con su cargo: Pr/Pas/Min) por correo, de TODO perfil (bloqueado
+  // o no, Administrador o no) — para poder mostrar el nombre de quien
+  // quedó guardado en una semana pasada aunque hoy ya no sea Administrador
+  // o esté bloqueado. José, 28-dic (voz): "Pr" Pastor, "Pas" Pastora (según
+  // genero), "Min" Ministro/Ministra (sin distinguir género), sin prefijo
+  // si solo es Administrador.
+  const nombrePorCorreo = new Map(
+    (perfiles ?? []).map((p) => [p.correo, nombreConCargo(p.nombre, p.roles as string[] | null, p.genero)])
+  );
   const mapa = new Map((administracion ?? []).map((t) => [t.semana, t]));
   // José, 28-dic (voz): "deben mostrar todos los que tengan perfil de
   // administrador, no importa que esté bloqueado" — el filtro es solo por
   // rol, bloqueado o no.
   const personas = (perfiles ?? [])
     .filter((p) => (p.roles as string[] | null)?.includes("Administrador"))
-    .map((p) => ({ correo: p.correo, nombre: p.nombre }))
+    .map((p) => ({ correo: p.correo, nombre: nombreConCargo(p.nombre, p.roles as string[] | null, p.genero) }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
   const semanas = semanasDelMes(mes).map((s) => {
