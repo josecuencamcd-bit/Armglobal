@@ -434,7 +434,10 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   // mantiene el divisor horizontal entre "ENCARGADO DE ÁREA" y el
   // primer puesto (esa sí es una línea real y débil en la imagen,
   // confirmada por el mismo método).
-  elems.push(<LineaH key="h-encargado" row={header + 2} c1={LABEL_COLS[0]} c2={BORDE_COLS[1]} />);
+  // 27-dic: se saca el LineaH duplicado de aquí — la imagen real YA trae
+  // esa línea divisoria (confirmado arriba); dibujarla también por DOM
+  // la hacía chocar visualmente con el texto de "ENCARGADO DE ÁREA" en
+  // filas angostas (parecía una tachadura).
   return <>{elems}</>;
 }
 const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
