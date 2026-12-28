@@ -379,11 +379,9 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   const header = BLOQUE_ROWS[bloqueNombre].header;
   let row = header + 2;
   const elems: ReactNode[] = [
-    // 27-dic, José: a tamaño 10 el nombre llenaba toda la fila angosta
-    // (se veía pegado a ambos bordes); a tamaño 8 José dijo que ya no se
-    // leía ("no se ven"). 9 queda al medio — deja margen arriba/abajo
-    // visible y sigue siendo legible.
-    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={9}>
+    // 27-dic, José: en la ficha real (Google Sheets) esta fila usa letra
+    // tamaño 12 — se iguala directamente a ese valor.
+    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={12}>
       {encargado}
     </Campo>,
   ];
