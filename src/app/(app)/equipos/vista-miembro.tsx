@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { proximaFecha, METODOS_FONDO } from "@/lib/sesiones";
+import { proximaFecha, METODOS_FONDO, CATEG_GASTO } from "@/lib/sesiones";
 import { SERVICIO_DE_ENCUENTRO, AREAS_DISPONIBILIDAD } from "@/lib/disponibilidad";
 
 type TuServicio = { servicio: string; fecha: string; area: string; puesto: string };
@@ -223,13 +223,15 @@ export function AporteEquipo({ campus, area }: { campus: string; area: string })
       <p style={{ margin: 0, fontWeight: 700, fontSize: "0.86rem" }}>Aportar al fondo de {area}</p>
       {error && <p className="aviso">{error}</p>}
       {mensaje && <p className="muted" style={{ fontSize: "0.82rem" }}>{mensaje}</p>}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <div className="campo" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <input type="number" min={1} placeholder="Monto" value={monto} onChange={(e) => setMonto(e.target.value)} style={{ width: 110 }} />
         <select value={metodo} onChange={(e) => setMetodo(e.target.value as typeof metodo)} style={{ width: "auto" }}>
           {METODOS_FONDO.map((m) => <option key={m} value={m}>{m}</option>)}
         </select>
       </div>
-      <input type="text" placeholder="Nota (opcional)" maxLength={120} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+      <div className="campo">
+        <input type="text" placeholder="Nota (opcional)" maxLength={120} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+      </div>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         {foto ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -250,6 +252,108 @@ export function AporteEquipo({ campus, area }: { campus: string; area: string })
       <div style={{ display: "flex", gap: 8 }}>
         <button type="button" className="boton" style={{ width: "auto", padding: "8px 14px" }} disabled={enviando} onClick={enviar}>
           {enviando ? "Guardando…" : "Registrar aporte"}
+        </button>
+        <button type="button" className="boton-secundario" style={{ width: "auto", padding: "8px 14px" }} onClick={() => setAbierto(false)}>
+          Cancelar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Registrar gasto del fondo de equipo": igual idea que AporteEquipo, pero
+ * para plata que SALE del fondo (lo que alguien compró para el equipo con
+ * esa plata — café, azúcar, etc.), no plata que entra. José (28-dic, voz):
+ * "si compramos algo de voluntario, ella también es encargada de comprar
+ * cosas para el equipo... y que ella en su perfil tenga acceso para cargar
+ * los gastos" — quien sirve en el área (sin ser Líder responsable) puede
+ * cargarlo, pero sigue necesitando comercio/boleta/categoría/detalle igual
+ * que el líder en Fondos, para que la contabilidad quede igual de completa.
+ */
+export function GastoEquipo({ campus, area }: { campus: string; area: string }) {
+  const [abierto, setAbierto] = useState(false);
+  const [monto, setMonto] = useState("");
+  const [comercio, setComercio] = useState("");
+  const [boleta, setBoleta] = useState("");
+  const [categoria, setCategoria] = useState<(typeof CATEG_GASTO)[number]>(CATEG_GASTO[0]);
+  const [descripcion, setDescripcion] = useState("");
+  const [foto, setFoto] = useState<string | undefined>(undefined);
+  const [enviando, setEnviando] = useState(false);
+  const [mensaje, setMensaje] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function enviar() {
+    const montoNum = Math.floor(Number(monto));
+    if (!montoNum || montoNum <= 0) { setError("Escribe un monto válido."); return; }
+    if (comercio.trim().length < 2) { setError("Escribe el comercio o lugar de la compra."); return; }
+    if (boleta.trim().length < 1) { setError("Escribe el número de boleta (o S/B si no tiene)."); return; }
+    if (descripcion.trim().length < 5) { setError("Cuenta en qué se gastó."); return; }
+    setEnviando(true);
+    setError(null);
+    setMensaje(null);
+    const res = await fetch("/api/fondos/gasto-voluntario", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ campus, area, monto: montoNum, comercio, boleta, categoria, descripcion, foto }),
+    });
+    const json = await res.json();
+    setEnviando(false);
+    if (!json.ok) { setError(json.error); return; }
+    setMensaje("Gasto registrado — tu líder ya fue avisada.");
+    setMonto("");
+    setComercio("");
+    setBoleta("");
+    setDescripcion("");
+    setFoto(undefined);
+  }
+
+  if (!abierto) {
+    return (
+      <button type="button" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem", marginTop: 8, marginLeft: 8 }} onClick={() => setAbierto(true)}>
+        + Registrar gasto de {area}
+      </button>
+    );
+  }
+
+  return (
+    <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--line)", display: "flex", flexDirection: "column", gap: 8 }}>
+      <p style={{ margin: 0, fontWeight: 700, fontSize: "0.86rem" }}>Registrar gasto de {area}</p>
+      {error && <p className="aviso">{error}</p>}
+      {mensaje && <p className="muted" style={{ fontSize: "0.82rem" }}>{mensaje}</p>}
+      <div className="campo" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+        <input type="number" min={1} placeholder="Monto" value={monto} onChange={(e) => setMonto(e.target.value)} style={{ width: 110 }} />
+        <select value={categoria} onChange={(e) => setCategoria(e.target.value as typeof categoria)} style={{ width: "auto" }}>
+          {CATEG_GASTO.map((c) => <option key={c} value={c}>{c}</option>)}
+        </select>
+      </div>
+      <div className="campo" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <input type="text" placeholder="Comercio o lugar" maxLength={80} value={comercio} onChange={(e) => setComercio(e.target.value)} style={{ flex: 1, minWidth: 140 }} />
+        <input type="text" placeholder="N° boleta (o S/B)" maxLength={30} value={boleta} onChange={(e) => setBoleta(e.target.value)} style={{ width: 130 }} />
+      </div>
+      <div className="campo">
+        <input type="text" placeholder="¿En qué se gastó?" maxLength={200} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+      </div>
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        {foto ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={foto} alt="" style={{ width: 48, height: 48, borderRadius: 8, objectFit: "cover" }} loading="lazy" decoding="async" />
+        ) : (
+          <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.76rem", padding: "6px 10px", cursor: "pointer" }}>
+            Cámara
+            <input type="file" accept="image/*" capture="environment" style={{ display: "none" }}
+              onChange={async (e) => { const f = e.target.files?.[0]; if (f) setFoto(await comprobanteADataUrl(f)); e.target.value = ""; }} />
+          </label>
+        )}
+        <label className="boton-secundario" style={{ display: "inline-block", width: "auto", fontSize: "0.76rem", padding: "6px 10px", cursor: "pointer" }}>
+          Galería
+          <input type="file" accept="image/*" style={{ display: "none" }}
+            onChange={async (e) => { const f = e.target.files?.[0]; if (f) setFoto(await comprobanteADataUrl(f)); e.target.value = ""; }} />
+        </label>
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="button" className="boton" style={{ width: "auto", padding: "8px 14px" }} disabled={enviando} onClick={enviar}>
+          {enviando ? "Guardando…" : "Registrar gasto"}
         </button>
         <button type="button" className="boton-secundario" style={{ width: "auto", padding: "8px 14px" }} onClick={() => setAbierto(false)}>
           Cancelar
@@ -457,6 +561,7 @@ export default function VistaMiembro({ campus, areas }: { campus: string; areas:
               })}
             </div>
             <AporteEquipo campus={campus} area={area} />
+            <GastoEquipo campus={campus} area={area} />
           </div>
         );
       })}

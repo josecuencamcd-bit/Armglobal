@@ -24,7 +24,7 @@ const AREAS_SOLO_LISTADO = new Set(["Técnica", "Worship"]);
  * confundía) — eso no cambia, son dos cosas distintas: el equipo de
  * personas que vende Merch, y los productos que vende. */
 const AREAS_EQUIPO = AREAS;
-import VistaMiembro, { AporteEquipo } from "./vista-miembro";
+import VistaMiembro, { AporteEquipo, GastoEquipo } from "./vista-miembro";
 
 type Integrante = {
   id: number;
@@ -975,7 +975,12 @@ export default function EquiposPage() {
         <p className="muted" style={{ fontSize: "0.82rem", margin: "0 0 14px" }}>
           Solo visualización — {area} no es tu equipo, así que no puedes editarlo desde acá.
         </p>
-        {misAreasSirve.includes(area) && <AporteEquipo campus={campus} area={area} />}
+        {misAreasSirve.includes(area) && (
+          <>
+            <AporteEquipo campus={campus} area={area} />
+            <GastoEquipo campus={campus} area={area} />
+          </>
+        )}
         <div className="tarjeta">
           {(lista ?? []).length === 0 && <p className="muted" style={{ fontSize: "0.82rem" }}>Sin integrantes cargados todavía.</p>}
           <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
