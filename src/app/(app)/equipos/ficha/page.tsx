@@ -134,6 +134,7 @@ import {
   ENCARGADO_COLS,
   LABEL_COLS,
   BLOQUE_ROWS,
+  ENCARGADO_ROW_PCT,
   CABECERA,
   PIE,
   TOTAL_W,
@@ -384,10 +385,22 @@ type PuestoConNombres = { puesto: string; max: number; agrupa?: number; filasFij
 function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: keyof typeof BLOQUE_ROWS; encargado: string; puestos: PuestoConNombres[] }) {
   const header = BLOQUE_ROWS[bloqueNombre].header;
   let row = header + 2;
+  // 27-dic, José: el top/height de esta fila ya NO sale de pctBox()
+  // (acumulado de ROWS_PX, que arrastra el corrimiento documentado en
+  // ENCARGADO_ROW_PCT) — sale medido directo del PNG real. El left/width
+  // sigue de pctBox porque las columnas nunca tuvieron ese problema.
+  const colBox = pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1]);
+  const encargadoPct = ENCARGADO_ROW_PCT[bloqueNombre];
+  const encargadoBox: PctBox = {
+    top: encargadoPct.top,
+    height: encargadoPct.bottom - encargadoPct.top,
+    left: colBox.left,
+    width: colBox.width,
+  };
   const elems: ReactNode[] = [
     // 27-dic, José: en la ficha real (Google Sheets) esta fila usa letra
     // tamaño 12 — se iguala directamente a ese valor.
-    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={12}>
+    <Campo key="encargado" box={encargadoBox} align="center" size={12}>
       {encargado}
     </Campo>,
   ];

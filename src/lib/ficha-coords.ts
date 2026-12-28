@@ -122,6 +122,34 @@ export const BLOQUE_ROWS: Record<string, { header: number }> = {
   "AR Tweens": { header: 39 },
 };
 
+/** 27-dic, José: después de 6 vueltas sobre "el encargado no está
+ * centrado / está pegado a la línea de arriba" en AR Kids/AR Tweens, se
+ * encontró la causa real: el acumulado de ROWS_PX (que viene de la API
+ * de Sheets, fila por fila) arrastra un corrimiento que CRECE con cada
+ * fila — a partir de Auditorio es de ~6-15px (casi invisible), pero
+ * entre la fila 32 y 33 (el espacio en blanco antes de "Encargados
+ * Ministerios Kids & Tweens:") hay un salto de ~34px que NO está en los
+ * valores de la API — probablemente un margen de la exportación a PDF
+ * que Sheets no reporta como alto de fila. Resultado: todo lo calculado
+ * con pctBox() para Sala de Bebés en adelante queda sistemáticamente
+ * más arriba de lo que debería.
+ *
+ * En vez de seguir ajustando a ojo, se midió PIXEL POR PIXEL (líneas de
+ * borde reales detectadas en ficha-plantilla-v4.png, 2192px de alto) el
+ * tope y el piso exactos de la fila ENCARGADO DE ÁREA de los 6 bloques,
+ * y se usan esos porcentajes directos — ya no pctBox(header+1,
+ * header+2, ...) — solo para este campo, que es el que se venía
+ * reportando mal. El resto de la ficha (puestos, nombres) no se toca:
+ * esos campos nunca se quejaron de desalineación. */
+export const ENCARGADO_ROW_PCT: Record<string, { top: number; bottom: number }> = {
+  Auditorio: { top: 17.2217, bottom: 19.0693 },
+  "Galería Central": { top: 34.0557, bottom: 35.9033 },
+  "Equipo Conexión": { top: 44.9589, bottom: 46.6697 },
+  "Sala de Bebés": { top: 52.0301, bottom: 53.7181 },
+  "AR Kids": { top: 64.2564, bottom: 66.0812 },
+  "AR Tweens": { top: 71.6013, bottom: 73.4717 },
+};
+
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
  * valores, no a ojo) para la cabecera (filas 1-8) y el pie (filas 48-56)
  * de "JUEVES 8pm". Todo 0-indexed estilo Sheets. */
