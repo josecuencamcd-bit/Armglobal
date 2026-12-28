@@ -353,6 +353,16 @@ function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
 // en la imagen real en el 100% de los bloques, duplicaba una línea que
 // la imagen siempre tuvo.
 
+/** 28-dic, José: mismo corrimiento de pctBox() que ya se corrigió en
+ * ENCARGADO/PUESTO/Predicador-Siembra, aplicado al resto del pie
+ * (Producción, Stand AR Merch, Stand APLC, Stand Oración) — usa el
+ * top/height medido en PIE_ROW_PCT y el left/width de pctBox (que nunca
+ * tuvo el problema), igual que se hizo arriba para predicador/siembra. */
+function pieBox(filaPct: { top: number; bottom: number }, row: number, c1: number, c2: number): PctBox {
+  const colBox = pctBox(row, row + 1, c1, c2);
+  return { top: filaPct.top, height: filaPct.bottom - filaPct.top, left: colBox.left, width: colBox.width };
+}
+
 /** Los nombres de un puesto, sobrepuestos en la fila `row` — 2 columnas
  * anchas o 4 angostas, igual que la planilla real (ver COLS_WIDE2 /
  * COLS_NARROW4 en ficha-coords.ts). */
@@ -1084,9 +1094,9 @@ function FichaCompletaInner() {
             {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (
               <Campo
                 key={p.puesto}
-                box={pctBox(
+                box={pieBox(
+                  PIE_ROW_PCT.siembra,
                   PIE.siembraRow,
-                  PIE.siembraRow + 1,
                   i === 0 ? PIE.vol1ValorCols[0] : PIE.vol2ValorCols[0],
                   i === 0 ? PIE.vol1ValorCols[1] : PIE.vol2ValorCols[1]
                 )}
@@ -1097,44 +1107,44 @@ function FichaCompletaInner() {
             ))}
 
             {/* ── Producción ── */}
-            <Campo box={pctBox(PIE.productorGeneralRow, PIE.productorGeneralRow + 1, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.productorGeneral, PIE.productorGeneralRow, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
               {vacio(c?.productorGeneral)}
             </Campo>
-            <Campo box={pctBox(PIE.encargadosTecnicosRow, PIE.encargadosTecnicosRow + 1, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.encargadosTecnicos, PIE.encargadosTecnicosRow, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
               {vacio(c?.encargadosTecnicos)}
             </Campo>
-            <Campo box={pctBox(PIE.productorResponsableRow, PIE.productorResponsableRow + 1, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.productorResponsable, PIE.productorResponsableRow, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
               {vacio(c?.productorEncuentro)}
             </Campo>
 
             {/* ── Stand AR Merch ── */}
-            <Campo box={pctBox(PIE.produccionHeaderRow, PIE.produccionHeaderRow + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.produccionHeader, PIE.produccionHeaderRow, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
               {vacio(c?.cabecera?.stand_merch)}
             </Campo>
 
             {/* ── Stand APLC ── */}
-            <Campo box={pctBox(PIE.productorGeneralRow, PIE.productorGeneralRow + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.productorGeneral, PIE.productorGeneralRow, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
               {vacio(c?.cabecera?.case_siembra_vol1)}
             </Campo>
-            <Campo box={pctBox(PIE.encargadosTecnicosRow, PIE.encargadosTecnicosRow + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.encargadosTecnicos, PIE.encargadosTecnicosRow, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
               {vacio(c?.cabecera?.case_siembra_vol2)}
             </Campo>
-            <Campo box={pctBox(PIE.productorResponsableRow, PIE.productorResponsableRow + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.productorResponsable, PIE.productorResponsableRow, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
               {vacio(c?.cabecera?.punto_siembra_vol1)}
             </Campo>
-            <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.vol4, PIE.vol4Row, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
               {vacio(c?.cabecera?.punto_siembra_vol2)}
             </Campo>
-            <Campo box={pctBox(PIE.productorGeneralRow, PIE.productorGeneralRow + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.productorGeneral, PIE.productorGeneralRow, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol1_nombre)}
             </Campo>
-            <Campo box={pctBox(PIE.encargadosTecnicosRow, PIE.encargadosTecnicosRow + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.encargadosTecnicos, PIE.encargadosTecnicosRow, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol2_nombre)}
             </Campo>
-            <Campo box={pctBox(PIE.productorResponsableRow, PIE.productorResponsableRow + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.productorResponsable, PIE.productorResponsableRow, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol3_nombre)}
             </Campo>
-            <Campo box={pctBox(PIE.vol4Row, PIE.vol4Row + 1, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
+            <Campo box={pieBox(PIE_ROW_PCT.vol4, PIE.vol4Row, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
               {vacio(c?.cabecera?.aplc_vol4_nombre)}
             </Campo>
             </RegistroFactorCtx.Provider>

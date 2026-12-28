@@ -211,11 +211,26 @@ export const PUESTO_ROW_PCT: Record<string, { top: number; bottom: number }[]> =
 // ENCARGADO/PUESTO, esta vez en el pie de la ficha (filas 47-48). Medido
 // igual que los anteriores: gradiente de color real contra
 // ficha-plantilla-v4.png (líneas reales en y≈1751, 1791 y 1832 de 2192px
-// de alto). SOLO estas dos filas — el resto del pie (Producción, Stand
-// Oración, etc.) y todo lo de arriba (Auditorio...AR Tweens) no se tocan.
-export const PIE_ROW_PCT: Record<"predicador" | "siembra", { top: number; bottom: number }> = {
+// de alto).
+//
+// 28-dic (2do aviso, voz, "el error sigue... toda la ficha debe ser
+// perfecta"): el resto del pie (Producción, Stand AR Merch, Stand APLC,
+// Stand Oración — filas 48 y 50-54) tenía el MISMO corrimiento, sin medir
+// todavía. Se audita TODO el pie de una vez (no fila por fila a medida que
+// se queja) comparando cada fila usada en el código contra las líneas
+// reales del PNG. Arriba de Auditorio...AR Tweens no se toca — ya
+// verificado fila por fila y confirmado bien.
+export const PIE_ROW_PCT: Record<
+  "predicador" | "siembra" | "produccionHeader" | "productorGeneral" | "encargadosTecnicos" | "productorResponsable" | "vol4",
+  { top: number; bottom: number }
+> = {
   predicador: { top: 79.8813, bottom: 81.7062 },
   siembra: { top: 81.7062, bottom: 83.5766 },
+  produccionHeader: { top: 83.5766, bottom: 85.4015 },
+  productorGeneral: { top: 86.8613, bottom: 88.7318 },
+  encargadosTecnicos: { top: 88.7318, bottom: 90.5566 },
+  productorResponsable: { top: 90.5566, bottom: 92.4271 },
+  vol4: { top: 92.4271, bottom: 94.2518 },
 };
 
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
