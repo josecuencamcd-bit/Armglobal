@@ -202,16 +202,30 @@ function Campo({
   children,
   align = "center",
   size = 11,
+  biasDown = 0,
 }: {
   box: PctBox;
   children: ReactNode;
   align?: "left" | "center" | "right";
   size?: number;
+  // 27-dic, José (4to aviso sobre el mismo campo, en los 3 tamaños
+  // probados — 10, 8, 9 y ahora 12 — siguió diciendo "pegado arriba"):
+  // el texto SÍ está centrado matemáticamente (gapTop == gapBottom,
+  // confirmado con getBoundingClientRect en los 6 bloques), pero la
+  // franja de color de cada título queda pegada justo encima de esta
+  // fila — el contraste del color hace que el ojo perciba el texto más
+  // cerca del borde de arriba aunque la distancia real sea igual. Se
+  // agrega este desplazamiento opcional (en px de la resolución real,
+  // igual que `size`) para recentrar VISUALMENTE corriendo el texto
+  // hacia abajo, sin tocar las coordenadas de la fila (ya verificadas
+  // contra la hoja real).
+  biasDown?: number;
 }) {
   const escala = useContext(EscalaCtx);
   const remedirTick = useContext(RemedirCtx);
   const { registrar, quitar } = useContext(RegistroFactorCtx);
   const fontSize = usePx(size);
+  const biasDownPx = usePx(biasDown);
   const padX = usePx(2);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const textoRef = useRef<HTMLSpanElement>(null);
@@ -260,7 +274,7 @@ function Campo({
     // roza la línea divisoria de la imagen y se ve como una tachadura. Se
     // reserva 1px arriba y 1px abajo (padY) para que nunca toque el borde.
     const padY = 1;
-    const altoDisponible = cont.clientHeight - padY * 2;
+    const altoDisponible = cont.clientHeight - padY * 2 - biasDownPx;
     const altoNecesario = texto.scrollHeight;
     let factor = 1;
     if (anchoDisponible > 0 && anchoNecesario > anchoDisponible) {
@@ -270,7 +284,7 @@ function Campo({
       factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
     }
     registrar(id, { span: texto, fontSizeBase: fontSize, factor });
-  }, [id, registrar, children, fontSize, padX, box.width, box.height, escala, remedirTick]);
+  }, [id, registrar, children, fontSize, padX, biasDownPx, box.width, box.height, escala, remedirTick]);
   useEffect(() => () => quitar(id), [id, quitar]);
   return (
     <div
@@ -284,7 +298,7 @@ function Campo({
         display: "flex",
         alignItems: "center",
         justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
-        padding: `1px ${padX}px`,
+        padding: `${1 + biasDownPx}px ${padX}px 1px`,
         // 19-dic, José: en el celular no se podía hacer scroll sobre la
         // ficha — estos textos sobrepuestos (hay decenas, cubriendo toda
         // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
@@ -381,7 +395,7 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   const elems: ReactNode[] = [
     // 27-dic, José: en la ficha real (Google Sheets) esta fila usa letra
     // tamaño 12 — se iguala directamente a ese valor.
-    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={12}>
+    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={12} biasDown={3}>
       {encargado}
     </Campo>,
   ];
