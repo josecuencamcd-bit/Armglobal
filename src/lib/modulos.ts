@@ -8,6 +8,13 @@ export type Modulo = { key: string; label: string; href: string; icon: string; l
 export const MODULOS: Modulo[] = [
   { key: "inicio", label: "Inicio", href: "/inicio", icon: "inicio", listo: true },
   { key: "soporte", label: "Soporte", href: "/soporte", icon: "soporte", listo: true },
+  // Versión simple de "pedir ayuda" para cualquier persona (voluntario
+  // raso incluido) — a diferencia de "soporte" (panel de gestión: accesos,
+  // perfiles, avisos de otros, etc.), esta solo tiene el formulario de
+  // "cuéntanos qué pasa" (José, 28-dic: "ayuda pide algo [si] no funciona y
+  // da información"). Nunca se muestran ambas a la misma persona (ver
+  // modulosVisibles): quien ve "soporte" no necesita además "ayuda".
+  { key: "ayuda", label: "Ayuda", href: "/ayuda", icon: "soporte", listo: true },
   // Bandeja de pendientes del encuentro (Reporte/Aportes/Checklist sin
   // cerrar, pasada la hora límite): a quien le corresponda cerrarlo le
   // muestra el botón para ir directo; al resto solo le aparece como

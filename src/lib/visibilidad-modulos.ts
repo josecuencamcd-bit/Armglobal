@@ -102,16 +102,21 @@ export function modulosVisibles(p: PerfilVisibilidad): Set<string> {
   if (fondosMios(p).length && !esFin(p)) t.add("fondo");
   if (esPastorC(p) || tiene(p, "Ministro") || tiene(p, "Administrador")) t.add("administracion");
   if (esLider(p) && !esPanorama(p) && !esFin(p)) t.add("equipostats");
-  // Reuniones es una herramienta para coordinar (reunión de equipo, 1 a 1,
-  // café) — le corresponde a quien lidera o administra algo, no a un
-  // voluntario raso que solo sirve en su equipo (José, 28-dic: "ya que no
-  // administra nada... debería mostrar solo [equipo/encuesta/cumpleaños/
-  // merch]", sin mencionar Reuniones). Antes era incondicional para
-  // cualquier rol.
-  if (esLider(p) || esFin(p) || tiene(p, "Admin app")) t.add("reuniones");
+  // Reuniones: incondicional para cualquier rol (José, 28-dic, llamada de
+  // voz: en "Más" el voluntario raso sí debe ver Reuniones, junto a Mi
+  // perfil/Cumpleaños/Notificaciones/Ayuda — revierte el cambio de más
+  // temprano ese mismo día que lo sacaba para quien no lidera/administra).
+  t.add("reuniones");
   t.add("miperfil");
   if (puedeSoporte(p)) t.add("soporte");
-  if (puedeSoporte(p) || esFin(p)) t.add("notificaciones");
+  // Notificaciones: José (28-dic, voz) la pidió también para el voluntario
+  // raso en "Más" — incondicional, igual que Mi perfil/Cumpleaños.
+  t.add("notificaciones");
+  // Ayuda: versión simple del formulario "cuéntanos qué pasa", para
+  // cualquiera que NO tenga ya el panel completo de "soporte" (ese sí
+  // incluye pedir/resolver ayuda de terceros) — así nadie ve las dos a la
+  // vez (José, 28-dic, voz: "Ayuda" en vez de "Soporte" para el voluntario).
+  if (!puedeSoporte(p)) t.add("ayuda");
   t.add("cumples");
 
   for (const k of p.modulos_off ?? []) if (k !== "inicio") t.delete(k);
@@ -169,6 +174,7 @@ export const CLAVE_A_MODULO_APP: Record<string, string> = {
   visitas: "visitas",
   bajas: "solicitudes",
   soporte: "soporte",
+  ayuda: "ayuda",
   notificaciones: "notificaciones",
   reuniones: "reuniones",
   perfil: "miperfil",

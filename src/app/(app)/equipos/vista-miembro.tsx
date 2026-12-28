@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { proximaFecha, METODOS_FONDO } from "@/lib/sesiones";
-import { SERVICIO_DE_ENCUENTRO } from "@/lib/disponibilidad";
+import { SERVICIO_DE_ENCUENTRO, AREAS_DISPONIBILIDAD } from "@/lib/disponibilidad";
 
 type TuServicio = { servicio: string; fecha: string; area: string; puesto: string };
 
@@ -20,12 +21,6 @@ type IntegranteMini = {
   talla_poleron: string | null;
   foto_url: string | null;
 };
-
-function fechaCL(iso: string | null) {
-  if (!iso) return null;
-  const [, m, d] = iso.split("-");
-  return `${d}/${m}`;
-}
 
 function iniciales(nombre: string): string {
   return nombre.split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("");
@@ -301,17 +296,17 @@ function PerfilModal({ persona, onCerrar, onActualizado }: { persona: Integrante
     }
   }
 
-  const cumple = fechaCL(persona.nacimiento);
-
   return (
     <div className="hoja-fondo" onClick={onCerrar}>
       <div className="tarjeta hoja-cuerpo" style={{ borderRadius: "16px 16px 0 0" }} onClick={(e) => e.stopPropagation()}>
+        {/* 28-dic, José (voz): el voluntario raso no administra nada, así
+         * que acá solo se ve el nombre y la foto de su compañero — nada de
+         * teléfono/correo/cumpleaños/profesión/años en la iglesia/años
+         * sirviendo/talla ("ficha de servicio"), eso es información de
+         * gestión que antes se mostraba sin querer. */}
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 14 }}>
           <Avatar nombre={persona.nombre} foto={persona.foto_url} size={64} />
-          <div>
-            <p style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>{persona.nombre}</p>
-            {persona.rol_servicio && <p className="muted" style={{ margin: "2px 0 0", fontSize: "0.82rem" }}>{persona.rol_servicio}</p>}
-          </div>
+          <p style={{ margin: 0, fontWeight: 700, fontSize: "1.05rem" }}>{persona.nombre}</p>
         </div>
 
         <label className="boton-secundario" style={{ display: "inline-block", fontSize: "0.8rem", cursor: "pointer", marginRight: 8 }}>
@@ -330,18 +325,6 @@ function PerfilModal({ persona, onCerrar, onActualizado }: { persona: Integrante
           </button>
         )}
         {error && <p className="aviso" style={{ marginTop: 8 }}>{error}</p>}
-
-        <div style={{ marginTop: 16, display: "flex", flexDirection: "column", gap: 8, fontSize: "0.86rem" }}>
-          {persona.telefono && <p style={{ margin: 0 }}><span className="muted">Teléfono: </span>{persona.telefono}</p>}
-          {persona.correo && <p style={{ margin: 0 }}><span className="muted">Correo: </span>{persona.correo}</p>}
-          {cumple && <p style={{ margin: 0 }}><span className="muted">Cumpleaños: </span>{cumple}</p>}
-          {persona.profesion && <p style={{ margin: 0 }}><span className="muted">Profesión: </span>{persona.profesion}</p>}
-          {persona.anos_iglesia != null && <p style={{ margin: 0 }}><span className="muted">Años en la iglesia: </span>{persona.anos_iglesia}</p>}
-          {persona.anos_servicio != null && <p style={{ margin: 0 }}><span className="muted">Años sirviendo: </span>{persona.anos_servicio}</p>}
-          {(persona.talla_polera || persona.talla_poleron) && (
-            <p style={{ margin: 0 }}><span className="muted">Talla polera/polerón: </span>{persona.talla_polera ?? "—"} / {persona.talla_poleron ?? "—"}</p>
-          )}
-        </div>
 
         <button type="button" className="boton-secundario" style={{ marginTop: 18 }} onClick={onCerrar}>Cerrar</button>
       </div>
@@ -438,7 +421,18 @@ export default function VistaMiembro({ campus, areas }: { campus: string; areas:
         const lideres = new Set((lideresPorArea[area] ?? []).map((n) => n.trim().toLowerCase()));
         return (
           <div key={area} className="tarjeta" style={{ marginBottom: 14 }}>
-            <p style={{ margin: "0 0 10px", fontWeight: 700 }}>{area}</p>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 10 }}>
+              <p style={{ margin: 0, fontWeight: 700 }}>{area}</p>
+              {/* 28-dic, José (voz): la encuesta de disponibilidad debe poder
+               * responderse desde acá mismo, en "Mi equipo" — antes solo
+               * existía el link público /disponibilidad, sin acceso desde
+               * dentro de la app. */}
+              {AREAS_DISPONIBILIDAD.includes(area as (typeof AREAS_DISPONIBILIDAD)[number]) && (
+                <Link href="/disponibilidad" className="boton-secundario" style={{ width: "auto", padding: "6px 10px", fontSize: "0.78rem", textDecoration: "none" }}>
+                  Responder encuesta
+                </Link>
+              )}
+            </div>
             {(porArea[area] ?? []).length === 0 && <p className="muted" style={{ fontSize: "0.82rem" }}>Sin compañeros cargados todavía.</p>}
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               {(porArea[area] ?? []).map((p) => {
