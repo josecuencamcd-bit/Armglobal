@@ -136,6 +136,7 @@ import {
   BLOQUE_ROWS,
   ENCARGADO_ROW_PCT,
   PUESTO_ROW_PCT,
+  PIE_ROW_PCT,
   CABECERA,
   PIE,
   TOTAL_W,
@@ -380,11 +381,12 @@ function FilaNombres({
           ? { top: filaPct.top, height: filaPct.bottom - filaPct.top, left: colBox.left, width: colBox.width }
           : colBox;
         return (
-          // 28-dic, José: "tamaño de letra 13" (ajuste sobre el pedido
-          // anterior del 27-dic de letra 14) — se mantiene el centrado,
-          // que ya está correcto (Campo centra por defecto), solo cambia
-          // el tamaño.
-          <Campo key={i} box={box} size={13}>
+          // 28-dic, José: revertido a 14 — la parte de arriba (Auditorio,
+          // Galería, Conexión, Sala de Bebés, Kids, Tweens) ya estaba
+          // perfecta y no debía tocarse; el 13 solo aplicaba al pie
+          // (Predicador/Siembra), que se corrige aparte abajo en vez de
+          // acá.
+          <Campo key={i} box={box} size={14}>
             {nombres[i] ?? ""}
           </Campo>
         );
@@ -1032,11 +1034,34 @@ function FichaCompletaInner() {
                 estos dos campos traían align="left" a diferencia de TODOS los demás de la ficha
                 (confirmado en vivo: justifyContent:flex-start vs center en el resto), por eso
                 quedaban pegados a la izquierda. Se quita el align="left" para que usen el
-                centrado por defecto de Campo, igual que el resto de la planilla. */}
-            <Campo box={pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1])} size={10}>
+                centrado por defecto de Campo, igual que el resto de la planilla.
+                28-dic (2do aviso, voz): "los nombres están encima de la línea" — el top/height
+                de pctBox() para las filas 47-48 arrastra el mismo corrimiento ya documentado en
+                ENCARGADO_ROW_PCT/PUESTO_ROW_PCT, así que el centro vertical de cada caja caía
+                justo sobre la línea divisoria real en vez de dentro de su propia fila. Se usa
+                PIE_ROW_PCT (medido directo del PNG) SOLO para el top/height; left/width siguen
+                de pctBox (nunca tuvieron ese problema). No se toca nada más del pie ni de
+                arriba. */}
+            <Campo
+              box={{
+                top: PIE_ROW_PCT.predicador.top,
+                height: PIE_ROW_PCT.predicador.bottom - PIE_ROW_PCT.predicador.top,
+                left: pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1]).left,
+                width: pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1]).width,
+              }}
+              size={10}
+            >
               {vacio(c?.predicador)}
             </Campo>
-            <Campo box={pctBox(PIE.siembraRow, PIE.siembraRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1])} size={10}>
+            <Campo
+              box={{
+                top: PIE_ROW_PCT.siembra.top,
+                height: PIE_ROW_PCT.siembra.bottom - PIE_ROW_PCT.siembra.top,
+                left: pctBox(PIE.siembraRow, PIE.siembraRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1]).left,
+                width: pctBox(PIE.siembraRow, PIE.siembraRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1]).width,
+              }}
+              size={10}
+            >
               {vacio(c?.siembra)} / {vacio(c?.despedida)}
             </Campo>
             {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (

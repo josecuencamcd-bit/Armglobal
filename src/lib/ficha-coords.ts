@@ -182,6 +182,18 @@ export const PUESTO_ROW_PCT: Record<string, { top: number; bottom: number }[]> =
   ],
 };
 
+// 28-dic, José: "los nombres de Predicador/Siembra están encima de la
+// línea" — mismo corrimiento de pctBox() que ya se corrigió arriba para
+// ENCARGADO/PUESTO, esta vez en el pie de la ficha (filas 47-48). Medido
+// igual que los anteriores: gradiente de color real contra
+// ficha-plantilla-v4.png (líneas reales en y≈1751, 1791 y 1832 de 2192px
+// de alto). SOLO estas dos filas — el resto del pie (Producción, Stand
+// Oración, etc.) y todo lo de arriba (Auditorio...AR Tweens) no se tocan.
+export const PIE_ROW_PCT: Record<"predicador" | "siembra", { top: number; bottom: number }> = {
+  predicador: { top: 79.8813, bottom: 81.7062 },
+  siembra: { top: 81.7062, bottom: 83.5766 },
+};
+
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
  * valores, no a ojo) para la cabecera (filas 1-8) y el pie (filas 48-56)
  * de "JUEVES 8pm". Todo 0-indexed estilo Sheets. */
