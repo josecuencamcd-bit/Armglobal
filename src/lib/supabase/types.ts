@@ -1522,9 +1522,11 @@ export type Database = {
           campus: Database["public"]["Enums"]["campus_t"] | null
           correo: string
           creado_en: string
+          facebook: string | null
           foto_url: string | null
           genero: string | null
           id: string
+          instagram: string | null
           modulos_off: string[]
           modulos_on: string[]
           nacimiento: string | null
@@ -1545,9 +1547,11 @@ export type Database = {
           campus?: Database["public"]["Enums"]["campus_t"] | null
           correo: string
           creado_en?: string
+          facebook?: string | null
           foto_url?: string | null
           genero?: string | null
           id: string
+          instagram?: string | null
           modulos_off?: string[]
           modulos_on?: string[]
           nacimiento?: string | null
@@ -1567,9 +1571,11 @@ export type Database = {
           campus?: Database["public"]["Enums"]["campus_t"] | null
           correo?: string
           creado_en?: string
+          facebook?: string | null
           foto_url?: string | null
           genero?: string | null
           id?: string
+          instagram?: string | null
           modulos_off?: string[]
           modulos_on?: string[]
           nacimiento?: string | null

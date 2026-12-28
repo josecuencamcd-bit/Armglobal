@@ -3,7 +3,10 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-type MiPerfil = { nombre: string; correo: string; telefono: string | null; nacimiento: string | null; foto_url: string | null };
+type MiPerfil = {
+  nombre: string; correo: string; telefono: string | null; nacimiento: string | null; foto_url: string | null;
+  instagram: string | null; facebook: string | null;
+};
 
 /** Reduce la imagen a un cuadrado chico y la comprime a JPEG hasta que
  * entre en el tope de 45000 caracteres que acepta /api/perfil (mismo
@@ -33,7 +36,10 @@ async function fotoADataUrl(file: File): Promise<string> {
 export default function MiPerfilPage() {
   const supabase = createClient();
   const [perfil, setPerfil] = useState<MiPerfil | null>(null);
+  const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
+  const [instagram, setInstagram] = useState("");
+  const [facebook, setFacebook] = useState("");
   const [nacimiento, setNacimiento] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -65,8 +71,11 @@ export default function MiPerfilPage() {
     const json = await res.json();
     if (!json.ok) { setError(json.error); return; }
     setPerfil(json.data);
+    setNombre(json.data.nombre ?? "");
     setTelefono(json.data.telefono ?? "");
     setNacimiento(json.data.nacimiento ?? "");
+    setInstagram(json.data.instagram ?? "");
+    setFacebook(json.data.facebook ?? "");
   }, []);
 
   useEffect(() => {
@@ -74,9 +83,19 @@ export default function MiPerfilPage() {
   }, [cargar]);
 
   async function guardar() {
+    // José, 28-dic (voz): "los que están creados están tomando el nombre
+    // como sale en el correo" (lo arma el registro automático) — faltaba
+    // poder editarlo igual que teléfono/cumpleaños. La API ya lo permitía
+    // (MiPerfilSchema), solo faltaba el campo en esta pantalla.
+    if (!nombre.trim()) { setError("Escribe tu nombre."); return; }
     setGuardando(true);
     setMensaje(null);
-    const cambios: Record<string, string> = {};
+    setError(null);
+    const cambios: Record<string, string> = {
+      nombre: nombre.trim(),
+      instagram: instagram.trim(),
+      facebook: facebook.trim(),
+    };
     if (telefono) cambios.telefono = telefono;
     if (nacimiento) cambios.nacimiento = nacimiento;
     const res = await fetch("/api/perfil", {
@@ -202,12 +221,24 @@ export default function MiPerfilPage() {
             </div>
 
             <div className="campo">
+              <label>Nombre</label>
+              <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" />
+            </div>
+            <div className="campo">
               <label>Teléfono</label>
               <input value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="+56 9 1234 5678" />
             </div>
             <div className="campo">
               <label>Fecha de cumpleaños</label>
               <input type="date" value={nacimiento} onChange={(e) => setNacimiento(e.target.value)} />
+            </div>
+            <div className="campo">
+              <label>Instagram</label>
+              <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="@tu.usuario" />
+            </div>
+            <div className="campo">
+              <label>Facebook</label>
+              <input value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="tu.usuario o link" />
             </div>
             <button className="boton" onClick={guardar} disabled={guardando}>
               {guardando ? "Guardando…" : "Guardar mis datos"}

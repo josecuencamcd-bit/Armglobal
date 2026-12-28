@@ -5,7 +5,10 @@ import { ok, fail, fromSupabaseError } from "@/lib/api-helpers";
 import { CAMPUS } from "@/lib/sesiones";
 import { identidadActuante } from "@/lib/identidad";
 
-type Persona = { nombre: string; campus: string | null; area: string; nacimiento: string; anos_iglesia: number | null; foto_url: string | null };
+type Persona = {
+  nombre: string; campus: string | null; area: string; nacimiento: string; anos_iglesia: number | null; foto_url: string | null;
+  telefono: string | null; instagram: string | null; facebook: string | null;
+};
 
 /** api_ecoCumples: próximos cumpleaños de integrantes + perfiles (pastores y
  * administradores no tienen ficha en "Mi equipo", su cumpleaños sale desde
@@ -36,32 +39,48 @@ export async function GET(req: NextRequest) {
 
   const vistos = new Set<string>();
   const personas: Persona[] = [];
-  const agregar = (nombre: string | null, campus: string | null, area: string, nacimiento: string | null, anosIglesia: number | null = null, fotoUrl: string | null = null) => {
-    if (!nombre || !nacimiento) return;
-    const k = nombre.trim().toLowerCase();
+  // José, 28-dic: se agrega teléfono (de integrantes o perfiles) e
+  // Instagram/Facebook (solo existen en perfiles, no en integrantes) para
+  // mostrarlos en la ficha de Cumpleaños.
+  const agregar = (p: {
+    nombre: string | null; campus: string | null; area: string; nacimiento: string | null;
+    anosIglesia?: number | null; fotoUrl?: string | null;
+    telefono?: string | null; instagram?: string | null; facebook?: string | null;
+  }) => {
+    if (!p.nombre || !p.nacimiento) return;
+    const k = p.nombre.trim().toLowerCase();
     if (vistos.has(k)) return;
     vistos.add(k);
-    personas.push({ nombre, campus, area, nacimiento, anos_iglesia: anosIglesia, foto_url: fotoUrl });
+    personas.push({
+      nombre: p.nombre, campus: p.campus, area: p.area, nacimiento: p.nacimiento,
+      anos_iglesia: p.anosIglesia ?? null, foto_url: p.fotoUrl ?? null,
+      telefono: p.telefono ?? null, instagram: p.instagram ?? null, facebook: p.facebook ?? null,
+    });
   };
 
   const admin = createAdminClient();
   const { data: integrantes, error: e1 } = await admin
     .from("integrantes")
-    .select("nombre, campus, area, nacimiento, anos_iglesia, foto_url")
+    .select("nombre, campus, area, nacimiento, anos_iglesia, foto_url, telefono")
     .eq("estado", "Activo")
     .in("campus", campusVisibles)
     .not("nacimiento", "is", null);
   if (e1) return fromSupabaseError(e1);
-  for (const r of integrantes ?? []) agregar(r.nombre, r.campus, r.area, r.nacimiento, r.anos_iglesia, r.foto_url);
+  for (const r of integrantes ?? []) {
+    agregar({ nombre: r.nombre, campus: r.campus, area: r.area, nacimiento: r.nacimiento, anosIglesia: r.anos_iglesia, fotoUrl: r.foto_url, telefono: r.telefono });
+  }
 
   const { data: perfiles, error: e2 } = await supabase
     .from("perfiles")
-    .select("nombre, campus, roles, nacimiento, foto_url")
+    .select("nombre, campus, roles, nacimiento, foto_url, telefono, instagram, facebook")
     .not("nacimiento", "is", null);
   if (e2) return fromSupabaseError(e2);
   for (const r of perfiles ?? []) {
     const roles = ((r.roles as string[] | null) ?? []).filter((x) => x !== "Admin app");
-    agregar(r.nombre, r.campus, roles.join(", ") || "Liderazgo", r.nacimiento, null, r.foto_url);
+    agregar({
+      nombre: r.nombre, campus: r.campus, area: roles.join(", ") || "Liderazgo", nacimiento: r.nacimiento,
+      fotoUrl: r.foto_url, telefono: r.telefono, instagram: r.instagram, facebook: r.facebook,
+    });
   }
 
   const diaHoy = hoy.getDate();
@@ -89,6 +108,9 @@ export async function GET(req: NextRequest) {
       edad: p.c.edad,
       anos_iglesia: p.anos_iglesia,
       foto_url: p.foto_url,
+      telefono: p.telefono,
+      instagram: p.instagram,
+      facebook: p.facebook,
       hoy: p.c.faltan === 0,
       faltan: todo ? p.c.faltan : mes === mesHoy ? p.c.dia - diaHoy : null,
     }))

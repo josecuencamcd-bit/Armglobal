@@ -26,6 +26,10 @@ const MiPerfilSchema = z
     nombre: z.string().trim().min(1).max(120).optional(),
     telefono: z.string().trim().max(30).optional(),
     nacimiento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    // José, 28-dic: usuario o URL de Instagram/Facebook, para mostrar como
+    // link clickeable en Cumpleaños. Se puede dejar vacío para borrarlo.
+    instagram: z.string().trim().max(100).optional(),
+    facebook: z.string().trim().max(100).optional(),
     foto_url: z
       .string()
       .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "La foto no es válida.")
@@ -56,9 +60,13 @@ export async function PATCH(req: Request) {
   // perfiles_update_admin_app igual lo permite porque el admin REAL sigue
   // siendo Admin app) — igual que la app vieja. correo/clave no están en
   // MiPerfilSchema, así que nunca se pueden tocar desde acá.
+  const cambios: Record<string, unknown> = { ...parsedBody.data };
+  // Dejar el campo vacío borra el usuario de Instagram/Facebook guardado.
+  if (cambios.instagram === "") cambios.instagram = null;
+  if (cambios.facebook === "") cambios.facebook = null;
   const { data, error } = await supabase
     .from("perfiles")
-    .update({ ...parsedBody.data, actualizado_en: new Date().toISOString() })
+    .update({ ...cambios, actualizado_en: new Date().toISOString() })
     .eq("id", identidad.perfil.id)
     .select()
     .single();

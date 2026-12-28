@@ -3,6 +3,7 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { estacionDe } from "@/lib/estaciones";
+import { linkInstagram, linkFacebook } from "@/lib/redes";
 
 const MESES_LARGO = [
   "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
@@ -12,6 +13,7 @@ const MESES_LARGO = [
 type Item = {
   nombre: string; campus: string; area: string; mes: number; dia: number;
   edad: number; anos_iglesia: number | null; foto_url: string | null; hoy: boolean; faltan: number | null;
+  telefono: string | null; instagram: string | null; facebook: string | null;
 };
 type Datos = { hoy: string; mes: number; mesHoy: number; todo: boolean; lista: Item[] };
 type Propuesta = { id: number; nombres: string; fecha: string; mensaje: string | null; estado: string };
@@ -208,9 +210,38 @@ export default function CumpleanosPage() {
             </p>
             <p className="muted" style={{ margin: "0 0 4px", fontSize: "0.86rem" }}>Sirve en {seleccionado.area} · {seleccionado.campus}</p>
             {seleccionado.anos_iglesia != null && (
-              <p className="muted" style={{ margin: "0 0 14px", fontSize: "0.86rem" }}>{seleccionado.anos_iglesia} años en la iglesia</p>
+              <p className="muted" style={{ margin: "0 0 4px", fontSize: "0.86rem" }}>{seleccionado.anos_iglesia} años en la iglesia</p>
             )}
-            <button type="button" className="boton-secundario" onClick={() => setSeleccionado(null)}>Cerrar</button>
+            {seleccionado.telefono && (
+              <p className="muted" style={{ margin: "0 0 4px", fontSize: "0.86rem" }}>📞 {seleccionado.telefono}</p>
+            )}
+            {(seleccionado.instagram || seleccionado.facebook) && (
+              <div style={{ display: "flex", gap: 10, margin: "4px 0" }}>
+                {seleccionado.instagram && (
+                  <a
+                    href={linkInstagram(seleccionado.instagram)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="boton-secundario"
+                    style={{ width: "auto", padding: "6px 12px", textDecoration: "none" }}
+                  >
+                    Instagram
+                  </a>
+                )}
+                {seleccionado.facebook && (
+                  <a
+                    href={linkFacebook(seleccionado.facebook)!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="boton-secundario"
+                    style={{ width: "auto", padding: "6px 12px", textDecoration: "none" }}
+                  >
+                    Facebook
+                  </a>
+                )}
+              </div>
+            )}
+            <button type="button" className="boton-secundario" style={{ marginTop: 14 }} onClick={() => setSeleccionado(null)}>Cerrar</button>
           </div>
         </div>
       )}
