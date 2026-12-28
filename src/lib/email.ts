@@ -623,6 +623,56 @@ export async function avisarResultadoPedidoMerch(opts: {
   });
 }
 
+/** Hora de cada encuentro para el correo de "ficha publicada" — José, 28-dic
+ * (voz, confirmado dos veces): Domingo AM 9am, Domingo PM 4pm, Jueves 6pm.
+ * Vive solo acá (no toca SERVICIO_DE_ENCUENTRO/horarioDeServicio, que siguen
+ * con el horario de siempre en el resto de la app) hasta que confirme si es
+ * un cambio real de horario o solo el texto del correo. */
+const HORA_ENCUENTRO: Record<string, string> = {
+  "Jueves PM": "6:00 pm",
+  "Domingo AM": "9:00 am",
+  "Domingo PM": "4:00 pm",
+};
+
+function fechaLargaEmail(fechaISO: string): string {
+  const [y, m, d] = fechaISO.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("es-CL", {
+    weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
+  });
+}
+
+/** Avisa a cada persona con un puesto asignado en la ficha que José acaba
+ * de publicar (cerrar) que ya quedó lista — pedido de voz de José, 28-dic:
+ * "cuando yo le dé publicar, automáticamente a todas las personas que estén
+ * en la ficha le llegue un correo... gracias por disponer tu tiempo, nos
+ * vemos en nuestro servicio, la fecha que corresponde". */
+export async function enviarFichaPublicada(opts: {
+  correo: string;
+  nombre: string;
+  encuentro: string;
+  fecha: string;
+  puesto?: string | null;
+}) {
+  const hora = HORA_ENCUENTRO[opts.encuentro];
+  return enviar({
+    from: FROM,
+    to: opts.correo,
+    subject: "Tu ficha de servicio ya está lista — armglobal",
+    html: layout({
+      etiqueta: "FICHA DE SERVICIO",
+      titulo: `¡Gracias, ${opts.nombre}!`,
+      parrafos: [
+        "Gracias por disponer tu tiempo para servir al Señor.",
+        `Nos vemos en nuestro servicio del ${fechaLargaEmail(opts.fecha)}${hora ? `, a las ${hora}` : ""}.`,
+      ],
+      datos: [
+        ["Encuentro", opts.encuentro],
+        ...(opts.puesto ? ([["Tu puesto", opts.puesto]] as [string, string][]) : []),
+      ],
+    }),
+  });
+}
+
 /** Confirma a quien respondió la encuesta pública de disponibilidad
  * (/disponibilidad) que su respuesta quedó registrada — pedido de voz de
  * José Miguel (28-dic): "que le llegue una notificación al correo... gracias

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useCampus } from "@/lib/campus-context";
+import { SERVICIO_DE_ENCUENTRO } from "@/lib/disponibilidad";
 import { esFin, puedeSoporte, type PerfilVisibilidad } from "@/lib/visibilidad-modulos";
 import { Icono } from "@/lib/iconos";
 import { peso } from "@/lib/grafico-linea";
@@ -67,6 +68,7 @@ export default function InicioPage() {
   const [miAdministracion, setMiAdministracion] = useState<MiAdministracion | null | undefined>(undefined);
   const [avisos, setAvisos] = useState<Avisos | null>(null);
   const [proximo, setProximo] = useState<Proximo>(null);
+  const [fichaDisponible, setFichaDisponible] = useState<{ servicio: string; fecha: string } | null>(null);
   const [cumplesHoy, setCumplesHoy] = useState<Cumple[]>([]);
   const [proximoCumple, setProximoCumple] = useState<Cumple | null>(null);
   const [proximosCumples, setProximosCumples] = useState<Cumple[]>([]);
@@ -116,6 +118,7 @@ export default function InicioPage() {
   useEffect(() => {
     fetch("/api/avisos").then((r) => r.json()).then((json) => { if (json.ok) setAvisos(json.data); });
     fetch("/api/proximo-encuentro").then((r) => r.json()).then((json) => { if (json.ok) setProximo(json.data); });
+
     // ?todo=1 trae todo el año ordenado por cercanía (lista[0] es el/la
     // próxima persona en cumplir, sea hoy o en N días) — José: "quién es
     // la siguiente persona" y, cuando llegue su día, que muestre a esa
@@ -131,6 +134,25 @@ export default function InicioPage() {
       setProximosCumples(lista.filter((p) => !p.hoy).slice(0, 8));
     });
   }, []);
+
+  // José, 28-dic (voz): debajo de "Próximo encuentro" debe salir "Ver tu
+  // ficha" SOLO cuando ese servicio ya quedó publicado (ficha_cabecera.
+  // cerrada) — antes la ficha de servicio vivía solo en "Mi equipo" (quitado
+  // de ahí, ver vista-miembro.tsx) y nadie se enteraba cuando estaba lista.
+  useEffect(() => {
+    if (!proximo || !campusActivo) { setFichaDisponible(null); return; }
+    const servicio = SERVICIO_DE_ENCUENTRO[proximo.encuentro];
+    if (!servicio) { setFichaDisponible(null); return; }
+    let cancelado = false;
+    fetch(`/api/ficha-cabecera?servicio=${encodeURIComponent(servicio)}&fecha=${encodeURIComponent(proximo.fecha)}&campus=${encodeURIComponent(campusActivo)}`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (cancelado) return;
+        setFichaDisponible(json.ok && json.data.cabecera?.cerrada ? { servicio, fecha: proximo.fecha } : null);
+      })
+      .catch(() => { if (!cancelado) setFichaDisponible(null); });
+    return () => { cancelado = true; };
+  }, [proximo, campusActivo]);
 
   useEffect(() => {
     if (!campusActivo) return;
@@ -297,6 +319,18 @@ export default function InicioPage() {
         </span>
         {proximo && <span className="ini-chev" aria-hidden>›</span>}
       </button>
+      {fichaDisponible && (
+        <button
+          type="button"
+          onClick={() => router.push(`/equipos/ficha?servicio=${encodeURIComponent(fichaDisponible.servicio)}&fecha=${encodeURIComponent(fichaDisponible.fecha)}`)}
+          style={{
+            display: "block", margin: "-10px 0 14px", background: "none", border: "none", padding: "0 2px",
+            color: "var(--accent, #3b82f6)", fontSize: "0.78rem", cursor: "pointer", textAlign: "left",
+          }}
+        >
+          Ver tu ficha
+        </button>
+      )}
 
       {/* Merch: tarjeta vertical tipo producto — la foto manda arriba,
        * el precio y el nombre van abajo como en una vitrina. */}

@@ -1,7 +1,10 @@
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
 import { identidadActuante } from "@/lib/identidad";
 import { esFin } from "@/lib/visibilidad-modulos";
+import { ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
+import { enviarFichaPublicada } from "@/lib/email";
 import { z } from "zod";
 
 /**
@@ -43,5 +46,51 @@ export async function POST(req: Request) {
     .select()
     .single();
   if (error) return fromSupabaseError(error);
+
+  // José, 28-dic (voz): al publicar (cerrar) la ficha, avisar por correo a
+  // cada persona con un puesto asignado — no bloquea la respuesta si algo
+  // falla (nombre sin correo registrado, Gmail caído, etc.).
+  if (cerrada) {
+    notificarFichaPublicada(servicio, fecha).catch((e) =>
+      console.error("[ficha-cabecera/cerrar] error notificando ficha publicada:", e)
+    );
+  }
+
   return ok(data);
+}
+
+async function notificarFichaPublicada(servicio: string, fecha: string) {
+  const encuentro = ENCUENTRO_DE_SERVICIO[servicio];
+  const admin = createAdminClient();
+  const { data: puestos } = await admin
+    .from("fichas_servicio")
+    .select("puesto, nombre")
+    .eq("servicio", servicio)
+    .eq("fecha", fecha)
+    .not("nombre", "is", null);
+  if (!puestos?.length) return;
+
+  // Una fila por persona (si sirve en dos puestos el mismo día, un solo
+  // correo con el primer puesto encontrado) — dedupe por nombre.
+  const porNombre = new Map<string, string>();
+  for (const p of puestos) {
+    const nombre = p.nombre?.trim();
+    if (nombre && !porNombre.has(nombre.toLowerCase())) porNombre.set(nombre.toLowerCase(), nombre);
+  }
+
+  for (const nombre of porNombre.values()) {
+    const puesto = puestos.find((p) => p.nombre?.trim().toLowerCase() === nombre.toLowerCase())?.puesto ?? null;
+    // El nombre puede venir de integrantes (voluntario de equipo) o de
+    // perfiles (líder/admin con cuenta) — se busca en los dos, sin
+    // distinguir mayúsculas/acentos de más o de menos en el tipeo.
+    const [{ data: integrante }, { data: perfil }] = await Promise.all([
+      admin.from("integrantes").select("correo").ilike("nombre", nombre).not("correo", "is", null).limit(1).maybeSingle(),
+      admin.from("perfiles").select("correo").ilike("nombre", nombre).limit(1).maybeSingle(),
+    ]);
+    const correo = perfil?.correo ?? integrante?.correo;
+    if (!correo) continue;
+    await enviarFichaPublicada({ correo, nombre, encuentro: encuentro ?? servicio, fecha, puesto }).catch((e) =>
+      console.error(`[ficha-cabecera/cerrar] error enviando correo a ${nombre}:`, e)
+    );
+  }
 }

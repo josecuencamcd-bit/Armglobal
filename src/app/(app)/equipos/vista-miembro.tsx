@@ -2,10 +2,8 @@
 
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { proximaFecha, METODOS_FONDO, CATEG_GASTO } from "@/lib/sesiones";
-import { SERVICIO_DE_ENCUENTRO, AREAS_DISPONIBILIDAD } from "@/lib/disponibilidad";
-
-type TuServicio = { servicio: string; fecha: string; area: string; puesto: string };
+import { METODOS_FONDO, CATEG_GASTO } from "@/lib/sesiones";
+import { AREAS_DISPONIBILIDAD } from "@/lib/disponibilidad";
 
 type IntegranteMini = {
   id: number;
@@ -448,7 +446,6 @@ export default function VistaMiembro({
 }: { campus: string; areas: string[]; puedeCargarGastos: boolean }) {
   const [porArea, setPorArea] = useState<Record<string, IntegranteMini[]> | null>(null);
   const [lideresPorArea, setLideresPorArea] = useState<Record<string, string[]>>({});
-  const [misServicios, setMisServicios] = useState<TuServicio[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [seleccionado, setSeleccionado] = useState<{ area: string; persona: IntegranteMini } | null>(null);
 
@@ -474,30 +471,6 @@ export default function VistaMiembro({
     setError(null);
   }, [campus, areas]);
 
-  // "Tu próximo servicio": de las 3 fichas de la semana (Jueves/Domingo AM/
-  // Domingo PM), busca filas donde el nombre coincida con el propio —
-  // fichas_servicio es de lectura abierta, así que no hace falta una ruta
-  // nueva; solo cruzar con el nombre que ya trae /api/perfil.
-  useEffect(() => {
-    fetch("/api/perfil").then((r) => r.json()).then(async (jPerfil) => {
-      if (!jPerfil.ok) return;
-      const miNombre = (jPerfil.data.nombre as string | undefined)?.trim().toLowerCase();
-      if (!miNombre) return;
-      const resultados = await Promise.all(
-        Object.entries(SERVICIO_DE_ENCUENTRO).map(async ([encuentro, servicio]) => {
-          const fecha = proximaFecha(encuentro);
-          const res = await fetch(`/api/fichas-servicio?servicio=${encodeURIComponent(servicio)}&fecha=${fecha}`);
-          const json = await res.json();
-          if (!json.ok) return [];
-          return (json.data as { servicio: string; fecha: string; area: string; puesto: string; nombre: string | null }[])
-            .filter((f) => f.nombre?.trim().toLowerCase() === miNombre)
-            .map((f) => ({ servicio: f.servicio, fecha: f.fecha, area: f.area, puesto: f.puesto }));
-        })
-      );
-      setMisServicios(resultados.flat());
-    });
-  }, []);
-
   useEffect(() => {
     cargar();
   }, [cargar]);
@@ -509,17 +482,6 @@ export default function VistaMiembro({
       <h1 className="titulo" style={{ fontSize: "1.3rem", margin: "0 0 4px" }}>Mi equipo</h1>
       <p className="muted" style={{ margin: "0 0 16px", fontSize: "0.82rem" }}>Campus {campus}</p>
       {error && <p className="aviso">{error}</p>}
-
-      {misServicios.length > 0 && (
-        <div className="tarjeta" style={{ marginBottom: 14 }}>
-          <p style={{ margin: "0 0 8px", fontWeight: 700 }}>Tu próximo servicio</p>
-          {misServicios.map((s, i) => (
-            <p key={i} style={{ margin: "0 0 4px", fontSize: "0.86rem" }}>
-              <b>{s.servicio}</b> ({new Date(`${s.fecha}T12:00:00`).toLocaleDateString("es-CL", { day: "2-digit", month: "2-digit" })}) · {s.area} · {s.puesto}
-            </p>
-          ))}
-        </div>
-      )}
 
       {areas.includes("Merch") && <VentaMerch campus={campus} />}
 
