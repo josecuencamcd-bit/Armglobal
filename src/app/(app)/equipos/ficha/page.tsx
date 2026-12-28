@@ -961,6 +961,14 @@ function FichaCompletaInner() {
 
   const c = datosCabecera;
   const vacio = (v: string | null | undefined) => (v && v.trim() ? v : "—");
+  // 28-dic, José: "separa la estructura fija de los datos dinámicos... si no hay
+  // datos de Drive, la celda debe quedar VACÍA pero con su tamaño y borde
+  // intactos". A diferencia de `vacio()` (usado en la cabecera superior y en el
+  // mensaje de WhatsApp, donde "—" sigue siendo útil), en el PIE la celda ya
+  // tiene tamaño fijo (celda de PIE_GRID) y borde propio (parte de la imagen de
+  // fondo) sin depender del contenido — así que acá no mostramos ningún
+  // placeholder: si no hay dato, el <span> queda vacío y la celda no se nota.
+  const vacioPie = (v: string | null | undefined) => (v && v.trim() ? v : "");
 
   return (
     <div className="contenedor">
@@ -1119,19 +1127,19 @@ function FichaCompletaInner() {
               }}
             >
               <Campo gridArea={{ col: `${trackIzq(PIE.valorAnchoCols[0])} / ${trackIzq(PIE.valorAnchoCols[1])}`, row: `${PIE_GRID_ROW.predicador}` }} size={10}>
-                {vacio(c?.predicador)}
+                {vacioPie(c?.predicador)}
               </Campo>
               <Campo gridArea={{ col: `${trackIzq(PIE.valorAnchoCols[0])} / ${trackIzq(PIE.valorAnchoCols[1])}`, row: `${PIE_GRID_ROW.siembra}` }} size={10}>
-                {vacio(c?.siembra)} / {vacio(c?.despedida)}
+                {vacioPie(c?.siembra)} / {vacioPie(c?.despedida)}
               </Campo>
               <Campo gridArea={{ col: `${trackIzq(PIE.valorCols[0])} / ${trackIzq(PIE.valorCols[1])}`, row: `${PIE_GRID_ROW.productorGeneral}` }} size={10}>
-                {vacio(c?.productorGeneral)}
+                {vacioPie(c?.productorGeneral)}
               </Campo>
               <Campo gridArea={{ col: `${trackIzq(PIE.valorCols[0])} / ${trackIzq(PIE.valorCols[1])}`, row: `${PIE_GRID_ROW.encargadosTecnicos}` }} size={10}>
-                {vacio(c?.encargadosTecnicos)}
+                {vacioPie(c?.encargadosTecnicos)}
               </Campo>
               <Campo gridArea={{ col: `${trackIzq(PIE.valorCols[0])} / ${trackIzq(PIE.valorCols[1])}`, row: `${PIE_GRID_ROW.productorResponsable}` }} size={10}>
-                {vacio(c?.productorEncuentro)}
+                {vacioPie(c?.productorEncuentro)}
               </Campo>
             </div>
             <div
@@ -1159,39 +1167,39 @@ function FichaCompletaInner() {
                   }}
                   size={10}
                 >
-                  {p.nombres[0] || "—"}
+                  {p.nombres[0] || ""}
                 </Campo>
               ))}
 
               {/* ── Stand AR Merch ── */}
               <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.produccionHeader}` }} size={10}>
-                {vacio(c?.cabecera?.stand_merch)}
+                {vacioPie(c?.cabecera?.stand_merch)}
               </Campo>
 
               {/* ── Stand APLC (Case/Punto de siembra reutilizan la columna de Stand AR Merch, fila por fila) ── */}
               <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.productorGeneral}` }} size={10}>
-                {vacio(c?.cabecera?.case_siembra_vol1)}
+                {vacioPie(c?.cabecera?.case_siembra_vol1)}
               </Campo>
               <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.encargadosTecnicos}` }} size={10}>
-                {vacio(c?.cabecera?.case_siembra_vol2)}
+                {vacioPie(c?.cabecera?.case_siembra_vol2)}
               </Campo>
               <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.productorResponsable}` }} size={10}>
-                {vacio(c?.cabecera?.punto_siembra_vol1)}
+                {vacioPie(c?.cabecera?.punto_siembra_vol1)}
               </Campo>
               <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.vol4}` }} size={10}>
-                {vacio(c?.cabecera?.punto_siembra_vol2)}
+                {vacioPie(c?.cabecera?.punto_siembra_vol2)}
               </Campo>
               <Campo gridArea={{ col: `${trackDer(PIE.aplcValorCols[0])} / ${trackDer(PIE.aplcValorCols[1])}`, row: `${PIE_GRID_ROW.productorGeneral}` }} size={10}>
-                {vacio(c?.cabecera?.aplc_vol1_nombre)}
+                {vacioPie(c?.cabecera?.aplc_vol1_nombre)}
               </Campo>
               <Campo gridArea={{ col: `${trackDer(PIE.aplcValorCols[0])} / ${trackDer(PIE.aplcValorCols[1])}`, row: `${PIE_GRID_ROW.encargadosTecnicos}` }} size={10}>
-                {vacio(c?.cabecera?.aplc_vol2_nombre)}
+                {vacioPie(c?.cabecera?.aplc_vol2_nombre)}
               </Campo>
               <Campo gridArea={{ col: `${trackDer(PIE.aplcValorCols[0])} / ${trackDer(PIE.aplcValorCols[1])}`, row: `${PIE_GRID_ROW.productorResponsable}` }} size={10}>
-                {vacio(c?.cabecera?.aplc_vol3_nombre)}
+                {vacioPie(c?.cabecera?.aplc_vol3_nombre)}
               </Campo>
               <Campo gridArea={{ col: `${trackDer(PIE.aplcValorCols[0])} / ${trackDer(PIE.aplcValorCols[1])}`, row: `${PIE_GRID_ROW.vol4}` }} size={10}>
-                {vacio(c?.cabecera?.aplc_vol4_nombre)}
+                {vacioPie(c?.cabecera?.aplc_vol4_nombre)}
               </Campo>
             </div>
             </RegistroFactorCtx.Provider>
