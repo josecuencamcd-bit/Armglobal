@@ -19,8 +19,9 @@ const VOL_LABELS: Record<string, string> = {
   servicio: "Servicio", tecnica: "Técnica", kids: "Kids", tweens: "Tweens", worship: "Worship",
   cocina: "Cocina", rrss: "R.R.S.S", seguridad: "Seguridad", salabebes: "Sala bebés",
   conexion: "Conexión", oracion: "Oración", merch: "Merch", amor: "Amor por la casa", sensorial: "Sala sensorial",
-  // "Con todo en letras" (José, voz): "Mil Sonrisas", no "1000 Sonrisas".
-  cambios: "Cambios", sonrisas: "Mil Sonrisas",
+  // José (voz): el numero va en letras, y el nombre completo del
+  // contador es "Un regalo, Mil Sonrisas" (no solo "Mil Sonrisas").
+  cambios: "Cambios", sonrisas: "Un regalo, Mil Sonrisas",
 };
 
 type Sesion = {
