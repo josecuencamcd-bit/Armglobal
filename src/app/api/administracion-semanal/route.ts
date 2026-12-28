@@ -40,13 +40,16 @@ export async function GET(req: Request) {
     supabase.from("administracion_semanal").select("*").eq("campus", campus),
     // Mismo alcance que /api/reuniones/directorio: RLS decide qué perfiles
     // ve este usuario (su propio campus, o todos si su rol lo permite).
-    supabase.from("perfiles").select("correo, nombre, bloqueado").eq("bloqueado", false),
+    // José, 28-dic: solo quien tiene el rol "Administrador" puede quedar
+    // como elegible acá — antes salía cualquier perfil no bloqueado.
+    supabase.from("perfiles").select("correo, nombre, roles, bloqueado").eq("bloqueado", false),
   ]);
   if (e1) return fromSupabaseError(e1);
   if (e2) return fromSupabaseError(e2);
 
   const mapa = new Map((administracion ?? []).map((t) => [t.semana, t]));
   const personas = (perfiles ?? [])
+    .filter((p) => (p.roles as string[] | null)?.includes("Administrador"))
     .map((p) => ({ correo: p.correo, nombre: p.nombre }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
