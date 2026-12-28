@@ -379,16 +379,11 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   const header = BLOQUE_ROWS[bloqueNombre].header;
   let row = header + 2;
   const elems: ReactNode[] = [
-    // 27-dic, José: "los nombres deben quedar en la línea que les
-    // corresponde, no pegado en la de arriba — corrige el tamaño de
-    // letra" — medido: el nombre queda matemáticamente centrado en su
-    // fila (gap arriba = gap abajo, confirmado con getBoundingClientRect),
-    // pero la fila de ENCARGADO DE ÁREA es tan angosta (igual que en la
-    // hoja real) que a tamaño 10 el texto casi la llena entera y se ve
-    // pegado a ambos bordes. Se baja a 8 para que quede un margen visible
-    // arriba y abajo, sin tocar el tamaño del resto de los campos (cada
-    // uno sigue aplicando su propio `size` × factorEstandar).
-    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={8}>
+    // 27-dic, José: a tamaño 10 el nombre llenaba toda la fila angosta
+    // (se veía pegado a ambos bordes); a tamaño 8 José dijo que ya no se
+    // leía ("no se ven"). 9 queda al medio — deja margen arriba/abajo
+    // visible y sigue siendo legible.
+    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={9}>
       {encargado}
     </Campo>,
   ];
