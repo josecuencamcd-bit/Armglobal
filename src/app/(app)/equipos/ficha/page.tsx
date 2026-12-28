@@ -141,7 +141,7 @@ import {
   type PctBox,
 } from "@/lib/ficha-coords";
 
-const FICHA_IMG = "/ficha-plantilla-v3.png";
+const FICHA_IMG = "/ficha-plantilla-v4.png";
 
 /** 19-dic, José: "no me deja hacer scroll" en el celular. La primera
  * sospecha (los textos sobrepuestos tapando el toque) ya se corrigió con
@@ -909,7 +909,7 @@ function FichaCompletaInner() {
             }}
           >
             <img
-              src="/ficha-plantilla-v3.png"
+              src="/ficha-plantilla-v4.png"
               alt="Ficha de voluntarios — planilla real"
               style={{ width: "100%", display: "block" }}
               onLoad={() => setRemedirTick((n) => n + 1)}

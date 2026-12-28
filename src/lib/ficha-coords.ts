@@ -33,11 +33,16 @@
 // (confirmadas con la API de Sheets), usadas para los 3 servicios por
 // igual — Jueves 8pm, Domingo 11am y Domingo 6pm comparten la misma
 // plantilla e ingresan sus datos en las mismas posiciones.
+// 27-dic: alturas de fila (pixelSize) leídas directo de la API de Sheets
+// para "DOMINGO 6pm" en el Drive correcto (17jzEjM6OozTMiZHBabVLzJWNe3WFPly67JNIggOTCfo),
+// 58 filas reales, no 60 — las dos entradas finales de la tabla anterior (17,17)
+// no existen en la hoja real. La fila 19 (índice 18) estaba mal: decía 16,
+// el valor real es 25 — ese solo error corría todo lo de abajo de la ficha.
 const ROWS_PX = [
-  24, 24, 20, 30, 25, 21, 21, 24, 16, 17, 24, 24, 24, 24, 24, 24, 24, 26, 16,
+  24, 24, 20, 30, 25, 21, 21, 24, 16, 17, 24, 24, 24, 24, 24, 24, 24, 26, 25,
   24, 24, 24, 24, 24, 24, 22, 22, 24, 24, 22, 21, 24, 21, 20, 24, 24, 24, 24,
   24, 24, 24, 24, 24, 20, 20, 20, 24, 24, 24, 19, 24, 24, 24, 24, 24, 24, 24,
-  17, 17, 17,
+  17,
 ];
 const COLS_PX = [
   28, 28, 32, 32, 32, 32, 134, 66, 28, 28, 28, 52, 58, 28, 50, 95, 35, 28,
@@ -113,8 +118,8 @@ export const BLOQUE_ROWS: Record<string, { header: number }> = {
   "Galería Central": { header: 19 },
   "Equipo Conexión": { header: 25 },
   "Sala de Bebés": { header: 29 },
-  "AR Kids": { header: 36 },
-  "AR Tweens": { header: 40 },
+  "AR Kids": { header: 35 },
+  "AR Tweens": { header: 39 },
 };
 
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
@@ -146,12 +151,12 @@ export const CABECERA = {
 export const PIE = {
   predicadorRow: 47,
   siembraRow: 48,
-  produccionHeaderRow: 51,
-  productorGeneralRow: 52,
-  encargadosTecnicosRow: 53,
-  productorResponsableRow: 54,
-  vol4Row: 55,
-  cierreRow: 56,
+  produccionHeaderRow: 50,
+  productorGeneralRow: 51,
+  encargadosTecnicosRow: 52,
+  productorResponsableRow: 53,
+  vol4Row: 54,
+  cierreRow: 55,
   // Predicador/Siembra/Producción (columna izquierda del pie)
   labelIzqCols: [3, 8] as [number, number],
   // Predicador/Siembra usan un valor más ancho (sin "Case/Punto de
