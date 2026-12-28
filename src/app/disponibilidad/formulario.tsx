@@ -15,6 +15,8 @@ type Contexto = {
 
 const SIN_DISPONIBILIDAD = "Sin Disponibilidad";
 
+type EncuentroRespondidos = { clave: string; fecha: string; etiqueta: string; nombres: string[] };
+
 /** Por ahora Puerto Natales todavía no tiene voluntarios propios — lo
  * cubren voluntarios de Punta Arenas que José Miguel asigna internamente
  * (pendiente: una pestaña de campus en el perfil del voluntario para eso).
@@ -42,7 +44,7 @@ export default function DisponibilidadForm() {
   const [roster, setRoster] = useState<Integrante[] | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [yaRespondieron, setYaRespondieron] = useState<string[] | null>(null);
+  const [yaRespondieron, setYaRespondieron] = useState<EncuentroRespondidos[] | null>(null);
 
   useEffect(() => {
     fetch(`/api/disponibilidad/contexto?campus=${encodeURIComponent(campus)}`)
@@ -77,7 +79,7 @@ export default function DisponibilidadForm() {
     if (!campus) return;
     fetch(`/api/disponibilidad/respondidos?campus=${encodeURIComponent(campus)}`)
       .then((r) => r.json())
-      .then((j) => j.ok && setYaRespondieron(j.data.nombres))
+      .then((j) => j.ok && setYaRespondieron(j.data.porEncuentro))
       .catch(() => {});
   }
 
@@ -219,14 +221,27 @@ export default function DisponibilidadForm() {
             </a>
           </p>
 
-          {yaRespondieron && yaRespondieron.length > 0 && (
+          {yaRespondieron && yaRespondieron.some((e) => e.nombres.length > 0) && (
             <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--borde, #333)" }}>
-              <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.8rem" }}>
-                Ya respondieron esta semana ({yaRespondieron.length}):
+              <p className="muted" style={{ margin: "0 0 10px", fontSize: "0.8rem" }}>
+                Ya postulados esta semana:
               </p>
-              <p style={{ margin: 0, fontSize: "0.85rem", lineHeight: 1.6 }}>
-                {yaRespondieron.join(" · ")}
-              </p>
+              {yaRespondieron
+                .filter((e) => e.nombres.length > 0)
+                .map((e) => (
+                  <div key={e.clave} style={{ marginBottom: 12 }}>
+                    <p style={{ margin: "0 0 6px", fontSize: "0.85rem", fontWeight: 600 }}>
+                      {e.etiqueta} — {e.nombres.length} {e.nombres.length === 1 ? "voluntario" : "voluntarios"}
+                    </p>
+                    <div className="chips">
+                      {e.nombres.map((n) => (
+                        <span key={n} className="chip" style={{ cursor: "default" }}>
+                          {n}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
             </div>
           )}
         </div>

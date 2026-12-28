@@ -10,6 +10,7 @@ import {
   encuestaAbierta,
   semanaDe,
 } from "@/lib/disponibilidad";
+import { enviarConfirmacionDisponibilidad } from "@/lib/email";
 
 const DisponibilidadSchema = z.object({
   campus: z.enum(CAMPUS_DISPONIBILIDAD, { error: () => "Campus no válido." }),
@@ -55,7 +56,7 @@ export async function POST(req: Request) {
   // nunca confiamos en lo que venga del navegador para estos tres campos.
   const { data: integrante, error: errInt } = await admin
     .from("integrantes")
-    .select("id, nombre")
+    .select("id, nombre, correo")
     .eq("id", integranteId)
     .eq("campus", campus)
     .neq("estado", "Baja")
@@ -94,6 +95,20 @@ export async function POST(req: Request) {
     { onConflict: "integrante_id,area,semana" }
   );
   if (error) return fromSupabaseError(error);
+
+  // Correo de confirmación (pedido de voz de José, 28-dic) — no bloquea la
+  // respuesta si falla (ej. sin correo registrado, o Gmail caído): quien
+  // respondió ya vio "¡Gracias!" en pantalla de todos modos.
+  if (integrante.correo) {
+    const fechasElegidas = encuentrosSemana(campus)
+      .filter((e) => limpio.includes(e.clave))
+      .map((e) => e.etiqueta);
+    enviarConfirmacionDisponibilidad({
+      correo: integrante.correo,
+      nombre: integrante.nombre,
+      fechas: fechasElegidas,
+    }).catch((e) => console.error("[disponibilidad] error enviando correo de confirmación:", e));
+  }
 
   return ok({ guardado: true, nombre: integrante.nombre }, 201);
 }

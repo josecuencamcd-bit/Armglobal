@@ -623,6 +623,34 @@ export async function avisarResultadoPedidoMerch(opts: {
   });
 }
 
+/** Confirma a quien respondió la encuesta pública de disponibilidad
+ * (/disponibilidad) que su respuesta quedó registrada — pedido de voz de
+ * José Miguel (28-dic): "que le llegue una notificación al correo... gracias
+ * por disponer tu tiempo para servir al Señor, la fecha que corresponde".
+ * `fechas` son las etiquetas ya armadas de los encuentros que marcó
+ * (encuentrosSemana) — vacío cuando marcó "Sin Disponibilidad", caso en que
+ * se manda un agradecimiento sin fechas. */
+export async function enviarConfirmacionDisponibilidad(opts: {
+  correo: string;
+  nombre: string;
+  fechas: string[];
+}) {
+  const esFechas = opts.fechas.length > 0;
+  return enviar({
+    from: FROM,
+    to: opts.correo,
+    subject: "Gracias por tu disponibilidad — armglobal",
+    html: layout({
+      etiqueta: "DISPONIBILIDAD DE SERVICIO",
+      titulo: `¡Gracias, ${opts.nombre}!`,
+      parrafos: esFechas
+        ? ["Gracias por disponer tu tiempo para servir al Señor en la fecha que corresponde:"]
+        : ["Gracias por avisarnos tu disponibilidad de esta semana."],
+      datos: esFechas ? opts.fechas.map((f, i): [string, string] => [opts.fechas.length > 1 ? `Encuentro ${i + 1}` : "Encuentro", f]) : undefined,
+    }),
+  });
+}
+
 /** Reemplaza cumpleEnviar_ (la parte de envío masivo): manda el saludo de
  * cumpleaños a toda la congregación en tandas de 50 por BCC (mismo límite
  * que usaba MailApp.sendEmail en Code.gs). Devuelve cuántos destinatarios
