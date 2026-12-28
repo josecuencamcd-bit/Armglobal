@@ -342,7 +342,21 @@ function Campo({
           lineHeight: 1.1,
           whiteSpace: wrap ? "pre-line" : "nowrap",
           textAlign: wrap ? (align === "left" ? "left" : align === "right" ? "right" : "center") : undefined,
-        }}
+          // 28-dic, José (voz, desde el celular): "Pra Mariana / Pastores
+          // de Campus", "Min. Jennifer Rubio", "Min. Ana Varela" y
+          // "Mario Villegas - Nicol Oyarzo" salían cortados en el
+          // celular, aunque en el navegador de escritorio se veían
+          // perfectos — mismo %, mismo código. Causa real (confirmado
+          // midiendo en viewport 375px con user-agent móvil): a estos
+          // tamaños de letra tan chicos (bajo ~7-8px), Chrome/Android
+          // aplica "font boosting" — infla el texto para que se lea,
+          // IGNORANDO el fontSize en px que ya calculamos para que
+          // calzara exacto en su caja. textSizeAdjust:"100%" apaga ese
+          // inflado solo en este <span> — el fontSize calculado (medido,
+          // con auto-achique) vuelve a ser el que realmente se pinta.
+          WebkitTextSizeAdjust: "100%",
+          textSizeAdjust: "100%",
+        } as CSSProperties}
       >
         {children}
       </span>
