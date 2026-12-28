@@ -13,11 +13,14 @@ type Foto = { path: string; url: string };
 const ASIS_LABELS: Record<string, string> = {
   auditorio: "Auditorio", kids: "Kids", tweens: "Tweens",
   bebes: "Sala bebé: bebés", papas: "Sala bebé: papás", sensorial: "Sala sensorial",
+  cambios: "Cambios",
 };
 const VOL_LABELS: Record<string, string> = {
   servicio: "Servicio", tecnica: "Técnica", kids: "Kids", tweens: "Tweens", worship: "Worship",
   cocina: "Cocina", rrss: "R.R.S.S", seguridad: "Seguridad", salabebes: "Sala bebés",
   conexion: "Conexión", oracion: "Oración", merch: "Merch", amor: "Amor por la casa", sensorial: "Sala sensorial",
+  // "Con todo en letras" (José, voz): "Mil Sonrisas", no "1000 Sonrisas".
+  cambios: "Cambios", sonrisas: "Mil Sonrisas",
 };
 
 type Sesion = {
@@ -274,7 +277,8 @@ export default function EncuentroPage() {
     L.push("*Asistencia*");
     L.push(`- Auditorio: ${asis("auditorio")}`, `- Kids: ${asis("kids")}`, `- Tweens: ${asis("tweens")}`);
     L.push(`- Sala bebe: ${bebes}`);
-    L.push(`- Sala sensorial: ${asis("sensorial")}`, "");
+    L.push(`- Sala sensorial: ${asis("sensorial")}`);
+    L.push(`- Cambios: ${asis("cambios")}`, "");
     L.push("*Voluntarios*");
     VOL_IDS.forEach((id) => {
       const cantidad = estado.voluntarios.find((v) => v.area === id)?.cantidad ?? 0;

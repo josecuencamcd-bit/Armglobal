@@ -62,10 +62,15 @@ export const CATEG_GASTO = [
 ] as const;
 export const CATEG_LIBRE = ["Gastos mensuales", "Otros"];
 export const GASTOS_ITEMS = ["Luz", "Gas", "Agua", "Alquiler", "Otros"] as const;
-export const ASIS_IDS = ["auditorio", "kids", "tweens", "bebes", "papas", "sensorial"];
+// 28-dic-2026, José (voz, última corrección en la misma llamada — se
+// rectificó dos veces antes de quedar así): en Asistencia se agrega SOLO
+// "cambios" (sala de cambio), después de "sensorial". En Voluntarios se
+// agregan "cambios" Y "sonrisas" (regalo "1000 Sonrisas"), también después
+// de "sensorial".
+export const ASIS_IDS = ["auditorio", "kids", "tweens", "bebes", "papas", "sensorial", "cambios"];
 export const VOL_IDS = [
   "servicio", "tecnica", "kids", "tweens", "worship", "cocina", "rrss",
-  "seguridad", "salabebes", "conexion", "oracion", "merch", "amor", "sensorial",
+  "seguridad", "salabebes", "conexion", "oracion", "merch", "amor", "sensorial", "cambios", "sonrisas",
 ];
 /** DIA[encuentro] = día de semana ISO-ish (0=domingo, 4=jueves), igual que Code.gs */
 export const DIA: Record<string, number> = { "Jueves PM": 4, "Domingo AM": 0, "Domingo PM": 0 };
