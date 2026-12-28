@@ -443,7 +443,9 @@ function PerfilModal({ persona, onCerrar, onActualizado }: { persona: Integrante
  * gestión) — tocar a alguien abre su perfil, con foto si tiene y la
  * opción de agregarle una.
  */
-export default function VistaMiembro({ campus, areas }: { campus: string; areas: string[] }) {
+export default function VistaMiembro({
+  campus, areas, puedeCargarGastos,
+}: { campus: string; areas: string[]; puedeCargarGastos: boolean }) {
   const [porArea, setPorArea] = useState<Record<string, IntegranteMini[]> | null>(null);
   const [lideresPorArea, setLideresPorArea] = useState<Record<string, string[]>>({});
   const [misServicios, setMisServicios] = useState<TuServicio[]>([]);
@@ -561,7 +563,7 @@ export default function VistaMiembro({ campus, areas }: { campus: string; areas:
               })}
             </div>
             <AporteEquipo campus={campus} area={area} />
-            <GastoEquipo campus={campus} area={area} />
+            {puedeCargarGastos && <GastoEquipo campus={campus} area={area} />}
           </div>
         );
       })}

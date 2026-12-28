@@ -32,6 +32,10 @@ const PerfilGuardarSchema = z
     roles_nuevos: z.array(z.enum(ROLES)).nullable().optional(),
     areas_nuevas: z.array(z.enum(AREAS)).nullable().optional(),
     rol_cambia_desde: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    // Permiso individual (no por área/rol) para "Registrar gasto" en Mi
+    // equipo — José, 28-dic: solo Magaly lo tiene hoy, no cualquiera que
+    // sirve en un área.
+    puede_cargar_gastos: z.boolean().optional(),
   })
   .refine((o) => Object.keys(o).length > 0, { message: "Nada que actualizar." });
 

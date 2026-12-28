@@ -24,6 +24,7 @@ type Perfil = {
   roles_nuevos: string[] | null;
   areas_nuevas: string[] | null;
   rol_cambia_desde: string | null;
+  puede_cargar_gastos: boolean;
 };
 
 type Solicitud = {
@@ -92,7 +93,7 @@ export default function PerfilesPage() {
     await cargar();
   }
 
-  async function guardarPerfil(id: string, cambios: Partial<Pick<Perfil, "roles" | "areas" | "sirve" | "campus" | "bloqueado" | "roles_nuevos" | "areas_nuevas" | "rol_cambia_desde">>) {
+  async function guardarPerfil(id: string, cambios: Partial<Pick<Perfil, "roles" | "areas" | "sirve" | "campus" | "bloqueado" | "roles_nuevos" | "areas_nuevas" | "rol_cambia_desde" | "puede_cargar_gastos">>) {
     setGuardando(true);
     const res = await fetch(`/api/perfiles/${id}`, {
       method: "PATCH",
@@ -319,6 +320,18 @@ export default function PerfilesPage() {
                   ))}
                 </select>
               </div>
+
+              <label
+                style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 0 14px", fontSize: "0.85rem" }}
+              >
+                <input
+                  type="checkbox"
+                  checked={p.puede_cargar_gastos}
+                  disabled={guardando}
+                  onChange={(e) => guardarPerfil(p.id, { puede_cargar_gastos: e.target.checked })}
+                />
+                Puede registrar gastos de su equipo (permiso individual, no por área)
+              </label>
 
               {confirmandoVerComo === p.id ? (
                 <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 14, flexWrap: "wrap" }}>

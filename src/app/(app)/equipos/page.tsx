@@ -314,6 +314,10 @@ export default function EquiposPage() {
   // que lidera OTRA área pero también SIRVE en esta (sin liderarla) — ver
   // AporteEquipo en vista-miembro.tsx.
   const [misAreasSirve, setMisAreasSirve] = useState<string[]>([]);
+  // Jose, 28-dic: "Registrar gasto" en Mi equipo NO es para cualquiera que
+  // sirve en el area -- es un permiso por PERSONA (perfiles.puede_cargar_
+  // gastos), que un Admin app activa una por una (hoy solo Magaly).
+  const [puedeCargarGastos, setPuedeCargarGastos] = useState(false);
   // Pastor/Pastor de campus/Pastor principal y Admin app administran TODO
   // por diseño (no "lideran" un área puntual) — ven y gestionan cualquiera.
   const [altoResponsable, setAltoResponsable] = useState(false);
@@ -334,6 +338,7 @@ export default function EquiposPage() {
       const esResp = esResponsable(json.data);
       setMisAreasLider(esResp ? (json.data.areas ?? []) : []);
       setMisAreasSirve(json.data.sirve ?? []);
+      setPuedeCargarGastos(!!json.data.puede_cargar_gastos);
       // Quien no es responsable de ningún equipo y no administra todo
       // (Ministro o Administrador "de a pie", un co-líder sin
       // responsabilidad, o un Voluntario que solo sirve/forma parte de un
@@ -949,7 +954,9 @@ export default function EquiposPage() {
   }
 
   if (areasDeMiembro === null) return <div className="contenedor">Cargando…</div>;
-  if (areasDeMiembro.length > 0) return <VistaMiembro campus={campus} areas={areasDeMiembro} />;
+  if (areasDeMiembro.length > 0) {
+    return <VistaMiembro campus={campus} areas={areasDeMiembro} puedeCargarGastos={puedeCargarGastos} />;
+  }
 
   if (!lista && !error) return <div className="contenedor">Cargando…</div>;
 
@@ -978,7 +985,7 @@ export default function EquiposPage() {
         {misAreasSirve.includes(area) && (
           <>
             <AporteEquipo campus={campus} area={area} />
-            <GastoEquipo campus={campus} area={area} />
+            {puedeCargarGastos && <GastoEquipo campus={campus} area={area} />}
           </>
         )}
         <div className="tarjeta">
