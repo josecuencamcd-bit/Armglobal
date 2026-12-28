@@ -202,35 +202,27 @@ function Campo({
   children,
   align = "center",
   size = 11,
-  biasDown = 0,
 }: {
   box: PctBox;
   children: ReactNode;
   align?: "left" | "center" | "right";
   size?: number;
-  // 27-dic, José (4to aviso sobre el mismo campo, en los 3 tamaños
-  // probados — 10, 8, 9 y ahora 12 — siguió diciendo "pegado arriba"):
-  // el texto SÍ está centrado matemáticamente (gapTop == gapBottom,
-  // confirmado con getBoundingClientRect en los 6 bloques), pero la
-  // franja de color de cada título queda pegada justo encima de esta
-  // fila — el contraste del color hace que el ojo perciba el texto más
-  // cerca del borde de arriba aunque la distancia real sea igual. Se
-  // agrega este desplazamiento opcional (en px de la resolución real,
-  // igual que `size`) para recentrar VISUALMENTE corriendo el texto
-  // hacia abajo, sin tocar las coordenadas de la fila (ya verificadas
-  // contra la hoja real).
-  biasDown?: number;
 }) {
   const escala = useContext(EscalaCtx);
   const remedirTick = useContext(RemedirCtx);
   const { registrar, quitar } = useContext(RegistroFactorCtx);
   const fontSize = usePx(size);
-  const biasDownPx = usePx(biasDown);
   const padX = usePx(2);
   const contenedorRef = useRef<HTMLDivElement>(null);
   const textoRef = useRef<HTMLSpanElement>(null);
   const id = useId();
-  // 27-dic, José: "las letras son muy grandes no se lee todo" — nombres
+  // 27-dic, José: probé un corrimiento hacia abajo (biasDown) pensando
+  // que el contraste del color del título engañaba al ojo — José mandó
+  // la foto de la ficha REAL (Google Drive) como referencia: ahí el
+  // encargado va centrado parejo, igual arriba que abajo, sin ningún
+  // corrimiento. Se saca el bias por completo; centrado matemático
+  // simple (como ya estaba antes del bias) es lo correcto.
+  // "las letras son muy grandes no se lee todo" — nombres
   // largos (dos pastores juntos, "Pra Fulana B. / Pastora de Campus",
   // etc.) no entraban en su recuadro con un tamaño fijo y se cortaban.
   // En vez de un tamaño fijo para todos, se mide el ancho real del texto
@@ -274,13 +266,6 @@ function Campo({
     // roza la línea divisoria de la imagen y se ve como una tachadura. Se
     // reserva 1px arriba y 1px abajo (padY) para que nunca toque el borde.
     const padY = 1;
-    // 27-dic, José: "el numero de letra te pedi que fuera 12, es una
-    // orden" — el cálculo de si el texto entra o no NO debe restar el
-    // `biasDown` (eso achicaba el factor global y de rebote achicaba
-    // TODOS los campos, no solo este). El biasDown es solo un corrimiento
-    // visual del texto dentro de la caja (ver el padding más abajo); la
-    // caja sigue siendo igual de "generosa" para decidir si el tamaño 12
-    // entra completo o no.
     const altoDisponible = cont.clientHeight - padY * 2;
     const altoNecesario = texto.scrollHeight;
     let factor = 1;
@@ -291,7 +276,7 @@ function Campo({
       factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
     }
     registrar(id, { span: texto, fontSizeBase: fontSize, factor });
-  }, [id, registrar, children, fontSize, padX, biasDownPx, box.width, box.height, escala, remedirTick]);
+  }, [id, registrar, children, fontSize, padX, box.width, box.height, escala, remedirTick]);
   useEffect(() => () => quitar(id), [id, quitar]);
   return (
     <div
@@ -305,7 +290,7 @@ function Campo({
         display: "flex",
         alignItems: "center",
         justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
-        padding: `${1 + biasDownPx}px ${padX}px 1px`,
+        padding: `1px ${padX}px`,
         // 19-dic, José: en el celular no se podía hacer scroll sobre la
         // ficha — estos textos sobrepuestos (hay decenas, cubriendo toda
         // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
@@ -402,7 +387,7 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
   const elems: ReactNode[] = [
     // 27-dic, José: en la ficha real (Google Sheets) esta fila usa letra
     // tamaño 12 — se iguala directamente a ese valor.
-    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={12} biasDown={3}>
+    <Campo key="encargado" box={pctBox(header + 1, header + 2, ENCARGADO_COLS[0], ENCARGADO_COLS[1])} align="center" size={12}>
       {encargado}
     </Campo>,
   ];
