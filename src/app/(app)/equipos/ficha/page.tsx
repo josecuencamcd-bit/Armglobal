@@ -652,15 +652,39 @@ function FichaCompletaInner() {
     if (typeof document === "undefined" || !("fonts" in document)) return;
     document.fonts.ready.then(() => setRemedirTick((n) => n + 1));
   }, []);
-  const fichaWrapRef = useRef<HTMLDivElement>(null);
+  // 28-dic, José (probando desde el celular real): "Pra Mariana / Pastores
+  // de Campus", "Min. Jennifer Rubio", "Min. Ana Varela" y "Mario Villegas
+  // - Nicol Oyarzo" salían cortados SOLO en el celular — en el navegador
+  // de escritorio se veían perfectos. Causa real (confirmado con un log
+  // temporal en producción, window.__DEBUG_ANCHO_FICHA quedaba siempre en
+  // 1100 — el valor por defecto — incluso tras redimensionar la ventana):
+  // este `div` (ref={fichaWrapRef}) solo existe en el DOM cuando
+  // `!cargando` (más abajo, "{!cargando && (...)}") — en el primer render
+  // (cargando=true) el div todavía NO existe, así que cuando este efecto
+  // corrió (una sola vez, dependencias "[]") `fichaWrapRef.current` era
+  // null, y se salió sin hacer nada (`if (!el) return`). Cuando
+  // `cargando` pasa a false y el div real se monta, este efecto NUNCA
+  // vuelve a correr (array de dependencias vacío = "una vez al montar EL
+  // COMPONENTE", no "cuando aparece el elemento") — `anchoFichaPx` se
+  // queda para siempre en su valor inicial, ANCHO_FICHA_REAL=1100, sin
+  // importar el ancho real de pantalla. En una ventana de escritorio
+  // ancha (celular sobre todo) el contenedor real suele medir >=1100px
+  // de todos modos (tope de `maxWidth`), así que el error quedaba
+  // oculto — por eso "en el navegador se ve perfecto". En el celular el
+  // contenedor real mide ~340px, muchísimo menos que el 1100 asumido, así
+  // que el tamaño de letra calculado (pensado para una caja 3x más
+  // ancha) no entra en su casillero real y se corta. Arreglo: un
+  // callback ref (en vez de useRef + useEffect con deps vacías) — éste SÍ
+  // se dispara cada vez que React adjunta el nodo real al DOM, sea en el
+  // primer render o, como acá, varios renders después.
+  const anchoObserverRef = useRef<ResizeObserver | null>(null);
   const [anchoFichaPx, setAnchoFichaPx] = useState(ANCHO_FICHA_REAL);
-  useEffect(() => {
-    const el = fichaWrapRef.current;
+  const fichaWrapRef = useCallback((el: HTMLDivElement | null) => {
+    anchoObserverRef.current?.disconnect();
+    anchoObserverRef.current = null;
     if (!el) return;
     const medir = () => {
-      const w = el.offsetWidth || ANCHO_FICHA_REAL;
-      if (typeof window !== "undefined") (window as any).__DEBUG_ANCHO_FICHA = w;
-      setAnchoFichaPx(w);
+      setAnchoFichaPx(el.offsetWidth || ANCHO_FICHA_REAL);
       // el ResizeObserver también dispara cuando cambia el ALTO del
       // contenedor (p.ej. cuando la imagen de fondo termina de cargar y
       // deja de medir 0) — se aprovecha para forzar que cada Campo
@@ -670,8 +694,7 @@ function FichaCompletaInner() {
     medir();
     const obs = new ResizeObserver(medir);
     obs.observe(el);
-    return () => obs.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    anchoObserverRef.current = obs;
   }, []);
   // 27-dic, 3er aviso (voz): "letra estándar" — cada `Campo` reporta acá
   // (sin aplicar nada él mismo) cuánto necesitaría achicarse; esta pasada
