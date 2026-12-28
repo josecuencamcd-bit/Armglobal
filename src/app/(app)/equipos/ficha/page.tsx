@@ -380,9 +380,11 @@ function FilaNombres({
           ? { top: filaPct.top, height: filaPct.bottom - filaPct.top, left: colBox.left, width: colBox.width }
           : colBox;
         return (
-          // 27-dic, José: "letra 14 en los nombres de los voluntarios" —
-          // antes caían en el tamaño por defecto de Campo (11).
-          <Campo key={i} box={box} size={14}>
+          // 28-dic, José: "tamaño de letra 13" (ajuste sobre el pedido
+          // anterior del 27-dic de letra 14) — se mantiene el centrado,
+          // que ya está correcto (Campo centra por defecto), solo cambia
+          // el tamaño.
+          <Campo key={i} box={box} size={13}>
             {nombres[i] ?? ""}
           </Campo>
         );
