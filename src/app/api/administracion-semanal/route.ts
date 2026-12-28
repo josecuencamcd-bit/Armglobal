@@ -52,8 +52,11 @@ export async function GET(req: Request) {
   // pasada aunque hoy ya no sea Administrador o esté bloqueado.
   const nombrePorCorreo = new Map((perfiles ?? []).map((p) => [p.correo, p.nombre]));
   const mapa = new Map((administracion ?? []).map((t) => [t.semana, t]));
+  // José, 28-dic (voz): "deben mostrar todos los que tengan perfil de
+  // administrador, no importa que esté bloqueado" — el filtro es solo por
+  // rol, bloqueado o no.
   const personas = (perfiles ?? [])
-    .filter((p) => !p.bloqueado && (p.roles as string[] | null)?.includes("Administrador"))
+    .filter((p) => (p.roles as string[] | null)?.includes("Administrador"))
     .map((p) => ({ correo: p.correo, nombre: p.nombre }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
