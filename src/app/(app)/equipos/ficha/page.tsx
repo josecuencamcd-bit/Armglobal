@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, useContext, createContext, useId, Suspense, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback, useContext, createContext, useId, Suspense, type ReactNode, type CSSProperties } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 
@@ -141,6 +141,14 @@ import {
   PIE,
   TOTAL_W,
   BORDE_COLS,
+  PIE_GRID_ROWS,
+  PIE_GRID_ROW,
+  PIE_GRID_COLS_IZQ,
+  PIE_GRID_COLS_DER,
+  pieGridBoxIzq,
+  pieGridBoxDer,
+  trackIzq,
+  trackDer,
   type PctBox,
 } from "@/lib/ficha-coords";
 
@@ -202,12 +210,17 @@ function usePx(pxEnAnchoReal: number): number {
  * planilla real. */
 function Campo({
   box,
+  gridArea,
   children,
   align = "center",
   size = 11,
   wrap = false,
 }: {
-  box: PctBox;
+  // Uno de los dos: `box` (posición absoluta en % — el resto de la
+  // ficha) o `gridArea` (celda de una grilla CSS Grid compartida — el
+  // pie, ver PIE_GRID_*). Nunca los dos a la vez.
+  box?: PctBox;
+  gridArea?: { col: string; row: string };
   children: ReactNode;
   align?: "left" | "center" | "right";
   size?: number;
@@ -288,17 +301,26 @@ function Campo({
       factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
     }
     registrar(id, { span: texto, fontSizeBase: fontSize, factor });
-  }, [id, registrar, children, fontSize, padX, box.width, box.height, escala, remedirTick]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, registrar, children, fontSize, padX, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
   useEffect(() => () => quitar(id), [id, quitar]);
+  // 28-dic, José: "configura la cuadrícula del pie con una estructura
+  // fija obligatoria, usando CSS Grid" — cuando el llamador pasa
+  // `gridArea` (en vez de `box`), este Campo deja de ser una caja con
+  // top/left/width/height en % calculados por separado (como el resto
+  // de la ficha) y pasa a ser una celda de la grilla CSS compartida del
+  // pie (ver PIE_GRID_* en ficha-coords.ts): su posición la fija
+  // únicamente el índice de fila/columna de esa grilla, nunca un
+  // cálculo propio — así una fila del pie no puede volver a quedar
+  // "corrida" respecto a las demás.
+  const posStyle: CSSProperties = gridArea
+    ? { position: "static", gridColumn: gridArea.col, gridRow: gridArea.row }
+    : { position: "absolute", top: `${box!.top}%`, left: `${box!.left}%`, width: `${box!.width}%`, height: `${box!.height}%` };
   return (
     <div
       ref={contenedorRef}
       style={{
-        position: "absolute",
-        top: `${box.top}%`,
-        left: `${box.left}%`,
-        width: `${box.width}%`,
-        height: `${box.height}%`,
+        ...posStyle,
         display: "flex",
         alignItems: "center",
         justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
@@ -363,15 +385,10 @@ function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
 // en la imagen real en el 100% de los bloques, duplicaba una línea que
 // la imagen siempre tuvo.
 
-/** 28-dic, José: mismo corrimiento de pctBox() que ya se corrigió en
- * ENCARGADO/PUESTO/Predicador-Siembra, aplicado al resto del pie
- * (Producción, Stand AR Merch, Stand APLC, Stand Oración) — usa el
- * top/height medido en PIE_ROW_PCT y el left/width de pctBox (que nunca
- * tuvo el problema), igual que se hizo arriba para predicador/siembra. */
-function pieBox(filaPct: { top: number; bottom: number }, row: number, c1: number, c2: number): PctBox {
-  const colBox = pctBox(row, row + 1, c1, c2);
-  return { top: filaPct.top, height: filaPct.bottom - filaPct.top, left: colBox.left, width: colBox.width };
-}
+// 28-dic, José: el pie ya no usa cajas calculadas campo por campo
+// (pieBox, antes acá) — ver PIE_GRID_* en ficha-coords.ts y su uso más
+// abajo (gridArea en vez de box): todos los valores del pie comparten
+// ahora una sola grilla CSS Grid con filas/columnas fijas.
 
 /** Los nombres de un puesto, sobrepuestos en la fila `row` — 2 columnas
  * anchas o 4 angostas, igual que la planilla real (ver COLS_WIDE2 /
@@ -1074,97 +1091,109 @@ function FichaCompletaInner() {
                 />
               ))}
 
-            {/* ── Pie: Predicador / Siembra+Despedida / Stand Oración ── */}
-            {/* 28-dic, José: "centres los nombres dentro de cada cuadro sin mover nada más" —
-                estos dos campos traían align="left" a diferencia de TODOS los demás de la ficha
-                (confirmado en vivo: justifyContent:flex-start vs center en el resto), por eso
-                quedaban pegados a la izquierda. Se quita el align="left" para que usen el
-                centrado por defecto de Campo, igual que el resto de la planilla.
-                28-dic (2do aviso, voz): "los nombres están encima de la línea" — el top/height
-                de pctBox() para las filas 47-48 arrastra el mismo corrimiento ya documentado en
-                ENCARGADO_ROW_PCT/PUESTO_ROW_PCT, así que el centro vertical de cada caja caía
-                justo sobre la línea divisoria real en vez de dentro de su propia fila. Se usa
-                PIE_ROW_PCT (medido directo del PNG) SOLO para el top/height; left/width siguen
-                de pctBox (nunca tuvieron ese problema). No se toca nada más del pie ni de
-                arriba. */}
-            <Campo
-              box={{
-                top: PIE_ROW_PCT.predicador.top,
-                height: PIE_ROW_PCT.predicador.bottom - PIE_ROW_PCT.predicador.top,
-                left: pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1]).left,
-                width: pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1]).width,
+            {/* ── Pie: Predicador / Siembra+Despedida / Producción / Stands ── */}
+            {/* 28-dic, José: "configura la cuadrícula del pie con una estructura fija
+                obligatoria, usando CSS Grid... para que todas las etiquetas estáticas
+                se rendericen siempre". Las ETIQUETAS (Predicador, Producción, Stand
+                APLC, etc.) ya son parte de la imagen de fondo — por eso YA se
+                renderizan siempre, sin depender de ningún dato (ver nota en
+                ficha-coords.ts, 18-dic: se abandonó a propósito reconstruir eso a
+                mano porque "siempre queda algo corrido"). Lo que SÍ se cambia acá:
+                cada VALOR del pie dejó de calcular su propio top/bottom por separado
+                (lo que permitió que una fila quedara corrida sin que nada lo avisara)
+                y pasa a ser una celda de una ÚNICA grilla CSS Grid compartida
+                (PIE_GRID_ROWS/COLS en ficha-coords.ts) — todos los valores de una
+                misma fila comparten el mismo índice de fila, así que ya no pueden
+                desalinearse entre sí. */}
+            <div
+              style={{
+                position: "absolute",
+                top: `${pieGridBoxIzq().top}%`,
+                left: `${pieGridBoxIzq().left}%`,
+                width: `${pieGridBoxIzq().width}%`,
+                height: `${pieGridBoxIzq().height}%`,
+                display: "grid",
+                gridTemplateColumns: PIE_GRID_COLS_IZQ.map((w) => `${w}fr`).join(" "),
+                gridTemplateRows: PIE_GRID_ROWS.map((h) => `${h}fr`).join(" "),
+                pointerEvents: "none",
               }}
-              size={10}
             >
-              {vacio(c?.predicador)}
-            </Campo>
-            <Campo
-              box={{
-                top: PIE_ROW_PCT.siembra.top,
-                height: PIE_ROW_PCT.siembra.bottom - PIE_ROW_PCT.siembra.top,
-                left: pctBox(PIE.siembraRow, PIE.siembraRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1]).left,
-                width: pctBox(PIE.siembraRow, PIE.siembraRow + 1, PIE.valorAnchoCols[0], PIE.valorAnchoCols[1]).width,
-              }}
-              size={10}
-            >
-              {vacio(c?.siembra)} / {vacio(c?.despedida)}
-            </Campo>
-            {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (
-              <Campo
-                key={p.puesto}
-                box={pieBox(
-                  PIE_ROW_PCT.siembra,
-                  PIE.siembraRow,
-                  i === 0 ? PIE.vol1ValorCols[0] : PIE.vol2ValorCols[0],
-                  i === 0 ? PIE.vol1ValorCols[1] : PIE.vol2ValorCols[1]
-                )}
-                size={10}
-              >
-                {p.nombres[0] || "—"}
+              <Campo gridArea={{ col: `${trackIzq(PIE.valorAnchoCols[0])} / ${trackIzq(PIE.valorAnchoCols[1])}`, row: `${PIE_GRID_ROW.predicador}` }} size={10}>
+                {vacio(c?.predicador)}
               </Campo>
-            ))}
+              <Campo gridArea={{ col: `${trackIzq(PIE.valorAnchoCols[0])} / ${trackIzq(PIE.valorAnchoCols[1])}`, row: `${PIE_GRID_ROW.siembra}` }} size={10}>
+                {vacio(c?.siembra)} / {vacio(c?.despedida)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackIzq(PIE.valorCols[0])} / ${trackIzq(PIE.valorCols[1])}`, row: `${PIE_GRID_ROW.productorGeneral}` }} size={10}>
+                {vacio(c?.productorGeneral)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackIzq(PIE.valorCols[0])} / ${trackIzq(PIE.valorCols[1])}`, row: `${PIE_GRID_ROW.encargadosTecnicos}` }} size={10}>
+                {vacio(c?.encargadosTecnicos)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackIzq(PIE.valorCols[0])} / ${trackIzq(PIE.valorCols[1])}`, row: `${PIE_GRID_ROW.productorResponsable}` }} size={10}>
+                {vacio(c?.productorEncuentro)}
+              </Campo>
+            </div>
+            <div
+              style={{
+                position: "absolute",
+                top: `${pieGridBoxDer().top}%`,
+                left: `${pieGridBoxDer().left}%`,
+                width: `${pieGridBoxDer().width}%`,
+                height: `${pieGridBoxDer().height}%`,
+                display: "grid",
+                gridTemplateColumns: PIE_GRID_COLS_DER.map((w) => `${w}fr`).join(" "),
+                gridTemplateRows: PIE_GRID_ROWS.map((h) => `${h}fr`).join(" "),
+                pointerEvents: "none",
+              }}
+            >
+              {/* ── Stand Oración ── */}
+              {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (
+                <Campo
+                  key={p.puesto}
+                  gridArea={{
+                    col: i === 0
+                      ? `${trackDer(PIE.vol1ValorCols[0])} / ${trackDer(PIE.vol1ValorCols[1])}`
+                      : `${trackDer(PIE.vol2ValorCols[0])} / ${trackDer(PIE.vol2ValorCols[1])}`,
+                    row: `${PIE_GRID_ROW.siembra}`,
+                  }}
+                  size={10}
+                >
+                  {p.nombres[0] || "—"}
+                </Campo>
+              ))}
 
-            {/* ── Producción ── */}
-            <Campo box={pieBox(PIE_ROW_PCT.productorGeneral, PIE.productorGeneralRow, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
-              {vacio(c?.productorGeneral)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.encargadosTecnicos, PIE.encargadosTecnicosRow, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
-              {vacio(c?.encargadosTecnicos)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.productorResponsable, PIE.productorResponsableRow, PIE.valorCols[0], PIE.valorCols[1])} size={10}>
-              {vacio(c?.productorEncuentro)}
-            </Campo>
+              {/* ── Stand AR Merch ── */}
+              <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.produccionHeader}` }} size={10}>
+                {vacio(c?.cabecera?.stand_merch)}
+              </Campo>
 
-            {/* ── Stand AR Merch ── */}
-            <Campo box={pieBox(PIE_ROW_PCT.produccionHeader, PIE.produccionHeaderRow, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.stand_merch)}
-            </Campo>
-
-            {/* ── Stand APLC ── */}
-            <Campo box={pieBox(PIE_ROW_PCT.productorGeneral, PIE.productorGeneralRow, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.case_siembra_vol1)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.encargadosTecnicos, PIE.encargadosTecnicosRow, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.case_siembra_vol2)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.productorResponsable, PIE.productorResponsableRow, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.punto_siembra_vol1)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.vol4, PIE.vol4Row, PIE.merchValorCols[0], PIE.merchValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.punto_siembra_vol2)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.productorGeneral, PIE.productorGeneralRow, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.aplc_vol1_nombre)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.encargadosTecnicos, PIE.encargadosTecnicosRow, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.aplc_vol2_nombre)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.productorResponsable, PIE.productorResponsableRow, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.aplc_vol3_nombre)}
-            </Campo>
-            <Campo box={pieBox(PIE_ROW_PCT.vol4, PIE.vol4Row, PIE.aplcValorCols[0], PIE.aplcValorCols[1])} size={10}>
-              {vacio(c?.cabecera?.aplc_vol4_nombre)}
-            </Campo>
+              {/* ── Stand APLC (Case/Punto de siembra reutilizan la columna de Stand AR Merch, fila por fila) ── */}
+              <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.productorGeneral}` }} size={10}>
+                {vacio(c?.cabecera?.case_siembra_vol1)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.encargadosTecnicos}` }} size={10}>
+                {vacio(c?.cabecera?.case_siembra_vol2)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.productorResponsable}` }} size={10}>
+                {vacio(c?.cabecera?.punto_siembra_vol1)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.merchValorCols[0])} / ${trackDer(PIE.merchValorCols[1])}`, row: `${PIE_GRID_ROW.vol4}` }} size={10}>
+                {vacio(c?.cabecera?.punto_siembra_vol2)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.aplcValorCols[0])} / ${trackDer(PIE.aplcValorCols[1])}`, row: `${PIE_GRID_ROW.productorGeneral}` }} size={10}>
+                {vacio(c?.cabecera?.aplc_vol1_nombre)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.aplcValorCols[0])} / ${trackDer(PIE.aplcValorCols[1])}`, row: `${PIE_GRID_ROW.encargadosTecnicos}` }} size={10}>
+                {vacio(c?.cabecera?.aplc_vol2_nombre)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.aplcValorCols[0])} / ${trackDer(PIE.aplcValorCols[1])}`, row: `${PIE_GRID_ROW.productorResponsable}` }} size={10}>
+                {vacio(c?.cabecera?.aplc_vol3_nombre)}
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.aplcValorCols[0])} / ${trackDer(PIE.aplcValorCols[1])}`, row: `${PIE_GRID_ROW.vol4}` }} size={10}>
+                {vacio(c?.cabecera?.aplc_vol4_nombre)}
+              </Campo>
+            </div>
             </RegistroFactorCtx.Provider>
             </LineasDomCtx.Provider>
             </RemedirCtx.Provider>

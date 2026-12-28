@@ -306,3 +306,68 @@ export const PIE = {
   aplcLabelCols: [20, 22] as [number, number],
   aplcValorCols: [22, 26] as [number, number],
 };
+
+// 28-dic, José: "el problema está en el mapeo y el CSS... configura la
+// cuadrícula del pie con una estructura fija obligatoria, usando CSS
+// Grid o Flexbox para que todas las etiquetas se rendericen siempre".
+// OJO — nota de 18-dic más arriba en este archivo: José ya había pedido
+// ANTES abandonar precisamente la reconstrucción a mano en HTML/CSS
+// ("siempre queda algo corrido") a favor de la imagen real + texto
+// encima — por eso las ETIQUETAS (Predicador, Producción, Stand APLC,
+// etc.) siguen siendo parte de la imagen de fondo: así SIEMPRE se
+// renderizan, sin depender de ningún dato ni de ningún CSS, sean cuales
+// sean los datos en la base.
+//
+// Lo que SÍ estaba suelto (y causó el bug de hoy) es la posición de
+// cada VALOR: antes cada campo calculaba su propio top/bottom por
+// separado (pctBox/pieBox independientes), así que un error de
+// medición en un campo no afectaba a los demás — lo cual permitió que
+// predicador/siembra/producción quedaran, cada uno, corridos una fila
+// sin que nada lo impidiera. Esto SÍ se cambia: todos los valores del
+// pie ahora comparten una sola grilla CSS Grid (PIE_GRID) con filas y
+// columnas fijas — un valor ya no puede quedar en la fila de otro,
+// porque todos son celdas de la MISMA grilla, no cálculos sueltos.
+export const PIE_GRID_ROWS = [
+  PIE_ROW_PCT.predicador.bottom - PIE_ROW_PCT.predicador.top, // Predicador
+  PIE_ROW_PCT.siembra.bottom - PIE_ROW_PCT.siembra.top, // Siembra
+  PIE_ROW_PCT.produccionHeader.top - PIE_ROW_PCT.siembra.bottom, // hueco
+  PIE_ROW_PCT.produccionHeader.bottom - PIE_ROW_PCT.produccionHeader.top, // Producción (header)
+  PIE_ROW_PCT.productorGeneral.bottom - PIE_ROW_PCT.productorGeneral.top, // Productor General
+  PIE_ROW_PCT.encargadosTecnicos.bottom - PIE_ROW_PCT.encargadosTecnicos.top, // Encargados Técnicos
+  PIE_ROW_PCT.productorResponsable.bottom - PIE_ROW_PCT.productorResponsable.top, // Productor Responsable
+  PIE_ROW_PCT.vol4.bottom - PIE_ROW_PCT.vol4.top, // última fila (vol4)
+];
+// Índices de fila (1-indexed, como grid-row de CSS) dentro de PIE_GRID_ROWS.
+export const PIE_GRID_ROW = {
+  predicador: 1,
+  siembra: 2,
+  produccionHeader: 4,
+  productorGeneral: 5,
+  encargadosTecnicos: 6,
+  productorResponsable: 7,
+  vol4: 8,
+};
+// Columnas de la hoja real, una por track — bloque izquierdo (cols 3-12)
+// y bloque derecho (cols 14-25), cada una con su ancho real (COLS_PX).
+export const PIE_GRID_COLS_IZQ = COLS_PX.slice(3, 13); // cols 3..12 (10 tracks)
+export const PIE_GRID_COLS_DER = COLS_PX.slice(14, 26); // cols 14..25 (12 tracks)
+// Caja (top/left/width/height, %) de cada bloque completo de la grilla,
+// para posicionar el <div> contenedor — el alto cubre predicador..vol4,
+// el ancho cubre exactamente las columnas de cada bloque.
+export function pieGridBoxIzq(): PctBox {
+  const cols = pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, 3, 13);
+  return { top: PIE_ROW_PCT.predicador.top, height: PIE_ROW_PCT.vol4.bottom - PIE_ROW_PCT.predicador.top, left: cols.left, width: cols.width };
+}
+export function pieGridBoxDer(): PctBox {
+  const cols = pctBox(PIE.predicadorRow, PIE.predicadorRow + 1, 14, 26);
+  return { top: PIE_ROW_PCT.predicador.top, height: PIE_ROW_PCT.vol4.bottom - PIE_ROW_PCT.predicador.top, left: cols.left, width: cols.width };
+}
+// Columna (1-indexed, grid-column) de cada track dentro del bloque
+// izquierdo/derecho — ej. la columna real "7" es el track 5 del bloque
+// izquierdo (3,4,5,6,7 -> tracks 1,2,3,4,5).
+export function trackIzq(colReal: number): number {
+  return colReal - 3 + 1;
+}
+export function trackDer(colReal: number): number {
+  return colReal - 14 + 1;
+}
