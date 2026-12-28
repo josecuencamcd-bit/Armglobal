@@ -42,6 +42,7 @@ export default function DisponibilidadForm() {
   const [roster, setRoster] = useState<Integrante[] | null>(null);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [yaRespondieron, setYaRespondieron] = useState<string[] | null>(null);
 
   useEffect(() => {
     fetch(`/api/disponibilidad/contexto?campus=${encodeURIComponent(campus)}`)
@@ -69,6 +70,15 @@ export default function DisponibilidadForm() {
   function elegirNombre(p: Integrante) {
     setIntegrante(p);
     setPaso("disponibilidad");
+    // Pedido de voz de José Miguel: al abrirse la encuesta, mostrar de una
+    // vez quiénes ya respondieron esta semana (los tres encuentros juntos,
+    // de cualquier equipo) — solo el nombre.
+    setYaRespondieron(null);
+    if (!campus) return;
+    fetch(`/api/disponibilidad/respondidos?campus=${encodeURIComponent(campus)}`)
+      .then((r) => r.json())
+      .then((j) => j.ok && setYaRespondieron(j.data.nombres))
+      .catch(() => {});
   }
 
   function toggle(clave: string) {
@@ -208,6 +218,17 @@ export default function DisponibilidadForm() {
               ← No soy yo
             </a>
           </p>
+
+          {yaRespondieron && yaRespondieron.length > 0 && (
+            <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--borde, #333)" }}>
+              <p className="muted" style={{ margin: "0 0 8px", fontSize: "0.8rem" }}>
+                Ya respondieron esta semana ({yaRespondieron.length}):
+              </p>
+              <p style={{ margin: 0, fontSize: "0.85rem", lineHeight: 1.6 }}>
+                {yaRespondieron.join(" · ")}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
