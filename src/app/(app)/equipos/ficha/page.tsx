@@ -254,7 +254,13 @@ function Campo({
     texto.style.fontSize = `${fontSize}px`;
     const anchoDisponible = cont.clientWidth - padX * 2;
     const anchoNecesario = texto.scrollWidth;
-    const altoDisponible = cont.clientHeight;
+    // 27-dic: en filas angostas (Encargado de Área, Predicador/Siembra) el
+    // texto quedaba pegado al borde de la fila de arriba o abajo —
+    // matemáticamente la caja cae bien, pero sin margen interno el glifo
+    // roza la línea divisoria de la imagen y se ve como una tachadura. Se
+    // reserva 1px arriba y 1px abajo (padY) para que nunca toque el borde.
+    const padY = 1;
+    const altoDisponible = cont.clientHeight - padY * 2;
     const altoNecesario = texto.scrollHeight;
     let factor = 1;
     if (anchoDisponible > 0 && anchoNecesario > anchoDisponible) {
@@ -278,7 +284,7 @@ function Campo({
         display: "flex",
         alignItems: "center",
         justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
-        padding: `0 ${padX}px`,
+        padding: `1px ${padX}px`,
         // 19-dic, José: en el celular no se podía hacer scroll sobre la
         // ficha — estos textos sobrepuestos (hay decenas, cubriendo toda
         // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
