@@ -256,8 +256,18 @@ export const CABECERA = {
   valorIzqCols: [8, 16] as [number, number],
   horarioLabelCols: [16, 22] as [number, number],
   horarioValorCols: [22, 27] as [number, number],
+  // 28-dic, José (auditoría pedida): "Líderes de Voluntarios:" es una
+  // etiqueta más larga que "Horario:" y en la imagen real se extiende
+  // hasta la col 24 (medido pixel por pixel contra ficha-plantilla-v4.png:
+  // el texto de la etiqueta termina en x≈1700 de 1944, que cae en el
+  // borde de la col 24, no de la col 22 como asumía el grid parejo).
+  // Con el valor arrancando en col 22 (igual que Horario), el cuadro de
+  // "Mario Villegas - Nicol Oyarzo" pisaba la cola de la propia etiqueta
+  // y se recortaba contra el borde derecho de la ficha. Se corre el
+  // inicio del valor a la col 24 (más angosto pero sin pisar la
+  // etiqueta); el auto-ajuste de letra ya existente hace el resto.
   lideresLabelCols: [16, 22] as [number, number],
-  lideresValorCols: [22, 27] as [number, number],
+  lideresValorCols: [24, 27] as [number, number],
 };
 
 // Pie: Predicador/Siembra + Stand Oración (filas 48-49), Producción +
