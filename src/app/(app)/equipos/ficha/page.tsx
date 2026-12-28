@@ -434,10 +434,17 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
     </Campo>,
   ];
   // 27-dic, José: mismo corrimiento del encargado (ver ENCARGADO_ROW_PCT)
-  // en las filas de NOMBRES de Conexión/Sala de Bebés/Kids/Tweens — se
-  // mide directo del PNG real (PUESTO_ROW_PCT), SOLO para esos 4 bloques;
-  // Auditorio/Galería no tienen entrada ahí y siguen con pctBox tal cual.
+  // en las filas de NOMBRES de Conexión/Sala de Bebés/Kids/Tweens — se mide
+  // directo del PNG real (PUESTO_ROW_PCT).
+  // 28-dic (voz, "los nombres están tocando todas las líneas de arriba"):
+  // Auditorio/Galería tienen el mismo corrimiento (más chico, pero
+  // suficiente para tocar la línea) — se agregan también, con un índice
+  // secuencial `filaIdx` que avanza fila por fila en el mismo orden del
+  // catálogo (ver comentario junto a PUESTO_ROW_PCT), en vez del `[0]` fijo
+  // que bastaba cuando solo Conexión/Sala de Bebés (un solo puesto "else"
+  // por bloque) lo usaban.
   const filaPctBloque = PUESTO_ROW_PCT[bloqueNombre];
+  let filaIdx = 0;
   for (const p of puestos) {
     if (p.agrupa === 1) {
       // Acomodadores: una fila por persona, nombre solo en la 1ª columna
@@ -446,8 +453,17 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
       // el divisor entre las dos columnas anchas, igual que las demás filas.
       const filas = p.filasFijas ?? 1;
       for (let i = 0; i < filas; i++) {
-        elems.push(<FilaNombres key={`${p.puesto}-${i}`} row={row} cols={COLS_WIDE2} nombres={[p.nombres[i] ?? ""]} />);
+        elems.push(
+          <FilaNombres
+            key={`${p.puesto}-${i}`}
+            row={row}
+            cols={COLS_WIDE2}
+            nombres={[p.nombres[i] ?? ""]}
+            filaPct={filaPctBloque?.[filaIdx]}
+          />
+        );
         row += 1;
+        filaIdx += 1;
       }
     } else if ((p.filasFijas ?? 1) > 1) {
       // AR Kids / AR Tweens "Voluntarios": bloque de `filasFijas` filas x
@@ -479,8 +495,9 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
       // por `max`.
       const cols =
         bloqueNombre === "Equipo Conexión" && p.nombres.length <= 2 ? COLS_WIDE2 : COLS_NARROW4;
-      elems.push(<FilaNombres key={p.puesto} row={row} cols={cols} nombres={p.nombres} filaPct={filaPctBloque?.[0]} />);
+      elems.push(<FilaNombres key={p.puesto} row={row} cols={cols} nombres={p.nombres} filaPct={filaPctBloque?.[filaIdx]} />);
       row += 1;
+      filaIdx += 1;
     }
   }
   // 27-dic, 8vo aviso (voz, muy insistente — "cada cuadro debe tener

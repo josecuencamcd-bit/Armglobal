@@ -163,13 +163,37 @@ export const ENCARGADO_ROW_PCT: Record<string, { top: number; bottom: number }> 
 // 27-dic, José: "centra los nombres sin tocar lo que ya está bien" — el
 // mismo corrimiento de pctBox() que afectaba la fila de ENCARGADO (ver
 // arriba) también corre las filas de NOMBRES que van justo debajo, en
-// Equipo Conexión/Sala de Bebés/AR Kids/AR Tweens (Auditorio y Galería NO
-// se tocan: sus filas de nombres miden bien con pctBox, igual que su
-// encargado). Medido igual que arriba: líneas de borde reales detectadas
-// directo en ficha-plantilla-v4.png (gradiente de color entre filas, no
-// solo pixeles oscuros — en Kids/Tweens la fila va pintada de color, así
-// que un borde blanco/negro no sirve, hace falta el cambio de color real).
+// Equipo Conexión/Sala de Bebés/AR Kids/AR Tweens. Medido igual que arriba:
+// líneas de borde reales detectadas directo en ficha-plantilla-v4.png
+// (gradiente de color entre filas, no solo pixeles oscuros — en Kids/Tweens
+// la fila va pintada de color, así que un borde blanco/negro no sirve, hace
+// falta el cambio de color real).
+//
+// 28-dic, José (voz, "los nombres están tocando todas las líneas de
+// arriba"): la suposición anterior de que "Auditorio y Galería miden bien
+// con pctBox" era FALSA — el mismo corrimiento existe ahí también, solo que
+// es más chico (~7-9px de 2192px de alto, "casi invisible" en píxeles pero
+// suficiente para que el texto centrado toque la línea de arriba de su
+// fila). Se agregan sus 6 filas (Auditorio) y 3 filas (Galería Central),
+// medidas igual: línea real en el PNG, no a ojo. Orden = mismo orden en que
+// BloqueOverlay recorre los puestos del catálogo (ver filaIdx en
+// page.tsx): Auditorio = [Ingreso auditorio 1, Ingreso auditorio 2,
+// Acomodadores×3, Voluntarios Siembra]; Galería Central = [Ingreso
+// Galería, Letreros, Cafetería].
 export const PUESTO_ROW_PCT: Record<string, { top: number; bottom: number }[]> = {
+  Auditorio: [
+    { top: 19.0693, bottom: 20.8942 },
+    { top: 20.8942, bottom: 22.719 },
+    { top: 22.719, bottom: 24.5894 },
+    { top: 24.5894, bottom: 26.4142 },
+    { top: 26.4142, bottom: 28.239 },
+    { top: 28.239, bottom: 30.2463 },
+  ],
+  "Galería Central": [
+    { top: 35.9034, bottom: 37.7281 },
+    { top: 37.7281, bottom: 39.5529 },
+    { top: 39.5529, bottom: 41.3777 },
+  ],
   "Equipo Conexión": [{ top: 46.6469, bottom: 48.4717 }],
   "Sala de Bebés": [{ top: 53.7181, bottom: 55.5429 }],
   "AR Kids": [
