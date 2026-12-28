@@ -82,8 +82,15 @@ export default function SoportePage() {
     const json = await res.json();
     setEntrando(null);
     if (!json.ok) { setError(json.error); return; }
-    router.push("/inicio");
-    router.refresh();
+    // 28-dic, José (voz, bug recurrente): router.push+refresh NO vuelve a
+    // montar el layout de (app) (sigue siendo la misma navegación dentro
+    // del mismo layout), así que el useEffect que revisa si hay "vista
+    // como X" activa (AppLayout, src/app/(app)/layout.tsx) nunca se
+    // volvía a ejecutar — la "franja amarilla" para salir no aparecía
+    // aunque la impersonación sí quedaba activa en la base de datos.
+    // Recarga completa (como ya hacía salirDeLaVista) para que el layout
+    // se monte de nuevo y la detecte.
+    window.location.href = "/inicio";
   }
 
   useEffect(() => {

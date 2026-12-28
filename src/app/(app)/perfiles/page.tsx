@@ -109,8 +109,10 @@ export default function PerfilesPage() {
     const json = await res.json();
     setEntrando(null);
     if (!json.ok) { setError(json.error); return; }
-    router.push("/inicio");
-    router.refresh();
+    // 28-dic, José (voz, bug recurrente): mismo fix que en /soporte — ver
+    // ese comentario. router.push+refresh no remonta el layout de (app),
+    // así que la "franja amarilla" para salir no llegaba a aparecer.
+    window.location.href = "/inicio";
   }
 
   async function guardarModulosPersona(id: string, modulos_on: string[], modulos_off: string[]) {
