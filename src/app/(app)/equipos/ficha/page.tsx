@@ -1155,6 +1155,53 @@ function FichaCompletaInner() {
                 pointerEvents: "none",
               }}
             >
+              {/* 28-dic, José (confirmado recortando el PNG de fondo pixel a
+                  pixel): a diferencia de "Predicador"/"Producción"/"Stand
+                  APLC" (que SÍ están en la imagen), estas etiquetas del
+                  bloque derecho NUNCA estuvieron en el PNG — "Stand Oración",
+                  "Vol. 1"/"Vol. 2"/"Vol. 3"/"Vol. 4", "Stand AR Merch",
+                  "Case de siembra" y "Punto de siembra" simplemente no
+                  existen ahí (recuadros en blanco). Por eso no se veían
+                  nunca, con o sin dato asignado. Van como texto fijo (nunca
+                  cambian, no dependen de ningún campo de la base) en la
+                  misma PIE_GRID, igual que los valores. */}
+              <Campo gridArea={{ col: `${trackDer(PIE.standOracionHeaderCols[0])} / ${trackDer(PIE.standOracionHeaderCols[1])}`, row: `${PIE_GRID_ROW.predicador}` }} size={10}>
+                Stand Oración
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.vol1LabelCol)} / ${trackDer(PIE.vol1LabelCol + 1)}`, row: `${PIE_GRID_ROW.siembra}` }} size={10}>
+                Vol. 1
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.vol2LabelCols[0])} / ${trackDer(PIE.vol2LabelCols[1])}`, row: `${PIE_GRID_ROW.siembra}` }} size={10}>
+                Vol. 2
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.merchLabelCols[0])} / ${trackDer(PIE.merchLabelCols[1])}`, row: `${PIE_GRID_ROW.produccionHeader}` }} size={10} align="left">
+                Stand AR Merch
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.merchLabelCols[0])} / ${trackDer(PIE.merchLabelCols[1])}`, row: `${PIE_GRID_ROW.productorGeneral}` }} size={10} align="left">
+                Case de siembra
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.merchLabelCols[0])} / ${trackDer(PIE.merchLabelCols[1])}`, row: `${PIE_GRID_ROW.encargadosTecnicos}` }} size={10} align="left">
+                Case de siembra
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.merchLabelCols[0])} / ${trackDer(PIE.merchLabelCols[1])}`, row: `${PIE_GRID_ROW.productorResponsable}` }} size={10} align="left">
+                Punto de siembra
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.merchLabelCols[0])} / ${trackDer(PIE.merchLabelCols[1])}`, row: `${PIE_GRID_ROW.vol4}` }} size={10} align="left">
+                Punto de siembra
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.aplcLabelCols[0])} / ${trackDer(PIE.aplcLabelCols[1])}`, row: `${PIE_GRID_ROW.productorGeneral}` }} size={10}>
+                Vol. 1
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.aplcLabelCols[0])} / ${trackDer(PIE.aplcLabelCols[1])}`, row: `${PIE_GRID_ROW.encargadosTecnicos}` }} size={10}>
+                Vol. 2
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.aplcLabelCols[0])} / ${trackDer(PIE.aplcLabelCols[1])}`, row: `${PIE_GRID_ROW.productorResponsable}` }} size={10}>
+                Vol. 3
+              </Campo>
+              <Campo gridArea={{ col: `${trackDer(PIE.aplcLabelCols[0])} / ${trackDer(PIE.aplcLabelCols[1])}`, row: `${PIE_GRID_ROW.vol4}` }} size={10}>
+                Vol. 4
+              </Campo>
+
               {/* ── Stand Oración ── */}
               {(bloquesCatalogo.find((b) => b.bloque === "Stand Oración")?.puestos ?? []).map((p, i) => (
                 <Campo
