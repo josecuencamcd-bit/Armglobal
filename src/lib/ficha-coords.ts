@@ -207,30 +207,33 @@ export const PUESTO_ROW_PCT: Record<string, { top: number; bottom: number }[]> =
 };
 
 // 28-dic, José: "los nombres de Predicador/Siembra están encima de la
-// línea" — mismo corrimiento de pctBox() que ya se corrigió arriba para
-// ENCARGADO/PUESTO, esta vez en el pie de la ficha (filas 47-48). Medido
-// igual que los anteriores: gradiente de color real contra
-// ficha-plantilla-v4.png (líneas reales en y≈1751, 1791 y 1832 de 2192px
-// de alto).
-//
-// 28-dic (2do aviso, voz, "el error sigue... toda la ficha debe ser
-// perfecta"): el resto del pie (Producción, Stand AR Merch, Stand APLC,
-// Stand Oración — filas 48 y 50-54) tenía el MISMO corrimiento, sin medir
-// todavía. Se audita TODO el pie de una vez (no fila por fila a medida que
-// se queja) comparando cada fila usada en el código contra las líneas
-// reales del PNG. Arriba de Auditorio...AR Tweens no se toca — ya
-// verificado fila por fila y confirmado bien.
+// línea". Primera medición (más abajo en el historial de este archivo)
+// quedó CORRIDA UNA FILA COMPLETA hacia arriba: se tomó la línea del
+// BORDE SUPERIOR del recuadro (y≈1751) como si fuera el techo de
+// "Predicador", cuando en realidad esa es solo el margen en blanco antes
+// de la tabla — "Predicador" empieza recién en y≈1791. Ese mismo
+// corrimiento de una fila se arrastró a TODO el resto del pie
+// (Producción, Stand AR Merch, Stand APLC), por eso "no se arreglaba
+// nunca": cada campo mostraba el valor que le correspondía a la fila de
+// ARRIBA (ej. Siembra aparecía pegado a la etiqueta "Predicador").
+// Re-medido de cero, con las filas visualmente marcadas y comparadas una
+// por una contra las etiquetas impresas en la imagen real
+// (ficha-plantilla-v4.png, 2192px de alto):
+//   1791→1832 Predicador | 1832→1872 Siembra | (hueco 1872-1904) |
+//   1904→1945 Producción (+ Stand AR Merch + título Stand APLC) |
+//   1945→1985 Productor General | 1985→2025 Encargados Técnicos |
+//   2025→2066 Productor Responsable | 2066→2106 (última fila, vol4).
 export const PIE_ROW_PCT: Record<
   "predicador" | "siembra" | "produccionHeader" | "productorGeneral" | "encargadosTecnicos" | "productorResponsable" | "vol4",
   { top: number; bottom: number }
 > = {
-  predicador: { top: 79.8813, bottom: 81.7062 },
-  siembra: { top: 81.7062, bottom: 83.5766 },
-  produccionHeader: { top: 83.5766, bottom: 85.4015 },
-  productorGeneral: { top: 86.8613, bottom: 88.7318 },
-  encargadosTecnicos: { top: 88.7318, bottom: 90.5566 },
-  productorResponsable: { top: 90.5566, bottom: 92.4271 },
-  vol4: { top: 92.4271, bottom: 94.2518 },
+  predicador: { top: 81.7062, bottom: 83.5766 },
+  siembra: { top: 83.5766, bottom: 85.4015 },
+  produccionHeader: { top: 86.8613, bottom: 88.7318 },
+  productorGeneral: { top: 88.7318, bottom: 90.5566 },
+  encargadosTecnicos: { top: 90.5566, bottom: 92.3814 },
+  productorResponsable: { top: 92.3814, bottom: 94.2518 },
+  vol4: { top: 94.2518, bottom: 96.0766 },
 };
 
 /** 18-dic, re-confirmado celda por celda con la API de Sheets (merges +
