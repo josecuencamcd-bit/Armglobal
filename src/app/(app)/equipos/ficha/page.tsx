@@ -944,13 +944,13 @@ function FichaCompletaInner() {
             <Campo box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}>
               {vacio(c?.cabecera?.lider_voluntariado)}
             </Campo>
-            {/* 27-dic, José (voz): línea entre Horario y Líderes de
-                Voluntarios, débil en la imagen real — se mantiene.
-                27-dic, 8vo aviso: el borde DERECHO de la cabecera
-                también se midió pixel por pixel y SÍ está completo en
-                la imagen (100% de las filas) — la línea agregada acá
-                duplicaba ese borde; se saca. */}
-            <LineaH row={CABECERA.pastoresRow} c1={CABECERA.horarioLabelCols[0]} c2={CABECERA.horarioValorCols[1]} />
+            {/* 27-dic, José: "en horario tienes una línea de más" — esta
+                LineaH se había agregado antes asumiendo que la imagen
+                tenía esa línea "débil"; medido pixel por pixel contra
+                ficha-plantilla-v4.png (la imagen correcta, reconstruida
+                este mismo día desde el Drive real): esa franja está
+                blanca, sin nada — no existe tal línea en la hoja real.
+                Era un agregado de más, no un refuerzo. Se saca. */}
 
             {/* "Administración" y cualquier otra área sin catálogo fijo
                 (areasLibres) NO tienen una fila confirmada en la hoja real
