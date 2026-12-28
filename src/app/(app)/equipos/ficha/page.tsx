@@ -339,24 +339,10 @@ function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
     />
   );
 }
-function LineaV({ r1, r2, col }: { r1: number; r2: number; col: number }) {
-  const mostrar = useContext(LineasDomCtx);
-  const box = pctBox(r1, r2, col, col);
-  if (!mostrar) return null;
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: `${box.top}%`,
-        left: `${box.left}%`,
-        width: 0,
-        height: `${box.height}%`,
-        borderLeft: "1.5px solid #1a1a1a",
-        pointerEvents: "none",
-      }}
-    />
-  );
-}
+// 27-dic: LineaV (divisor vertical entre columnas de nombres, DOM) se
+// sacó de acá — ver FilaNombres más abajo: ese divisor ya viene dibujado
+// en la imagen real en el 100% de los bloques, duplicaba una línea que
+// la imagen siempre tuvo.
 
 /** Los nombres de un puesto, sobrepuestos en la fila `row` — 2 columnas
  * anchas o 4 angostas, igual que la planilla real (ver COLS_WIDE2 /
@@ -369,10 +355,15 @@ function FilaNombres({ row, cols, nombres }: { row: number; cols: [number, numbe
           {nombres[i] ?? ""}
         </Campo>
       ))}
-      {/* divisores entre columnas (p.ej. "Lucho" | "Pedro") — ver LineaV */}
-      {cols.slice(0, -1).map((c, i) => (
-        <LineaV key={`div-${i}`} r1={row} r2={row + 1} col={c[1]} />
-      ))}
+      {/* 27-dic, José (voz, muy insistente): "en muchos cuadros colocaste
+          doble línea" — medido pixel por pixel contra ficha-plantilla-v4.png
+          (Auditorio/Galería col 2-anchas, Sala de Bebés/Kids/Tweens
+          4-angostas, todas confirmadas): el divisor entre columnas de
+          nombres YA viene dibujado en la imagen real en el 100% de los
+          casos, igual que el borde derecho (ver aviso de más abajo). Antes
+          esto se dibujaba también por DOM con LineaV, duplicando esa línea.
+          Se saca — el divisor entre nombres queda 100% a cargo de la
+          imagen, igual que el resto de la grilla. */}
     </>
   );
 }
