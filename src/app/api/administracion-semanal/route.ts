@@ -42,20 +42,31 @@ export async function GET(req: Request) {
     // ve este usuario (su propio campus, o todos si su rol lo permite).
     // José, 28-dic: solo quien tiene el rol "Administrador" puede quedar
     // como elegible acá — antes salía cualquier perfil no bloqueado.
-    supabase.from("perfiles").select("correo, nombre, roles, bloqueado").eq("bloqueado", false),
+    supabase.from("perfiles").select("correo, nombre, roles, bloqueado"),
   ]);
   if (e1) return fromSupabaseError(e1);
   if (e2) return fromSupabaseError(e2);
 
+  // Nombre por correo, de TODO perfil (bloqueado o no, Administrador o no)
+  // — para poder mostrar el nombre de quien quedó guardado en una semana
+  // pasada aunque hoy ya no sea Administrador o esté bloqueado.
+  const nombrePorCorreo = new Map((perfiles ?? []).map((p) => [p.correo, p.nombre]));
   const mapa = new Map((administracion ?? []).map((t) => [t.semana, t]));
   const personas = (perfiles ?? [])
-    .filter((p) => (p.roles as string[] | null)?.includes("Administrador"))
+    .filter((p) => !p.bloqueado && (p.roles as string[] | null)?.includes("Administrador"))
     .map((p) => ({ correo: p.correo, nombre: p.nombre }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 
   const semanas = semanasDelMes(mes).map((s) => {
     const t = mapa.get(s);
-    return { semana: s, hasta: sumaDias(s, 6), correos: t?.correos ?? [], nombres: t?.nombres ?? [] };
+    const correos = t?.correos ?? [];
+    // José, 28-dic: la vista previa/imagen del mes salía "sin asignar"
+    // aunque hubiera gente seleccionada y guardada — el flujo nuevo de
+    // chips nunca escribía la columna `nombres` (solo `correos`), así
+    // que ahora el nombre se resuelve siempre a partir de los correos,
+    // en vez de depender de una columna aparte que puede quedar vieja.
+    const nombres = correos.map((c: string) => nombrePorCorreo.get(c) ?? c);
+    return { semana: s, hasta: sumaDias(s, 6), correos, nombres };
   });
 
   return ok({ mes, campus, campusTodos: CAMPUS, personas, semanas });
