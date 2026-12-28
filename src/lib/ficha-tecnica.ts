@@ -8,10 +8,19 @@
  */
 const SPREADSHEET_ID = "1ES1zObjm6MqLnHrNdsr4zms576KKcqFPGWlUYQ5fckI";
 
-const HOJA_POR_SERVICIO: Record<string, string> = {
-  "Jueves 8pm": "Jueves",
-  "Domingo 11am": "Bloque I Domingo",
-  "Domingo 6pm": "Bloque II Domingo",
+// 27-dic: antes esto guardaba el NOMBRE de la hoja y se armaba la URL con
+// gviz/tq (?sheet=<nombre>). Esa ruta de gviz le aplica a esta planilla una
+// "visualización" automática que, por tener las columnas A/B vacías en
+// todas las filas, termina mezclando TODAS las etiquetas de toda la hoja en
+// una sola celda y TODOS los valores en otra — por eso Predicador/Siembra/
+// Producción salían vacíos (el valor real quedaba enterrado en ese texto
+// mezclado, sin relación de fila con su etiqueta). Se cambió al gid de cada
+// pestaña + el endpoint /export?format=csv, que trae la grilla real fila
+// por fila, sin ninguna "inteligencia" de por medio.
+const GID_POR_SERVICIO: Record<string, number> = {
+  "Jueves 8pm": 1646316100,
+  "Domingo 11am": 2057083338,
+  "Domingo 6pm": 0,
 };
 
 export type FichaTecnica = {
@@ -57,12 +66,12 @@ function parseCSV(text: string): string[][] {
 }
 
 export async function fichaTecnicaDeServicio(servicio: string): Promise<FichaTecnica> {
-  const hoja = HOJA_POR_SERVICIO[servicio];
-  if (!hoja) return null;
+  const gid = GID_POR_SERVICIO[servicio];
+  if (gid === undefined) return null;
 
   let texto: string;
   try {
-    const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(hoja)}`;
+    const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/export?format=csv&gid=${gid}`;
     const res = await fetch(url, { next: { revalidate: 60 } });
     if (!res.ok) return null;
     texto = await res.text();
