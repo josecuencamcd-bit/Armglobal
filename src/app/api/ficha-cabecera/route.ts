@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
 import { identidadActuante } from "@/lib/identidad";
-import { CAMPUS, lunesDe } from "@/lib/sesiones";
+import { CAMPUS, lunesDe, nombreConCargo } from "@/lib/sesiones";
 import { fichaTecnicaDeServicio } from "@/lib/ficha-tecnica";
 import { z } from "zod";
 
@@ -47,9 +47,16 @@ export async function GET(req: Request) {
   const supabase = await createClient();
   const semana = lunesDe(fecha);
 
-  const [{ data: cabecera, error: e1 }, { data: admin, error: e2 }, { data: pastores, error: e3 }, tecnica, { data: respaldo }, { data: predicadoresDb, error: e4 }] = await Promise.all([
+  const [{ data: cabecera, error: e1 }, { data: admin, error: e2 }, { data: pastores, error: e3 }, tecnica, { data: respaldo }, { data: predicadoresDb, error: e4 }, { data: perfilesCorreo }] = await Promise.all([
     supabase.from("ficha_cabecera").select("*").eq("servicio", servicio).eq("fecha", fecha).maybeSingle(),
-    supabase.from("administracion_semanal").select("nombres").eq("campus", campus).eq("semana", semana).maybeSingle(),
+    // 29-dic, José (voz): "los administradores de campo no salen
+    // reflejados en la ficha" — el flujo nuevo de chips (ver nota del
+    // 28-dic en /api/administracion-semanal) dejó de escribir la columna
+    // `nombres`; ahora solo guarda `correos`. Acá se seguía leyendo
+    // `nombres` directo, así que toda semana guardada con el flujo nuevo
+    // llegaba con nombres=null y cía a el respaldo vacío. Se trae también
+    // `correos` para resolver el nombre en el mismo lugar (ver más abajo).
+    supabase.from("administracion_semanal").select("nombres, correos").eq("campus", campus).eq("semana", semana).maybeSingle(),
     // 29-dic, José (voz): el orden salía "Mariana Varela y Jesús Camargo"
     // (orden de escaneo de Postgres, sin garantía) y debe ser "Jesús
     // Camargo y Mariana Varela" — se ordena por nombre (igual que ya hace
@@ -78,6 +85,10 @@ export async function GET(req: Request) {
       .or(`campus.eq.${campus},campus.is.null`)
       .overlaps("roles", ["Pastor principal", "Pastor de campus", "Pastor", "Ministro"])
       .order("nombre"),
+    // 29-dic: para resolver `correos` → nombre con cargo, igual que hace
+    // /api/administracion-semanal (nombrePorCorreo) — sin esto, una
+    // semana guardada solo con correos no tiene cómo mostrar el nombre.
+    supabase.from("perfiles").select("correo, nombre, roles, genero"),
   ]);
   if (e1) return fromSupabaseError(e1);
   if (e2) return fromSupabaseError(e2);
@@ -85,7 +96,14 @@ export async function GET(req: Request) {
   if (e4) return fromSupabaseError(e4);
 
   const pastoresNombres = (pastores ?? []).map((p) => p.nombre);
-  const administradoresCampus = admin?.nombres?.length ? admin.nombres : (respaldo?.administradores ?? []);
+  const nombrePorCorreo = new Map(
+    (perfilesCorreo ?? []).map((p) => [p.correo, nombreConCargo(p.nombre, p.roles as string[] | null, p.genero)])
+  );
+  const administradoresCampus = admin?.correos?.length
+    ? admin.correos.map((c: string) => nombrePorCorreo.get(c) ?? c)
+    : admin?.nombres?.length
+      ? admin.nombres
+      : (respaldo?.administradores ?? []);
   const pastoresCampus = pastoresNombres.length ? pastoresNombres : (respaldo?.pastores ?? []);
   const predicadores = Array.from(new Set((predicadoresDb ?? []).map((p) => p.nombre)));
 

@@ -582,11 +582,23 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
       // angostas 0 y 1 (cols 7-12 y 12-16), lejos de la línea divisoria
       // real que trae la imagen en el borde de las 2 columnas anchas
       // (col 16) — por eso se veían "pegados", sin línea entre ellos: la
-      // línea existe, pero no donde quedaban los nombres. Se saca la
-      // condición de bloque: cualquier puesto de este "else" (Auditorio,
-      // Galería, Conexión) usa 2 columnas anchas con 2 personas o menos, y
-      // pasa a 4 angostas recién con más de 2 (igual que ya hacía Conexión).
-      const cols = p.nombres.length <= 2 ? COLS_WIDE2 : COLS_NARROW4;
+      // línea existe, pero no donde quedaban los nombres.
+      // Primer intento (abajo) fue poner esto en base a nombres.length<=2
+      // para TODO este "else" — rompió "Sala de Bebés" (1 sola persona,
+      // "María", quedó movida a la 2ª columna ancha en vez de la 1ª
+      // angosta) porque esa fila SIEMPRE es de 4 angostas, tenga 1 nombre
+      // o 4 (igual que Kids/Tweens — ver nota del 18-dic en
+      // BLOQUES_FICHA). José además confirmó por voz, de nuevo, que
+      // "Conexión" también es SIEMPRE 4 cuadros angostos, igual que Kids/
+      // Tweens/Sala de Bebés — no ajusta el ancho según la cantidad de
+      // gente (eso corregía la nota del 17-dic, que había quedado mal
+      // interpretada). Así que el único bloque de este "else" con 2
+      // columnas anchas es Auditorio/Galería; todo el resto (Conexión,
+      // Sala de Bebés) va siempre con las 4 angostas.
+      const cols =
+        bloqueNombre === "Auditorio" || bloqueNombre === "Galería Central"
+          ? COLS_WIDE2
+          : COLS_NARROW4;
       elems.push(<FilaNombres key={p.puesto} row={row} cols={cols} nombres={p.nombres} filaPct={filaPctBloque?.[filaIdx]} />);
       row += 1;
       filaIdx += 1;
