@@ -5,13 +5,24 @@ import { CAMPUS, lunesDe } from "@/lib/sesiones";
 import { fichaTecnicaDeServicio } from "@/lib/ficha-tecnica";
 import { z } from "zod";
 
-/** "Domingo 11am" → "11:00 am" / "Jueves 8pm" → "08:00 pm" — el horario ya
- * va codificado en el nombre del servicio, no hace falta guardarlo aparte. */
+/** 29-dic, José (voz): el "Horario" de la ficha NO es la hora en que
+ * empieza el encuentro — es la hora de LLEGADA de los voluntarios,
+ * siempre 2 horas antes, para TODOS los encuentros ("el encuentro es a
+ * las 8, pero la ficha dice 6pm, porque es la hora de llegada"; domingo
+ * 11am → ficha 9am; domingo 6pm → ficha 4pm — "todos los encuentros
+ * tienen 2 horas menos en la ficha"). El nombre del servicio ("Jueves
+ * 8pm", "Domingo 11am", "Domingo 6pm") trae la hora del ENCUENTRO; acá
+ * se le restan 2 horas para mostrar la hora de llegada. */
 function horarioDeServicio(servicio: string): string {
   const m = servicio.match(/(\d{1,2})(am|pm)$/i);
   if (!m) return "";
-  const hora = m[1].padStart(2, "0");
-  return `${hora}:00 ${m[2].toLowerCase()}`;
+  let hora24 = parseInt(m[1], 10) % 12;
+  if (m[2].toLowerCase() === "pm") hora24 += 12;
+  hora24 = (hora24 - 2 + 24) % 24;
+  const esPm = hora24 >= 12;
+  let hora12 = hora24 % 12;
+  if (hora12 === 0) hora12 = 12;
+  return `${String(hora12).padStart(2, "0")}:00 ${esPm ? "pm" : "am"}`;
 }
 
 /**
