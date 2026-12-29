@@ -69,14 +69,14 @@ async function notificarFichaPublicada(servicio: string, fecha: string) {
   const admin = createAdminClient();
   const { data: puestos } = await admin
     .from("fichas_servicio")
-    .select("puesto, nombre")
+    .select("area, puesto, nombre")
     .eq("servicio", servicio)
     .eq("fecha", fecha)
     .not("nombre", "is", null);
   if (!puestos?.length) return;
 
   // Una fila por persona (si sirve en dos puestos el mismo día, un solo
-  // correo con el primer puesto encontrado) — dedupe por nombre.
+  // correo con el primer puesto/área encontrado) — dedupe por nombre.
   const porNombre = new Map<string, string>();
   for (const p of puestos) {
     const nombre = p.nombre?.trim();
@@ -84,7 +84,11 @@ async function notificarFichaPublicada(servicio: string, fecha: string) {
   }
 
   for (const nombre of porNombre.values()) {
-    const puesto = puestos.find((p) => p.nombre?.trim().toLowerCase() === nombre.toLowerCase())?.puesto ?? null;
+    // José, 29-dic (voz): el correo debe decir el área donde sirve —
+    // Kids/Tweens no tienen puesto, así que "puesto" solo no alcanzaba.
+    const fila = puestos.find((p) => p.nombre?.trim().toLowerCase() === nombre.toLowerCase());
+    const area = fila?.area ?? null;
+    const puesto = fila?.puesto ?? null;
     // El nombre puede venir de integrantes (voluntario de equipo) o de
     // perfiles (líder/admin con cuenta) — se busca en los dos, sin
     // distinguir mayúsculas/acentos de más o de menos en el tipeo.
@@ -94,7 +98,7 @@ async function notificarFichaPublicada(servicio: string, fecha: string) {
     ]);
     const correo = perfil?.correo ?? integrante?.correo;
     if (!correo) continue;
-    await enviarFichaPublicada({ correo, nombre, encuentro: encuentro ?? servicio, fecha, puesto }).catch((e) =>
+    await enviarFichaPublicada({ correo, nombre, encuentro: encuentro ?? servicio, fecha, area, puesto }).catch((e) =>
       console.error(`[ficha-cabecera/cerrar] error enviando correo a ${nombre}:`, e)
     );
   }

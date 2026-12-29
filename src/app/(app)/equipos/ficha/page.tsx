@@ -605,6 +605,23 @@ function esPastorOAdmin(p: PerfilRoles): boolean {
   return p.roles.some((r) => r === "Pastor principal" || r === "Pastor de campus" || r === "Pastor" || r === "Admin app");
 }
 
+/** 29-dic, José (voz): "ni Twin ni Kit pueden ver [la ficha]... conexión sí
+ * ve la ficha, pero solo visualización" — la restricción es puntual a
+ * quien lidera SOLO Kids y/o Tweens (y nada más), no a "cualquier líder".
+ * Un líder de otra área (Conexión, Técnica, etc.), un Pastor/Admin app o
+ * quien tiene puede_publicar_fichas siempre puede ver la ficha completa;
+ * solo publicarla queda aparte (puedePublicarFicha). */
+const AREAS_SIN_VISUALIZACION_FICHA = ["Kids", "Tweens"] as const;
+type PerfilAreasLider = { roles: string[]; areas: string[] };
+function esSoloLiderDeAreasSinVisualizacion(p: PerfilAreasLider): boolean {
+  if (esPastorOAdmin(p)) return false;
+  const esLider = p.roles.some((r) => r === "Líder" || r === "Líder responsable");
+  if (!esLider) return false;
+  const areasLideradas = p.areas ?? [];
+  if (areasLideradas.length === 0) return false;
+  return areasLideradas.every((a) => (AREAS_SIN_VISUALIZACION_FICHA as readonly string[]).includes(a));
+}
+
 type PersonaDirectorio = { correo: string; nombre: string };
 type SemanaAdmin = { semana: string; hasta: string; correos: string[]; nombres: string[] };
 
@@ -744,6 +761,7 @@ function FichaCompletaInner() {
   // esta página, sin ningún chequeo. Ahora depende del permiso puntual
   // puede_publicar_fichas (perfiles), no de un rol.
   const [puedePublicarFicha, setPuedePublicarFicha] = useState(false);
+  const [sinVisualizacionFicha, setSinVisualizacionFicha] = useState(false);
 
   useEffect(() => {
     fetch("/api/perfil").then((r) => r.json()).then((j) => {
@@ -751,6 +769,7 @@ function FichaCompletaInner() {
         setPuedeAdmins(esPastorOAdmin(j.data));
         setEsAdminApp((j.data.roles ?? []).includes("Admin app"));
         setPuedePublicarFicha(!!j.data.puede_publicar_fichas);
+        setSinVisualizacionFicha(esSoloLiderDeAreasSinVisualizacion(j.data));
       }
     });
   }, []);
@@ -1005,6 +1024,15 @@ function FichaCompletaInner() {
   }
 
   const c = datosCabecera;
+  // 29-dic, José (voz): "ni Twin ni Kit pueden ver [la ficha]... conexión sí
+  // ve la ficha, pero solo visualización" — NO es "nadie más que yo ve la
+  // ficha": solo quien lidera ÚNICAMENTE Kids y/o Tweens queda sin acceso
+  // mientras no esté publicada (confirma su gente desde Mi equipo). Un
+  // líder de cualquier otra área, un Pastor/Admin app o quien puede
+  // publicar ven la ficha completa en cualquier momento. Una vez publicada
+  // (cerrada), cualquiera puede verla — es la misma pantalla que usa "Ver
+  // tu ficha" desde Inicio.
+  const puedeVerFichaCompleta = !sinVisualizacionFicha || puedePublicarFicha || !!c?.cabecera?.cerrada;
   const vacio = (v: string | null | undefined) => (v && v.trim() ? v : "—");
   // 28-dic, José: "separa la estructura fija de los datos dinámicos... si no hay
   // datos de Drive, la celda debe quedar VACÍA pero con su tamaño y borde
@@ -1048,7 +1076,20 @@ function FichaCompletaInner() {
       {error && <p className="aviso">{error}</p>}
       {cargando && <p className="muted">Cargando…</p>}
 
-      {!cargando && (
+      {!cargando && !puedeVerFichaCompleta && (
+        <div className="tarjeta" style={{ textAlign: "center" }}>
+          <p style={{ fontWeight: 600, margin: "0 0 6px" }}>Esta ficha todavía no está publicada.</p>
+          <p className="muted" style={{ fontSize: "0.85rem", margin: 0 }}>
+            Confirma a tu gente desde{" "}
+            <Link href="/equipos" style={{ color: "var(--accent)" }}>
+              Mi equipo
+            </Link>
+            . Vas a poder ver la ficha completa cuando se publique.
+          </p>
+        </div>
+      )}
+
+      {!cargando && puedeVerFichaCompleta && (
         <>
           {/* Montserrat (la fuente real de la planilla) para que el texto
               sobrepuesto combine con el de la imagen de fondo. */}

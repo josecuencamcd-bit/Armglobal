@@ -651,6 +651,7 @@ export async function enviarFichaPublicada(opts: {
   nombre: string;
   encuentro: string;
   fecha: string;
+  area?: string | null;
   puesto?: string | null;
 }) {
   const hora = HORA_ENCUENTRO[opts.encuentro];
@@ -667,6 +668,9 @@ export async function enviarFichaPublicada(opts: {
       ],
       datos: [
         ["Encuentro", opts.encuentro],
+        // José, 29-dic (voz): el correo debe decir en qué área sirve ese
+        // encuentro, no solo el puesto (Kids/Tweens no tienen puesto).
+        ...(opts.area ? ([["Área", opts.area]] as [string, string][]) : []),
         ...(opts.puesto ? ([["Tu puesto", opts.puesto]] as [string, string][]) : []),
       ],
     }),
