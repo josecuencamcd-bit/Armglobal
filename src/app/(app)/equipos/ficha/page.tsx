@@ -413,33 +413,18 @@ function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
     />
   );
 }
-// 29-dic, José (voz, con captura + comparación directa contra AR Kids):
-// el LineaV que se sacó el 27-dic SÍ hacía falta — confirmado mirando la
-// imagen en vivo pixel por pixel: entre los 2 nombres anchos de
-// Auditorio/Galería (Luis Pérez | Pedro Luis, Luis Pérez | María) NO se
-// ve ninguna línea divisoria, mientras que en AR Kids (4 columnas
-// angostas) sí se ve clarísima. Es el mismo problema ya documentado para
-// líneas horizontales (LineaH, más abajo): el 1-2px de la imagen real
-// desaparece al achicarse para pantallas chicas — pero nadie lo había
-// notado en el divisor vertical porque en Kids/Tweens (columnas angostas)
-// la proporción lo deja visible igual. Se repone SOLO para el caso de 2
-// columnas anchas (Auditorio/Galería/Conexión-2), que es el único
-// confirmado roto; Kids/Tweens (4 angostas) ya se ve bien y no se toca.
-function LineaV({ box }: { box: PctBox }) {
-  return (
-    <div
-      style={{
-        position: "absolute",
-        top: `${box.top}%`,
-        left: `${box.left}%`,
-        width: 0,
-        height: `${box.height}%`,
-        borderLeft: "1.5px solid #1a1a1a",
-        pointerEvents: "none",
-      }}
-    />
-  );
-}
+// 29-dic, José (voz, con captura + comparación directa contra AR Kids): se
+// había diagnosticado mal esto como "falta la línea divisoria en la
+// imagen" y se llegó a agregar un LineaV por DOM entre los 2 nombres
+// anchos de Auditorio/Galería. Revisando el DOM en vivo (no solo la
+// captura) se confirmó que el problema real era otro: esas filas estaban
+// cayendo por error en las 4 columnas angostas (ver el fix de `cols` más
+// abajo, en el "else" de BloqueOverlay) en vez de las 2 anchas, así que
+// los nombres quedaban lejos de donde la imagen sí trae la línea
+// divisoria real. Con el ancho correcto, la línea de la imagen queda
+// exactamente entre los 2 nombres — no hizo falta ningún LineaV nuevo, y
+// se sacó otra vez para no duplicar la línea real (mismo criterio del
+// 27-dic para el resto de la grilla).
 
 // 28-dic, José: el pie ya no usa cajas calculadas campo por campo
 // (pieBox, antes acá) — ver PIE_GRID_* en ficha-coords.ts y su uso más
@@ -484,21 +469,17 @@ function FilaNombres({
           </Campo>
         );
       })}
-      {/* 27-dic → revertido 29-dic (ver comentario junto a LineaV, arriba):
-          el divisor SÍ hace falta por DOM para el caso de 2 columnas
-          anchas — la imagen real lo trae pero desaparece al achicarse.
-          Solo para cols.length===2 (Auditorio/Galería/Conexión-2); Kids/
-          Tweens/Conexión-4 (4 columnas angostas) ya se ven bien con la
-          imagen sola y no llevan esta línea. */}
-      {cols.length === 2 &&
-        (() => {
-          const limite = cols[0][1];
-          const colBoxLimite = pctBox(row, row + 1, limite, limite);
-          const box: PctBox = filaPct
-            ? { top: filaPct.top, height: filaPct.bottom - filaPct.top, left: colBoxLimite.left, width: 0 }
-            : colBoxLimite;
-          return <LineaV box={box} />;
-        })()}
+      {/* 29-dic: se saca el LineaV que se había agregado acá mismo, un rato
+          antes, por un diagnóstico equivocado — el "cuadro pegado sin
+          línea" que José reportaba en Auditorio/Galería no era por falta
+          de línea en la imagen: era porque esas filas estaban usando por
+          error las 4 columnas angostas (ver el fix de `cols` más abajo,
+          en el "else" de BloqueOverlay) en vez de las 2 anchas, así que
+          los nombres quedaban corridos lejos de donde sí está la línea
+          divisoria real de la imagen. Arreglado el ancho, la línea real
+          de la imagen queda exactamente donde corresponde entre los 2
+          nombres — no hace falta duplicarla por DOM (mismo criterio ya
+          confirmado el 27-dic para el resto de la grilla). */}
     </>
   );
 }
@@ -592,8 +573,20 @@ function BloqueOverlay({ bloqueNombre, encargado, puestos }: { bloqueNombre: key
       // real de su fila). Sala de Bebés SÍ debe ser siempre angosta (lo
       // dice su propio catálogo), por eso se distingue por bloque, no
       // por `max`.
-      const cols =
-        bloqueNombre === "Equipo Conexión" && p.nombres.length <= 2 ? COLS_WIDE2 : COLS_NARROW4;
+      // 29-dic (voz, José insistió varias veces viendo "Ingreso auditorio 1"
+      // y "Voluntarios Siembra"): el chequeo anterior limitaba las 2
+      // columnas anchas SOLO a "Equipo Conexión", así que Auditorio/Galería
+      // (cuyos puestos son siempre max:2, ver nota del 16-dic arriba en
+      // BLOQUES_FICHA — "cols 7-16 y 16-27") caían siempre en las 4
+      // angostas por el "else". Eso corría los 2 nombres a las columnas
+      // angostas 0 y 1 (cols 7-12 y 12-16), lejos de la línea divisoria
+      // real que trae la imagen en el borde de las 2 columnas anchas
+      // (col 16) — por eso se veían "pegados", sin línea entre ellos: la
+      // línea existe, pero no donde quedaban los nombres. Se saca la
+      // condición de bloque: cualquier puesto de este "else" (Auditorio,
+      // Galería, Conexión) usa 2 columnas anchas con 2 personas o menos, y
+      // pasa a 4 angostas recién con más de 2 (igual que ya hacía Conexión).
+      const cols = p.nombres.length <= 2 ? COLS_WIDE2 : COLS_NARROW4;
       elems.push(<FilaNombres key={p.puesto} row={row} cols={cols} nombres={p.nombres} filaPct={filaPctBloque?.[filaIdx]} />);
       row += 1;
       filaIdx += 1;
