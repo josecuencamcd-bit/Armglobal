@@ -413,10 +413,33 @@ function LineaH({ row, c1, c2 }: { row: number; c1: number; c2: number }) {
     />
   );
 }
-// 27-dic: LineaV (divisor vertical entre columnas de nombres, DOM) se
-// sacó de acá — ver FilaNombres más abajo: ese divisor ya viene dibujado
-// en la imagen real en el 100% de los bloques, duplicaba una línea que
-// la imagen siempre tuvo.
+// 29-dic, José (voz, con captura + comparación directa contra AR Kids):
+// el LineaV que se sacó el 27-dic SÍ hacía falta — confirmado mirando la
+// imagen en vivo pixel por pixel: entre los 2 nombres anchos de
+// Auditorio/Galería (Luis Pérez | Pedro Luis, Luis Pérez | María) NO se
+// ve ninguna línea divisoria, mientras que en AR Kids (4 columnas
+// angostas) sí se ve clarísima. Es el mismo problema ya documentado para
+// líneas horizontales (LineaH, más abajo): el 1-2px de la imagen real
+// desaparece al achicarse para pantallas chicas — pero nadie lo había
+// notado en el divisor vertical porque en Kids/Tweens (columnas angostas)
+// la proporción lo deja visible igual. Se repone SOLO para el caso de 2
+// columnas anchas (Auditorio/Galería/Conexión-2), que es el único
+// confirmado roto; Kids/Tweens (4 angostas) ya se ve bien y no se toca.
+function LineaV({ box }: { box: PctBox }) {
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: `${box.top}%`,
+        left: `${box.left}%`,
+        width: 0,
+        height: `${box.height}%`,
+        borderLeft: "1.5px solid #1a1a1a",
+        pointerEvents: "none",
+      }}
+    />
+  );
+}
 
 // 28-dic, José: el pie ya no usa cajas calculadas campo por campo
 // (pieBox, antes acá) — ver PIE_GRID_* en ficha-coords.ts y su uso más
@@ -461,15 +484,21 @@ function FilaNombres({
           </Campo>
         );
       })}
-      {/* 27-dic, José (voz, muy insistente): "en muchos cuadros colocaste
-          doble línea" — medido pixel por pixel contra ficha-plantilla-v4.png
-          (Auditorio/Galería col 2-anchas, Sala de Bebés/Kids/Tweens
-          4-angostas, todas confirmadas): el divisor entre columnas de
-          nombres YA viene dibujado en la imagen real en el 100% de los
-          casos, igual que el borde derecho (ver aviso de más abajo). Antes
-          esto se dibujaba también por DOM con LineaV, duplicando esa línea.
-          Se saca — el divisor entre nombres queda 100% a cargo de la
-          imagen, igual que el resto de la grilla. */}
+      {/* 27-dic → revertido 29-dic (ver comentario junto a LineaV, arriba):
+          el divisor SÍ hace falta por DOM para el caso de 2 columnas
+          anchas — la imagen real lo trae pero desaparece al achicarse.
+          Solo para cols.length===2 (Auditorio/Galería/Conexión-2); Kids/
+          Tweens/Conexión-4 (4 columnas angostas) ya se ven bien con la
+          imagen sola y no llevan esta línea. */}
+      {cols.length === 2 &&
+        (() => {
+          const limite = cols[0][1];
+          const colBoxLimite = pctBox(row, row + 1, limite, limite);
+          const box: PctBox = filaPct
+            ? { top: filaPct.top, height: filaPct.bottom - filaPct.top, left: colBoxLimite.left, width: 0 }
+            : colBoxLimite;
+          return <LineaV box={box} />;
+        })()}
     </>
   );
 }
