@@ -62,6 +62,13 @@ type Cabecera = {
   aplc_vol4_nombre: string | null;
   predicador: string | null;
   siembra: string | null;
+  // 29-dic, José (voz): "Productor General" y "Productor Responsable del
+  // Encuentro" quedaban pendientes sin forma de rellenarlos a mano — la
+  // columna ya existía en la tabla y en el POST (ver /api/ficha-cabecera),
+  // solo faltaba acá en el tipo del frontend para poder editarlos igual
+  // que Predicador/Siembra/Encargados técnicos.
+  productor_general: string | null;
+  productor_responsable: string | null;
   encargados_tecnicos: string | null;
   cerrada: boolean;
   cerrada_por: string | null;
@@ -627,6 +634,14 @@ const CAMPOS_MANUALES: { key: keyof NonNullable<Cabecera>; label: string }[] = [
   { key: "predicador", label: "Predicador" },
   { key: "siembra", label: "Siembra, Info y Despedida" },
   { key: "lider_voluntariado", label: "Líderes de Voluntarios" },
+  // 29-dic, José (voz): "Productor General" y "Productor del Encuentro"
+  // quedaban pendientes sin forma de rellenarlos a mano cuando la planilla
+  // técnica no traía el dato — la columna (productor_general,
+  // productor_responsable) y el guardado en la API ya existían, solo
+  // faltaba agregarlos acá para poder escribirlos igual que Predicador/
+  // Siembra.
+  { key: "productor_general", label: "Productor General" },
+  { key: "productor_responsable", label: "Productor Responsable del Encuentro" },
   { key: "encargados_tecnicos", label: "Encargado(s) técnico(s)" },
   { key: "stand_merch", label: "Stand AR Merch" },
   { key: "case_siembra_vol1", label: "Case de siembra — Vol. 1" },
@@ -733,7 +748,13 @@ function FichaCompletaInner() {
   // primer render o, como acá, varios renders después.
   const anchoObserverRef = useRef<ResizeObserver | null>(null);
   const [anchoFichaPx, setAnchoFichaPx] = useState(ANCHO_FICHA_REAL);
+  // 29-dic, José (voz): además del callback ref de arriba (que mide el
+  // ancho), se guarda el nodo acá en un ref normal para poder capturarlo
+  // como imagen (ver compartirImagenFicha, más abajo) — un callback ref
+  // no se puede leer con `.current` fuera de sí mismo.
+  const fichaElRef = useRef<HTMLDivElement | null>(null);
   const fichaWrapRef = useCallback((el: HTMLDivElement | null) => {
+    fichaElRef.current = el;
     anchoObserverRef.current?.disconnect();
     anchoObserverRef.current = null;
     if (!el) return;
@@ -786,6 +807,13 @@ function FichaCompletaInner() {
   const [seleccionAdmin, setSeleccionAdmin] = useState<string[]>([]);
   const [guardandoAdmin, setGuardandoAdmin] = useState(false);
   const [generandoImagenAdmin, setGenerandoImagenAdmin] = useState(false);
+  // 29-dic, José (voz): "no me la comparte como imagen" — el 18-dic había
+  // pedido sacar la exportación a imagen de la ficha completa y dejar solo
+  // el texto plano por WhatsApp; hoy pidió que vuelva la opción de
+  // compartir como imagen (además del texto). Mismo mecanismo que ya usa
+  // "Administradores de Campus" (html2canvas + navigator.share con
+  // archivo, con fallback a descarga).
+  const [generandoImagenFicha, setGenerandoImagenFicha] = useState(false);
   const visorAdminRef = useRef<HTMLDivElement>(null);
   // 18-dic, José (voz): el botón para rellenar los campos pendientes
   // (Predicador, Siembra, Producción, Stands) solo debe verlo él, en su
@@ -891,6 +919,8 @@ function FichaCompletaInner() {
       predicador: c2.predicador ?? "",
       siembra: c2.siembra ?? "",
       lider_voluntariado: c2.lider_voluntariado ?? "",
+      productor_general: c2.productor_general ?? "",
+      productor_responsable: c2.productor_responsable ?? "",
       encargados_tecnicos: c2.encargados_tecnicos ?? "",
       stand_merch: c2.stand_merch ?? "",
       case_siembra_vol1: c2.case_siembra_vol1 ?? "",
@@ -1002,7 +1032,38 @@ function FichaCompletaInner() {
   /** 18-dic, José (voz): "elimina la maldita imagen" — saca la exportación
       a imagen PNG (botón "Descargar/compartir imagen") de la ficha
       completa. Se mantiene "Compartir por WhatsApp" (texto plano, no usa
-      esta función) y la vista en pantalla tal cual. */
+      esta función) y la vista en pantalla tal cual.
+      29-dic, José (voz): pidió que vuelva — "compartir por WhatsApp" le
+      mandaba texto y él esperaba una imagen. Se agrega de nuevo como
+      botón aparte ("Compartir imagen"), sin tocar el de texto. */
+  async function compartirImagenFicha() {
+    if (!fichaElRef.current) return;
+    setGenerandoImagenFicha(true);
+    setError(null);
+    try {
+      const { default: html2canvas } = await import("html2canvas");
+      const canvas = await html2canvas(fichaElRef.current, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+      const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      if (!blob) throw new Error("sin blob");
+      const nombreArchivo = `Ficha ${servicio} ${campus} - ${fecha}.png`.replace(/\//g, "-");
+      const file = new File([blob], nombreArchivo, { type: "image/png" });
+      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean; share?: (data: ShareData) => Promise<void> };
+      if (nav.canShare && nav.canShare({ files: [file] }) && nav.share) {
+        await nav.share({ files: [file], title: nombreArchivo });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nombreArchivo;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    } catch {
+      setError("No se pudo generar la imagen de la ficha.");
+    } finally {
+      setGenerandoImagenFicha(false);
+    }
+  }
 
   /** Arma la ficha como texto plano (mismo orden que el visor) y abre
    * WhatsApp con el mensaje precargado — wa.me funciona igual en el
@@ -1391,7 +1452,16 @@ function FichaCompletaInner() {
               style={{ width: "auto", padding: "0 14px", borderColor: "#25D366", color: "#1a9e4f" }}
               onClick={compartirWhatsApp}
             >
-              Compartir por WhatsApp
+              Compartir por WhatsApp (texto)
+            </button>
+            <button
+              type="button"
+              className="boton-secundario"
+              style={{ width: "auto", padding: "0 14px" }}
+              onClick={compartirImagenFicha}
+              disabled={generandoImagenFicha}
+            >
+              {generandoImagenFicha ? "Generando…" : "Compartir imagen"}
             </button>
             {esAdminApp && (
               <button
