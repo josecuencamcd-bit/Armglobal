@@ -680,6 +680,13 @@ export async function enviarFichaPublicada(opts: {
  * `fechas` son las etiquetas ya armadas de los encuentros que marcó
  * (encuentrosSemana) — vacío cuando marcó "Sin Disponibilidad", caso en que
  * se manda un agradecimiento sin fechas. */
+/**
+ * 29-dic, José (voz): el correo debe decir lo mismo que la pantalla de
+ * "listo" de la encuesta ("¡Gracias, {nombre}!" / "Tu disponibilidad
+ * quedó registrada.") seguido de los días elegidos. Si marcó "Sin
+ * Disponibilidad" igual le llega correo, pero con un mensaje distinto y
+ * cercano en vez de la lista de fechas.
+ */
 export async function enviarConfirmacionDisponibilidad(opts: {
   correo: string;
   nombre: string;
@@ -694,8 +701,12 @@ export async function enviarConfirmacionDisponibilidad(opts: {
       etiqueta: "DISPONIBILIDAD DE SERVICIO",
       titulo: `¡Gracias, ${opts.nombre}!`,
       parrafos: esFechas
-        ? ["Gracias por disponer tu tiempo para servir al Señor en la fecha que corresponde:"]
-        : ["Gracias por avisarnos tu disponibilidad de esta semana."],
+        ? ["Tu disponibilidad quedó registrada."]
+        : [
+            "Gracias por responder la encuesta.",
+            "Esta semana vemos que no tienes disponibilidad.",
+            "¡Qué lindo sería verte sirviendo en nuestros encuentros!",
+          ],
       datos: esFechas ? opts.fechas.map((f, i): [string, string] => [opts.fechas.length > 1 ? `Encuentro ${i + 1}` : "Encuentro", f]) : undefined,
     }),
   });

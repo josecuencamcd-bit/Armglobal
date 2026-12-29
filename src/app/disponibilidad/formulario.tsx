@@ -73,11 +73,11 @@ export default function DisponibilidadForm() {
     setIntegrante(p);
     setPaso("disponibilidad");
     // Pedido de voz de José Miguel: al abrirse la encuesta, mostrar de una
-    // vez quiénes ya respondieron esta semana (los tres encuentros juntos,
-    // de cualquier equipo) — solo el nombre.
+    // vez quiénes ya respondieron esta semana (los tres encuentros juntos).
+    // 29-dic: filtrado por el equipo elegido — antes mezclaba todas las áreas.
     setYaRespondieron(null);
-    if (!campus) return;
-    fetch(`/api/disponibilidad/respondidos?campus=${encodeURIComponent(campus)}`)
+    if (!campus || !area) return;
+    fetch(`/api/disponibilidad/respondidos?campus=${encodeURIComponent(campus)}&area=${encodeURIComponent(area)}`)
       .then((r) => r.json())
       .then((j) => j.ok && setYaRespondieron(j.data.porEncuentro))
       .catch(() => {});
