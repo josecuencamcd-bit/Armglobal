@@ -391,6 +391,18 @@ function Campo({
           fontSize: `${fontSize}px`,
           lineHeight: 1.1,
           whiteSpace: wrap ? "pre-line" : "nowrap",
+          // 29-dic, José (voz, instrucción textual): "ajuste de texto
+          // (word-wrap: break-word) y mantén un margen interno para que
+          // nunca toque los bordes, sin importar el largo del nombre".
+          // `pre-line` ya quiebra solo en los espacios cuando no entra en
+          // el ancho; `break-word` además corta una palabra/apellido
+          // suelto que por sí solo sea más ancho que el cuadro.
+          // `maxWidth:100%` es necesario para que el <span>, al ser hijo
+          // de un flex, de verdad se vea forzado a envolver en vez de
+          // seguir creciendo de ancho.
+          overflowWrap: wrap ? "break-word" : undefined,
+          wordBreak: wrap ? "break-word" : undefined,
+          maxWidth: wrap ? "100%" : undefined,
           textAlign: wrap ? (align === "left" ? "left" : align === "right" ? "right" : "center") : undefined,
           // 28-dic, José (voz, desde el celular): "Pra Mariana / Pastores
           // de Campus", "Min. Jennifer Rubio", "Min. Ana Varela" y
@@ -1287,6 +1299,19 @@ function FichaCompletaInner() {
             <Campo
               box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
               independiente
+              wrap
+              // 29-dic, José (voz, instrucción textual): "configura la
+              // celda de Voluntarios con ajuste de texto (word-wrap:
+              // break-word) y mantén un margen interno para que nunca
+              // toque los bordes, sin importar el largo del nombre". Con
+              // `wrap` el nombre pasa a 2 líneas si no entra en una sola
+              // (la fila ya tiene alto para 2); si aun así no entrara en
+              // alto, el auto-achique existente (altoDisponible vs
+              // altoNecesario) sigue reduciendo la letra — nunca se sale.
+              // José pidió primero que arrancara pegado a la izquierda,
+              // luego aclaró (voz): "la idea es que tiene que estar
+              // centrado" — se deja el `align` por defecto ("center"),
+              // sin forzar nada acá.
               // 29-dic, José (voz, con foto): se probó forzar un tamaño
               // mínimo (5.6px, igual al resto de los nombres de la ficha)
               // aunque no entrara, dejando desbordar el cuadro — en la
