@@ -224,6 +224,7 @@ function Campo({
   size = 11,
   wrap = false,
   independiente = false,
+  minPx = 0,
 }: {
   // Uno de los dos: `box` (posición absoluta en % — el resto de la
   // ficha) o `gridArea` (celda de una grilla CSS Grid compartida — el
@@ -250,6 +251,16 @@ function Campo({
   // piso 0.5, sin reportarlo al registro compartido), así se achica lo
   // que haga falta sin afectar el tamaño estándar del resto de la ficha.
   independiente?: boolean;
+  /** 29-dic, José (voz, con foto): para "Líderes de Voluntarios" — el
+   * cuadro real (medido en vivo: 46x17px en pantalla chica) es
+   * físicamente angosto para 2 nombres en una sola línea; ajustando solo
+   * al ancho disponible la letra quedaba en 2.9px, casi invisible. José
+   * pidió que quede "lo más grande que se pueda" en una línea, aunque se
+   * salga un poco del cuadro — este piso evita que el auto-ajuste siga
+   * bajando más allá de un tamaño legible; si hace falta, el texto
+   * desborda el cuadro (centrado) en vez de encogerse más.
+   */
+  minPx?: number;
 }) {
   const escala = useContext(EscalaCtx);
   const remedirTick = useContext(RemedirCtx);
@@ -323,12 +334,18 @@ function Campo({
       // piso de 0.5 de la "letra estándar", para no arrastrar a los demás
       // campos. Alto sobra (fila de 2 filas de la planilla), así que el
       // único límite real es el ancho.
-      texto.style.fontSize = `${fontSize * factor}px`;
+      // 29-dic, José (voz, con foto — "Mario Villegas - Nicol Oyarzo" se
+      // veía en 2.9px): con `minPx` puesto, si el ajuste por ancho da
+      // menos que eso, se usa el piso igual — el texto puede desbordar
+      // un poco el cuadro (overflow:visible más abajo) en vez de seguir
+      // encogiéndose hasta ser invisible.
+      const finalPx = Math.max(fontSize * factor, minPx);
+      texto.style.fontSize = `${finalPx}px`;
     } else {
       registrar(id, { span: texto, fontSizeBase: fontSize, factor });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, registrar, independiente, children, fontSize, padX, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
+  }, [id, registrar, independiente, minPx, children, fontSize, padX, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
   useEffect(() => () => { if (!independiente) quitar(id); }, [id, quitar, independiente]);
   // 28-dic, José: "configura la cuadrícula del pie con una estructura
   // fija obligatoria, usando CSS Grid" — cuando el llamador pasa
@@ -356,7 +373,10 @@ function Campo({
         // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
         // que se dejan pasar los gestos a la página de abajo.
         pointerEvents: "none",
-        overflow: "hidden",
+        // 29-dic: si `minPx` fuerza un tamaño mayor al que entra en el
+        // cuadro, el texto puede desbordarlo un poco — se deja visible
+        // en vez de recortado (overflow:hidden normal para el resto).
+        overflow: minPx > 0 ? "visible" : "hidden",
       }}
     >
       <span
@@ -1246,6 +1266,15 @@ function FichaCompletaInner() {
             <Campo
               box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
               independiente
+              // 29-dic, José (voz, con foto): medido en vivo, el ajuste por
+              // ancho solo dejaba 2.9px (casi invisible) para 2 nombres en
+              // una línea — pidió que quede "lo más grande que se pueda",
+              // centrado, aunque se salga un poco del cuadro. 4.4px iguala
+              // el tamaño del campo "Horario" vecino (misma fila, mismo
+              // contexto) — "estandariza" el tamaño en vez de inventar uno
+              // nuevo, y el texto desborda el cuadro angosto si hace falta
+              // (ver overflow:visible en Campo cuando minPx>0).
+              minPx={4.4}
             >
               {/* 29-dic, José (voz): en una sola línea ("lineal"), igual
                   que Pastores/Administradores de Campus. Primero se probó

@@ -267,7 +267,15 @@ export const CABECERA = {
   // inicio del valor a la col 24 (más angosto pero sin pisar la
   // etiqueta); el auto-ajuste de letra ya existente hace el resto.
   lideresLabelCols: [16, 22] as [number, number],
-  lideresValorCols: [24, 27] as [number, number],
+  // 29-dic, José (voz, con foto — letra de "Mario Villegas - Nicol
+  // Oyarzo" medida en 2.9px, casi invisible): col 27 dejaba una columna
+  // de margen sin usar antes del borde físico real de la imagen (col 28,
+  // confirmado por `BORDE_COLS`/el tamaño exacto del PNG de fondo — ver
+  // comentario de ese borde más abajo en este archivo). Se corre el
+  // final del valor a 28 para ganar ese ancho extra (no pisa la
+  // etiqueta, que termina en col 24); el resto del agrandado lo hace el
+  // piso `minPx` del Campo en la página.
+  lideresValorCols: [24, 28] as [number, number],
 };
 
 // Pie: Predicador/Siembra + Stand Oración (filas 48-49), Producción +
