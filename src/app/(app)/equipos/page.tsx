@@ -6,7 +6,7 @@ import { AREAS, TALLAS, proximaFecha } from "@/lib/sesiones";
 import { useCampus } from "@/lib/campus-context";
 import { VolverAdministracion } from "@/lib/volver-admin";
 import { AREAS_DISPONIBILIDAD, ENCUENTRO_DE_SERVICIO, SERVICIO_DE_ENCUENTRO } from "@/lib/disponibilidad";
-import { FONDO_AREAS, esFin, esResponsable, esPastorC, esAppAdmin, fondosMios } from "@/lib/visibilidad-modulos";
+import { FONDO_AREAS, esFin, esResponsable, esPastorC, esAppAdmin, fondosMios, esSoloLiderDeAreasSinVisualizacionFicha } from "@/lib/visibilidad-modulos";
 import { bloquesDeArea, AREAS_CON_PUESTOS_FIJOS, type BloqueFicha } from "@/lib/ficha-puestos";
 
 /** 15-dic, José (voz): en Técnica y Worship la app NO arma ficha por
@@ -321,6 +321,12 @@ export default function EquiposPage() {
   // Pastor/Pastor de campus/Pastor principal y Admin app administran TODO
   // por diseño (no "lideran" un área puntual) — ven y gestionan cualquiera.
   const [altoResponsable, setAltoResponsable] = useState(false);
+  // 29-dic, José (voz): mientras arma la ficha acá (Mi equipo) necesita un
+  // link directo a la ficha completa para revisarla — antes no existía
+  // ningún enlace a /equipos/ficha, solo se llegaba tipeando la URL. Se
+  // muestra a quien SÍ puede ver la ficha completa (todos salvo quien
+  // lidera únicamente Kids y/o Tweens, ver esSoloLiderDeAreasSinVisualizacionFicha).
+  const [puedeVerFichaCompleta, setPuedeVerFichaCompleta] = useState(false);
   const areaInicialFijada = useRef(false);
 
   useEffect(() => {
@@ -330,6 +336,7 @@ export default function EquiposPage() {
       setMisFondoAreas(fondosMios(json.data));
       const esAltoResp = esPastorC(json.data) || esAppAdmin(json.data);
       setAltoResponsable(esAltoResp);
+      setPuedeVerFichaCompleta(!esSoloLiderDeAreasSinVisualizacionFicha(json.data));
       // Dentro de un área puede haber varios "Líder", pero solo el "Líder
       // responsable" administra ese equipo (fondos, estadísticas, editar
       // integrantes) — José, 27-nov: un co-líder que no es el responsable
@@ -1209,6 +1216,17 @@ export default function EquiposPage() {
           ? `Quién se postuló en la encuesta por cada encuentro — la ficha de ${area} se arma por fuera de la app.`
           : `Quién sirve en ${area} para un servicio y fecha puntual.`}
       </p>
+
+      {puedeVerFichaCompleta && !AREAS_SOLO_LISTADO.has(area) && (
+        <p style={{ marginTop: -4, marginBottom: 10 }}>
+          <Link
+            href={`/equipos/ficha?servicio=${encodeURIComponent(servicio)}&fecha=${encodeURIComponent(fechaFicha)}`}
+            style={{ color: "var(--accent)", fontSize: "0.85rem" }}
+          >
+            Ver ficha completa →
+          </Link>
+        </p>
+      )}
 
       {/* 15-dic: solo el Pastor/Admin app ve y toca este interruptor — bloquea
           puntualmente que el líder de este equipo arme su propia ficha. */}

@@ -18,6 +18,7 @@ import { proximaFecha } from "@/lib/sesiones";
 import { ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
 import { useCampus } from "@/lib/campus-context";
 import { BLOQUES_FICHA, AREAS_CON_PUESTOS_FIJOS, type BloqueFicha } from "@/lib/ficha-puestos";
+import { esSoloLiderDeAreasSinVisualizacionFicha } from "@/lib/visibilidad-modulos";
 
 // 18-dic, José (voz): "la ficha sigue angosta... no es la réplica ancha de
 // la planilla" — el ancho de 680px era una medida arbitraria pensada para
@@ -605,22 +606,6 @@ function esPastorOAdmin(p: PerfilRoles): boolean {
   return p.roles.some((r) => r === "Pastor principal" || r === "Pastor de campus" || r === "Pastor" || r === "Admin app");
 }
 
-/** 29-dic, José (voz): "ni Twin ni Kit pueden ver [la ficha]... conexión sí
- * ve la ficha, pero solo visualización" — la restricción es puntual a
- * quien lidera SOLO Kids y/o Tweens (y nada más), no a "cualquier líder".
- * Un líder de otra área (Conexión, Técnica, etc.), un Pastor/Admin app o
- * quien tiene puede_publicar_fichas siempre puede ver la ficha completa;
- * solo publicarla queda aparte (puedePublicarFicha). */
-const AREAS_SIN_VISUALIZACION_FICHA = ["Kids", "Tweens"] as const;
-type PerfilAreasLider = { roles: string[]; areas: string[] };
-function esSoloLiderDeAreasSinVisualizacion(p: PerfilAreasLider): boolean {
-  if (esPastorOAdmin(p)) return false;
-  const esLider = p.roles.some((r) => r === "Líder" || r === "Líder responsable");
-  if (!esLider) return false;
-  const areasLideradas = p.areas ?? [];
-  if (areasLideradas.length === 0) return false;
-  return areasLideradas.every((a) => (AREAS_SIN_VISUALIZACION_FICHA as readonly string[]).includes(a));
-}
 
 type PersonaDirectorio = { correo: string; nombre: string };
 type SemanaAdmin = { semana: string; hasta: string; correos: string[]; nombres: string[] };
@@ -769,7 +754,7 @@ function FichaCompletaInner() {
         setPuedeAdmins(esPastorOAdmin(j.data));
         setEsAdminApp((j.data.roles ?? []).includes("Admin app"));
         setPuedePublicarFicha(!!j.data.puede_publicar_fichas);
-        setSinVisualizacionFicha(esSoloLiderDeAreasSinVisualizacion(j.data));
+        setSinVisualizacionFicha(esSoloLiderDeAreasSinVisualizacionFicha(j.data));
       }
     });
   }, []);

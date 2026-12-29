@@ -55,6 +55,21 @@ export function esResponsable(p: PerfilVisibilidad) {
 export function esConex(p: PerfilVisibilidad) {
   return p.areas.includes("Conexión") || p.sirve.includes("Conexión");
 }
+/** 29-dic, José (voz): "ni Twin ni Kit pueden ver [la ficha]... conexión sí
+ * ve la ficha, pero solo visualización" — la restricción es puntual a
+ * quien lidera ÚNICAMENTE Kids y/o Tweens (y nada más), no a "cualquier
+ * líder". Un líder de otra área (Conexión, Voluntariado, etc.), un Pastor/
+ * Admin app o quien tiene puede_publicar_fichas siempre ve la ficha
+ * completa; solo publicarla queda aparte (puede_publicar_fichas). Usado
+ * tanto en /equipos (link "Ver ficha completa") como en /equipos/ficha
+ * (qué se muestra) — deben coincidir siempre. */
+export const AREAS_SIN_VISUALIZACION_FICHA: Area[] = ["Kids", "Tweens"];
+export function esSoloLiderDeAreasSinVisualizacionFicha(p: PerfilVisibilidad) {
+  if (esPastorC(p) || tiene(p, "Admin app")) return false;
+  if (!esLider(p)) return false;
+  if (p.areas.length === 0) return false;
+  return p.areas.every((a) => AREAS_SIN_VISUALIZACION_FICHA.includes(a));
+}
 export function fondosMios(p: PerfilVisibilidad): Area[] {
   if (esPastorC(p)) return FONDO_AREAS.slice();
   if (esResponsable(p)) return p.areas.filter((a) => (FONDO_AREAS as string[]).includes(a));
