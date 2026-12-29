@@ -1057,7 +1057,24 @@ function FichaCompletaInner() {
     setError(null);
     try {
       const { default: html2canvas } = await import("html2canvas");
-      const canvas = await html2canvas(fichaElRef.current, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+      // 29-dic, José (voz, con foto): "se despixela mucho cuando uno le
+      // hace zoom" — con `scale` fijo en 2, en un celular angosto (la
+      // ficha se ve a ~350-450px de ancho en pantalla) la imagen salía
+      // de ~700-900px, muy poco para un documento con letra chica y
+      // mucho detalle. Se calcula el scale para que el canvas capturado
+      // siempre salga al ancho NATIVO real de la plantilla de fondo
+      // (public/ficha-plantilla-v4.png, 1944px — ver ficha-coords.ts),
+      // sin importar qué tan angosta se vea la ficha en el celular de
+      // turno; así el texto (que SÍ se recalcula nítido a cualquier
+      // escala, por ser DOM, no una captura de pantalla) sale siempre a
+      // la máxima resolución real de la plantilla, no a la resolución
+      // de pantalla del celular. Con piso 2 y techo 5 para no generar
+      // un archivo absurdamente pesado en una pantalla muy angosta ni
+      // quedar por debajo de lo anterior en una ancha.
+      const ANCHO_NATIVO_PLANTILLA = 1944;
+      const anchoActual = fichaElRef.current.clientWidth || ANCHO_NATIVO_PLANTILLA / 2;
+      const scale = Math.min(5, Math.max(2, ANCHO_NATIVO_PLANTILLA / anchoActual));
+      const canvas = await html2canvas(fichaElRef.current, { scale, backgroundColor: "#ffffff", useCORS: true });
       const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("sin blob");
       const nombreArchivo = `Ficha ${servicio} ${campus} - ${fecha}.png`.replace(/\//g, "-");
