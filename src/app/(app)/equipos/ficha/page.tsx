@@ -216,6 +216,7 @@ function Campo({
   align = "center",
   size = 11,
   wrap = false,
+  independiente = false,
 }: {
   // Uno de los dos: `box` (posición absoluta en % — el resto de la
   // ficha) o `gridArea` (celda de una grilla CSS Grid compartida — el
@@ -233,6 +234,15 @@ function Campo({
   // líneas. Con wrap=true el texto quiebra en el salto de línea ("\n")
   // que le pase el llamador, en vez de recortarse en una sola línea.
   wrap?: boolean;
+  // 29-dic, José (voz): "Líderes de Voluntarios" en una sola línea
+  // (revertido el quiebre del 28-dic) hacía que ESTE campo necesitara
+  // achicarse mucho más que el resto — y como el factor de "letra
+  // estándar" es el MÍNIMO de todos los campos, arrastraba para abajo
+  // también a Pastores/Horario/etc., que José reportó "muy pequeña".
+  // Con `independiente` este campo mide y aplica SU PROPIO factor (sin
+  // piso 0.5, sin reportarlo al registro compartido), así se achica lo
+  // que haga falta sin afectar el tamaño estándar del resto de la ficha.
+  independiente?: boolean;
 }) {
   const escala = useContext(EscalaCtx);
   const remedirTick = useContext(RemedirCtx);
@@ -301,10 +311,18 @@ function Campo({
     if (altoDisponible > 0 && altoNecesario > altoDisponible) {
       factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
     }
-    registrar(id, { span: texto, fontSizeBase: fontSize, factor });
+    if (independiente) {
+      // No pasa por el registro compartido: se aplica acá mismo, sin el
+      // piso de 0.5 de la "letra estándar", para no arrastrar a los demás
+      // campos. Alto sobra (fila de 2 filas de la planilla), así que el
+      // único límite real es el ancho.
+      texto.style.fontSize = `${fontSize * factor}px`;
+    } else {
+      registrar(id, { span: texto, fontSizeBase: fontSize, factor });
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, registrar, children, fontSize, padX, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
-  useEffect(() => () => quitar(id), [id, quitar]);
+  }, [id, registrar, independiente, children, fontSize, padX, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
+  useEffect(() => () => { if (!independiente) quitar(id); }, [id, quitar, independiente]);
   // 28-dic, José: "configura la cuadrícula del pie con una estructura
   // fija obligatoria, usando CSS Grid" — cuando el llamador pasa
   // `gridArea` (en vez de `box`), este Campo deja de ser una caja con
@@ -1132,13 +1150,15 @@ function FichaCompletaInner() {
             </Campo>
             <Campo
               box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
+              independiente
             >
-              {/* 29-dic, José (voz): revertido el quiebre en 2 líneas del
-                  28-dic — José confirmó que la quiere en una sola línea
-                  ("lineal"), igual que Pastores/Administradores de Campus,
-                  aunque eso implique que el tamaño de letra estándar de
-                  toda la ficha se achique más (factorEstandar, abajo) para
-                  que "Nombre - Nombre" quepa. */}
+              {/* 29-dic, José (voz): en una sola línea ("lineal"), igual
+                  que Pastores/Administradores de Campus. Primero se probó
+                  dejándola sumarse a la "letra estándar" compartida, pero
+                  José reportó que esto achicaba TODO el resto de la ficha
+                  (Pastores se veía "muy pequeña"). Con `independiente` este
+                  campo se achica solo lo que necesite, sin afectar el
+                  tamaño del resto. */}
               {vacio(c?.cabecera?.lider_voluntariado)}
             </Campo>
             {/* 27-dic, José: "en horario tienes una línea de más" — esta

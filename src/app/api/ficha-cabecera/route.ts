@@ -39,11 +39,16 @@ export async function GET(req: Request) {
   const [{ data: cabecera, error: e1 }, { data: admin, error: e2 }, { data: pastores, error: e3 }, tecnica, { data: respaldo }, { data: predicadoresDb, error: e4 }] = await Promise.all([
     supabase.from("ficha_cabecera").select("*").eq("servicio", servicio).eq("fecha", fecha).maybeSingle(),
     supabase.from("administracion_semanal").select("nombres").eq("campus", campus).eq("semana", semana).maybeSingle(),
+    // 29-dic, José (voz): el orden salía "Mariana Varela y Jesús Camargo"
+    // (orden de escaneo de Postgres, sin garantía) y debe ser "Jesús
+    // Camargo y Mariana Varela" — se ordena por nombre (igual que ya hace
+    // la consulta de predicadores, abajo) para que sea estable.
     supabase
       .from("perfiles")
       .select("nombre, roles, campus")
       .or(`campus.eq.${campus},campus.is.null`)
-      .contains("roles", ["Pastor de campus"]),
+      .contains("roles", ["Pastor de campus"])
+      .order("nombre"),
     fichaTecnicaDeServicio(servicio),
     // Respaldo fijo por campus (José, 15-dic): "los pastores son fijos, los
     // administradores van variando semanalmente, son por turno" — por eso
