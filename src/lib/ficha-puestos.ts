@@ -105,7 +105,11 @@ export const BLOQUES_FICHA: BloqueFicha[] = [
     puestos: [{ puesto: "Conexión", max: 4 }],
   },
   {
-    area: "Kids",
+    // 29-dic, José (voz): confirmado — por ahora Sala de Bebés la cubren
+    // voluntarios del equipo de Voluntariado, no Kids/Tweens, así que el
+    // área (quién la asigna en Mi equipo) pasa a "Voluntariado". Si más
+    // adelante pasa a tener su propio equipo, es un solo cambio acá.
+    area: "Voluntariado",
     // 18-dic: exporté la planilla real como PDF directo desde Drive (no
     // una foto) para comparar letra por letra — el título del recuadro es
     // "SALA DE BEBES" (sin diminutivo, sin tilde) y la fila del puesto es
