@@ -267,15 +267,19 @@ export const CABECERA = {
   // inicio del valor a la col 24 (más angosto pero sin pisar la
   // etiqueta); el auto-ajuste de letra ya existente hace el resto.
   lideresLabelCols: [16, 22] as [number, number],
-  // 29-dic, José (voz, con foto — letra de "Mario Villegas - Nicol
-  // Oyarzo" medida en 2.9px, casi invisible): col 27 dejaba una columna
-  // de margen sin usar antes del borde físico real de la imagen (col 28,
-  // confirmado por `BORDE_COLS`/el tamaño exacto del PNG de fondo — ver
-  // comentario de ese borde más abajo en este archivo). Se corre el
-  // final del valor a 28 para ganar ese ancho extra (no pisa la
-  // etiqueta, que termina en col 24); el resto del agrandado lo hace el
-  // piso `minPx` del Campo en la página.
-  lideresValorCols: [24, 28] as [number, number],
+  // 29-dic, José (voz + fotos, varias rondas): se había estirado el
+  // final del valor a la col 28 para ganar ancho (ver historial), pero
+  // la col 28 es el borde EXTERIOR de toda la imagen, no el borde de la
+  // celda impresa de este campo. La celda impresa de "Líderes de
+  // Voluntarios" (igual que la de Horario arriba) termina en la col 27:
+  // hay una línea vertical propia de la ficha en esa columna. Al usar
+  // la 28, el texto quedaba dentro del borde exterior pero CRUZANDO esa
+  // línea interior de la celda — eso es lo que José veía como "se sale
+  // del cuadro" en cada foto, aunque matemáticamente no tocaba el borde
+  // real. Se vuelve a 27 (la celda impresa real, igual ancho que
+  // Horario); el auto-ajuste de letra existente reduce la letra lo que
+  // haga falta para entrar ahí, sin tocar nada más.
+  lideresValorCols: [24, 27] as [number, number],
 };
 
 // Pie: Predicador/Siembra + Stand Oración (filas 48-49), Producción +
