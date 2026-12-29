@@ -1132,14 +1132,14 @@ function FichaCompletaInner() {
             </Campo>
             <Campo
               box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
-              wrap
             >
-              {/* 28-dic, José (auditoría): la celda real solo tiene ancho
-                  para una palabra corta ("06:00 pm") — "Nombre - Nombre"
-                  no entra en una línea ni al tamaño mínimo. Se quiebra en
-                  2 líneas (una por líder) en vez de cortarse contra el
-                  borde; la fila tiene alto de sobra para las 2. */}
-              {vacio(c?.cabecera?.lider_voluntariado).replace(/\s*-\s*/g, "\n")}
+              {/* 29-dic, José (voz): revertido el quiebre en 2 líneas del
+                  28-dic — José confirmó que la quiere en una sola línea
+                  ("lineal"), igual que Pastores/Administradores de Campus,
+                  aunque eso implique que el tamaño de letra estándar de
+                  toda la ficha se achique más (factorEstandar, abajo) para
+                  que "Nombre - Nombre" quepa. */}
+              {vacio(c?.cabecera?.lider_voluntariado)}
             </Campo>
             {/* 27-dic, José: "en horario tienes una línea de más" — esta
                 LineaH se había agregado antes asumiendo que la imagen
