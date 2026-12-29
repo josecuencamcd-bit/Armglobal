@@ -224,7 +224,6 @@ function Campo({
   size = 11,
   wrap = false,
   independiente = false,
-  minPx = 0,
 }: {
   // Uno de los dos: `box` (posición absoluta en % — el resto de la
   // ficha) o `gridArea` (celda de una grilla CSS Grid compartida — el
@@ -251,16 +250,6 @@ function Campo({
   // piso 0.5, sin reportarlo al registro compartido), así se achica lo
   // que haga falta sin afectar el tamaño estándar del resto de la ficha.
   independiente?: boolean;
-  /** 29-dic, José (voz, con foto): para "Líderes de Voluntarios" — el
-   * cuadro real (medido en vivo: 46x17px en pantalla chica) es
-   * físicamente angosto para 2 nombres en una sola línea; ajustando solo
-   * al ancho disponible la letra quedaba en 2.9px, casi invisible. José
-   * pidió que quede "lo más grande que se pueda" en una línea, aunque se
-   * salga un poco del cuadro — este piso evita que el auto-ajuste siga
-   * bajando más allá de un tamaño legible; si hace falta, el texto
-   * desborda el cuadro (centrado) en vez de encogerse más.
-   */
-  minPx?: number;
 }) {
   const escala = useContext(EscalaCtx);
   const remedirTick = useContext(RemedirCtx);
@@ -334,18 +323,21 @@ function Campo({
       // piso de 0.5 de la "letra estándar", para no arrastrar a los demás
       // campos. Alto sobra (fila de 2 filas de la planilla), así que el
       // único límite real es el ancho.
-      // 29-dic, José (voz, con foto — "Mario Villegas - Nicol Oyarzo" se
-      // veía en 2.9px): con `minPx` puesto, si el ajuste por ancho da
-      // menos que eso, se usa el piso igual — el texto puede desbordar
-      // un poco el cuadro (overflow:visible más abajo) en vez de seguir
-      // encogiéndose hasta ser invisible.
-      const finalPx = Math.max(fontSize * factor, minPx);
-      texto.style.fontSize = `${finalPx}px`;
+      // 29-dic, José (voz, con foto): se probó un `minPx` que forzaba un
+      // tamaño mínimo aunque no entrara, dejando que el texto se saliera
+      // del cuadro (overflow:visible) — en la pantalla angosta real de
+      // José esto se salía del marco de la ficha y se veía cortado a la
+      // mitad ("Nicol O..."). José pidió la regla contraria y más
+      // segura: "cuando el nombre exceda el espacio, se ajuste la
+      // letra" — que se achique solo lo que haga falta para SIEMPRE
+      // entrar en el cuadro, nunca que se salga. Por eso no hay piso acá:
+      // el único límite es `factor` (cuánto entra), sin forzar un mínimo.
+      texto.style.fontSize = `${fontSize * factor}px`;
     } else {
       registrar(id, { span: texto, fontSizeBase: fontSize, factor });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, registrar, independiente, minPx, children, fontSize, padX, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
+  }, [id, registrar, independiente, children, fontSize, padX, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
   useEffect(() => () => { if (!independiente) quitar(id); }, [id, quitar, independiente]);
   // 28-dic, José: "configura la cuadrícula del pie con una estructura
   // fija obligatoria, usando CSS Grid" — cuando el llamador pasa
@@ -373,10 +365,13 @@ function Campo({
         // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
         // que se dejan pasar los gestos a la página de abajo.
         pointerEvents: "none",
-        // 29-dic: si `minPx` fuerza un tamaño mayor al que entra en el
-        // cuadro, el texto puede desbordarlo un poco — se deja visible
-        // en vez de recortado (overflow:hidden normal para el resto).
-        overflow: minPx > 0 ? "visible" : "hidden",
+        // 29-dic, José (voz, con foto): se probó un overflow:visible para
+        // un tamaño mínimo forzado — en su pantalla real el texto se
+        // salía del marco de la ficha y quedaba cortado. José pidió la
+        // regla seria: el texto SIEMPRE se achica lo necesario para
+        // entrar en su cuadro, nunca se sale — por eso overflow:hidden
+        // para todos los campos, sin excepción.
+        overflow: "hidden",
       }}
     >
       <span
@@ -1266,21 +1261,16 @@ function FichaCompletaInner() {
             <Campo
               box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
               independiente
-              // 29-dic, José (voz, con foto): medido en vivo, el ajuste por
-              // ancho solo dejaba 2.9px (casi invisible) para 2 nombres en
-              // una línea. José después pidió además "estandarizar" la
-              // letra de TODOS los nombres de la ficha, un poco más
-              // grande — medido en vivo, los nombres de los puestos
-              // (p.ej. "Luis perez" en Auditorio) usan la "letra
-              // estándar" compartida a 5.6px en este ancho de pantalla.
-              // Se iguala a ese mismo número acá (en vez de inventar uno
-              // nuevo) para que Líderes de Voluntarios quede del mismo
-              // tamaño que el resto de los nombres, no más chico. Se
-              // comprobó que el cuadro angosto puede desbordar sin
-              // recortarse (toda la cadena de contenedores padres tiene
-              // overflow:visible hasta el borde real de la ficha) — ver
-              // overflow:visible en Campo cuando minPx>0.
-              minPx={5.6}
+              // 29-dic, José (voz, con foto): se probó forzar un tamaño
+              // mínimo (5.6px, igual al resto de los nombres de la ficha)
+              // aunque no entrara, dejando desbordar el cuadro — en la
+              // pantalla angosta real de José esto se salía del marco de
+              // la ficha y el nombre quedaba cortado a la mitad ("Nicol
+              // O..."). José pidió la regla segura: "cuando el nombre
+              // exceda el espacio, se ajuste la letra" — se achica sola,
+              // nunca se sale del cuadro. Por eso ya no hay piso mínimo
+              // acá: solo el ancho ampliado de `lideresValorCols` (hasta
+              // el borde real de la imagen) como mejora segura.
             >
               {/* 29-dic, José (voz): en una sola línea ("lineal"), igual
                   que Pastores/Administradores de Campus. Primero se probó
