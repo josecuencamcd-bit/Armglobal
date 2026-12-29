@@ -311,12 +311,23 @@ function Campo({
     const padY = 1;
     const altoDisponible = cont.clientHeight - padY * 2;
     const altoNecesario = texto.scrollHeight;
+    // 29-dic, 2do aviso (José, con foto real del navegador compartido):
+    // con el margen de seguridad normal (0.97) un campo `independiente`
+    // ya al límite de su ancho (como Líderes de Voluntarios) quedaba
+    // técnicamente adentro (medido: ~1.7px de margen en una caja de
+    // 57px) pero visualmente pegado a la línea del borde — se veía
+    // "saliéndose" aunque no lo hiciera. Los campos `independiente` usan
+    // un margen de seguridad más grande (0.90) para que quede un espacio
+    // visible real antes del borde, no solo matemático; el resto de la
+    // ficha (registro compartido) sigue con 0.97, que ahí nunca llega a
+    // este límite.
+    const margenSeguridad = independiente ? 0.9 : 0.97;
     let factor = 1;
     if (anchoDisponible > 0 && anchoNecesario > anchoDisponible) {
-      factor = Math.min(factor, (anchoDisponible / anchoNecesario) * 0.97);
+      factor = Math.min(factor, (anchoDisponible / anchoNecesario) * margenSeguridad);
     }
     if (altoDisponible > 0 && altoNecesario > altoDisponible) {
-      factor = Math.min(factor, (altoDisponible / altoNecesario) * 0.97);
+      factor = Math.min(factor, (altoDisponible / altoNecesario) * margenSeguridad);
     }
     if (independiente) {
       // No pasa por el registro compartido: se aplica acá mismo, sin el
