@@ -25,6 +25,7 @@ type Perfil = {
   areas_nuevas: string[] | null;
   rol_cambia_desde: string | null;
   puede_cargar_gastos: boolean;
+  puede_publicar_fichas: boolean;
   genero: "M" | "F" | null;
 };
 
@@ -94,7 +95,7 @@ export default function PerfilesPage() {
     await cargar();
   }
 
-  async function guardarPerfil(id: string, cambios: Partial<Pick<Perfil, "roles" | "areas" | "sirve" | "campus" | "bloqueado" | "roles_nuevos" | "areas_nuevas" | "rol_cambia_desde" | "puede_cargar_gastos" | "genero">>) {
+  async function guardarPerfil(id: string, cambios: Partial<Pick<Perfil, "roles" | "areas" | "sirve" | "campus" | "bloqueado" | "roles_nuevos" | "areas_nuevas" | "rol_cambia_desde" | "puede_cargar_gastos" | "puede_publicar_fichas" | "genero">>) {
     setGuardando(true);
     const res = await fetch(`/api/perfiles/${id}`, {
       method: "PATCH",
@@ -332,6 +333,18 @@ export default function PerfilesPage() {
                   onChange={(e) => guardarPerfil(p.id, { puede_cargar_gastos: e.target.checked })}
                 />
                 Puede registrar gastos de su equipo (permiso individual, no por área)
+              </label>
+
+              <label
+                style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 0 14px", fontSize: "0.85rem" }}
+              >
+                <input
+                  type="checkbox"
+                  checked={p.puede_publicar_fichas}
+                  disabled={guardando}
+                  onChange={(e) => guardarPerfil(p.id, { puede_publicar_fichas: e.target.checked })}
+                />
+                Puede cerrar/publicar la ficha de servicio y verla completa antes de publicarse (permiso individual — por defecto solo José Miguel)
               </label>
 
               <div className="campo" style={{ marginBottom: 14 }}>

@@ -1532,6 +1532,7 @@ export type Database = {
           nacimiento: string | null
           nombre: string
           puede_cargar_gastos: boolean
+          puede_publicar_fichas: boolean
           rol_cambia_desde: string | null
           roles: Database["public"]["Enums"]["rol_t"][]
           roles_nuevos: Database["public"]["Enums"]["rol_t"][] | null
@@ -1557,6 +1558,7 @@ export type Database = {
           nacimiento?: string | null
           nombre: string
           puede_cargar_gastos?: boolean
+          puede_publicar_fichas?: boolean
           rol_cambia_desde?: string | null
           roles?: Database["public"]["Enums"]["rol_t"][]
           roles_nuevos?: Database["public"]["Enums"]["rol_t"][] | null
@@ -1581,6 +1583,7 @@ export type Database = {
           nacimiento?: string | null
           nombre?: string
           puede_cargar_gastos?: boolean
+          puede_publicar_fichas?: boolean
           rol_cambia_desde?: string | null
           roles?: Database["public"]["Enums"]["rol_t"][]
           roles_nuevos?: Database["public"]["Enums"]["rol_t"][] | null

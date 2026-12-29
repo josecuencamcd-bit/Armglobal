@@ -739,12 +739,18 @@ function FichaCompletaInner() {
   // ficha completa pero SIN ese botón, y solo llena su propia área desde
   // /equipos. Antes no tenía ningún filtro de rol.
   const [esAdminApp, setEsAdminApp] = useState(false);
+  // 29-dic, José (voz): "el botón de confirmar la ficha no lo debe tener
+  // más nadie sino yo nada más" — antes lo veía cualquiera que abriera
+  // esta página, sin ningún chequeo. Ahora depende del permiso puntual
+  // puede_publicar_fichas (perfiles), no de un rol.
+  const [puedePublicarFicha, setPuedePublicarFicha] = useState(false);
 
   useEffect(() => {
     fetch("/api/perfil").then((r) => r.json()).then((j) => {
       if (j.ok) {
         setPuedeAdmins(esPastorOAdmin(j.data));
         setEsAdminApp((j.data.roles ?? []).includes("Admin app"));
+        setPuedePublicarFicha(!!j.data.puede_publicar_fichas);
       }
     });
   }, []);
@@ -1317,24 +1323,26 @@ function FichaCompletaInner() {
                 {editando ? "Cerrar edición" : "Editar predicador / líder / stands"}
               </button>
             )}
-            <button
-              type="button"
-              className="boton-secundario"
-              style={{
-                width: "auto",
-                padding: "0 14px",
-                borderColor: datosCabecera?.cabecera?.cerrada ? "#16a34a" : "#b91c1c",
-                color: datosCabecera?.cabecera?.cerrada ? "#16a34a" : "#b91c1c",
-              }}
-              onClick={() => alternarCierre(!datosCabecera?.cabecera?.cerrada)}
-              disabled={cerrando}
-            >
-              {cerrando
-                ? "Guardando…"
-                : datosCabecera?.cabecera?.cerrada
-                ? "Reabrir ficha"
-                : "Cerrar ficha"}
-            </button>
+            {puedePublicarFicha && (
+              <button
+                type="button"
+                className="boton-secundario"
+                style={{
+                  width: "auto",
+                  padding: "0 14px",
+                  borderColor: datosCabecera?.cabecera?.cerrada ? "#16a34a" : "#b91c1c",
+                  color: datosCabecera?.cabecera?.cerrada ? "#16a34a" : "#b91c1c",
+                }}
+                onClick={() => alternarCierre(!datosCabecera?.cabecera?.cerrada)}
+                disabled={cerrando}
+              >
+                {cerrando
+                  ? "Guardando…"
+                  : datosCabecera?.cabecera?.cerrada
+                  ? "Reabrir ficha"
+                  : "Cerrar ficha"}
+              </button>
+            )}
           </div>
 
           {datosCabecera?.cabecera?.cerrada && (

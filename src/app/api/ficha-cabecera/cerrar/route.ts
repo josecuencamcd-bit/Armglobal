@@ -2,7 +2,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ok, fail, fromSupabaseError, parseBody } from "@/lib/api-helpers";
 import { identidadActuante } from "@/lib/identidad";
-import { esFin } from "@/lib/visibilidad-modulos";
 import { ENCUENTRO_DE_SERVICIO } from "@/lib/disponibilidad";
 import { enviarFichaPublicada } from "@/lib/email";
 import { z } from "zod";
@@ -12,6 +11,12 @@ import { z } from "zod";
  * seguir agregando/editando puestos en ninguna área (ver el chequeo en
  * /api/fichas-servicio) hasta que se reabra — pedido explícito de José
  * Miguel: él es el único que cierra y comparte la ficha final.
+ *
+ * 29-dic, José (voz): "el botón de confirmar la ficha no lo debe tener
+ * más nadie sino yo nada más" — antes bastaba esFin() (Pastor/Ministro/
+ * Administrador, cualquiera de esos roles). Ahora exige el permiso
+ * puntual puede_publicar_fichas (perfiles), igual que puede_cargar_gastos:
+ * por persona, no por rol — hoy solo José lo tiene.
  */
 const Schema = z.object({
   servicio: z.string().trim().min(1),
@@ -27,7 +32,7 @@ export async function POST(req: Request) {
   const supabase = await createClient();
   const identidad = await identidadActuante(supabase);
   if (!identidad) return fail("No autenticado.", 401);
-  if (!esFin(identidad.perfil)) return fail("Solo un Administrador puede cerrar o reabrir la ficha.", 403);
+  if (!identidad.perfil.puede_publicar_fichas) return fail("No tienes permiso para cerrar o reabrir la ficha.", 403);
 
   const { data, error } = await supabase
     .from("ficha_cabecera")
