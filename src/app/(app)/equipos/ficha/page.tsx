@@ -1268,13 +1268,19 @@ function FichaCompletaInner() {
               independiente
               // 29-dic, José (voz, con foto): medido en vivo, el ajuste por
               // ancho solo dejaba 2.9px (casi invisible) para 2 nombres en
-              // una línea — pidió que quede "lo más grande que se pueda",
-              // centrado, aunque se salga un poco del cuadro. 4.4px iguala
-              // el tamaño del campo "Horario" vecino (misma fila, mismo
-              // contexto) — "estandariza" el tamaño en vez de inventar uno
-              // nuevo, y el texto desborda el cuadro angosto si hace falta
-              // (ver overflow:visible en Campo cuando minPx>0).
-              minPx={4.4}
+              // una línea. José después pidió además "estandarizar" la
+              // letra de TODOS los nombres de la ficha, un poco más
+              // grande — medido en vivo, los nombres de los puestos
+              // (p.ej. "Luis perez" en Auditorio) usan la "letra
+              // estándar" compartida a 5.6px en este ancho de pantalla.
+              // Se iguala a ese mismo número acá (en vez de inventar uno
+              // nuevo) para que Líderes de Voluntarios quede del mismo
+              // tamaño que el resto de los nombres, no más chico. Se
+              // comprobó que el cuadro angosto puede desbordar sin
+              // recortarse (toda la cadena de contenedores padres tiene
+              // overflow:visible hasta el borde real de la ficha) — ver
+              // overflow:visible en Campo cuando minPx>0.
+              minPx={5.6}
             >
               {/* 29-dic, José (voz): en una sola línea ("lineal"), igual
                   que Pastores/Administradores de Campus. Primero se probó
