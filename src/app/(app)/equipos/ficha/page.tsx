@@ -1315,6 +1315,14 @@ function FichaCompletaInner() {
             <Campo
               box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
               independiente
+              align="left"
+              // 30-dic, José (texto): "Configura el contenedor para
+              // alinear el texto a la izquierda usando justify-content:
+              // flex-start o text-align: left, y agrégale un margen
+              // izquierdo para que quede alineado con las etiquetas de la
+              // izquierda" — `align="left"` ya hace justifyContent:
+              // flex-start en el contenedor; el margen izquierdo es el
+              // padding (`padXEfectivo`) que ya tenía este campo.
               // 30-dic, José (foto de la hoja real de Drive): "la imagen
               // que te envié es como se ve en la planilla del Drive... te
               // estoy pidiendo que la dejes acá, pero lo que has hecho es
