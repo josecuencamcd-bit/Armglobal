@@ -1108,9 +1108,27 @@ function FichaCompletaInner() {
       // de pantalla del celular. Con piso 2 y techo 5 para no generar
       // un archivo absurdamente pesado en una pantalla muy angosta ni
       // quedar por debajo de lo anterior en una ancha.
+      //
+      // 30-dic, José (texto): "configura una mayor resolución... duplicando
+      // la escala (scale: 2 o devicePixelRatio) para que no se vea borrosa".
+      // El techo de 5 (puesto el 29-dic) se quedaba CORTO contra la
+      // resolución nativa de la plantilla (1944px) en cualquier celular con
+      // la ficha a menos de 1944/5=389px de ancho en pantalla — o sea, en la
+      // inmensa mayoría de los celulares reales (~350-420px): el canvas
+      // exportado salía por debajo de 1944px, con la imagen de fondo
+      // reescalada hacia ABAJO y luego hacia arriba otra vez al verla con
+      // zoom — ahí es donde se veía borrosa. No es cuestión de
+      // devicePixelRatio (eso ajusta nitidez de pantalla, no resolución de
+      // diseño): el objetivo correcto sigue siendo iguaLar SIEMPRE el ancho
+      // nativo real de la plantilla, sin importar cuán angosto esté el
+      // celular — por eso se duplica el TECHO (5 → 10, tal como pidió:
+      // "duplicando la escala") en vez de fijar un número estático. Con el
+      // techo en 10, cualquier celular de 194px de ancho para arriba (todos,
+      // en la práctica) exporta el canvas exactamente a 1944px nativos, sin
+      // reescalar hacia abajo.
       const ANCHO_NATIVO_PLANTILLA = 1944;
       const anchoActual = fichaElRef.current.clientWidth || ANCHO_NATIVO_PLANTILLA / 2;
-      const scale = Math.min(5, Math.max(2, ANCHO_NATIVO_PLANTILLA / anchoActual));
+      const scale = Math.min(10, Math.max(2, ANCHO_NATIVO_PLANTILLA / anchoActual));
       const canvas = await html2canvas(fichaElRef.current, { scale, backgroundColor: "#ffffff", useCORS: true });
       const blob: Blob | null = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("sin blob");
@@ -1300,22 +1318,37 @@ function FichaCompletaInner() {
             <RegistroFactorCtx.Provider value={{ registrar: registrarFactor, quitar: quitarFactor }}>
 
             {/* ── Cabecera: Fecha / Horario / Pastores / Administradores / Líderes ── */}
-            <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
+            {/* 30-dic, José (texto): "Aumenta el tamaño de fuente en los
+                campos de nombres para que sean más legibles" — los 5 campos
+                de esta cabecera (Fecha, Horario, Pastores, Administradores,
+                Líderes) compartían el tamaño por defecto (11). Se midió en
+                vivo: ninguno estaba recortándose (factor=1 en los 5, el más
+                ajustado — Administradores — con ~26% de margen de sobra), así
+                que subir el tamaño no iba a achicar nada más en el resto de
+                la ficha (puestos/encargado/pie no comparten este registro con
+                Administradores salvo por el mismo factor estándar global, y
+                éste solo baja de 1 si algún campo deja de entrar). Se sube a
+                13 (+18%): se volvió a medir después del cambio y los 5 siguen
+                con factor=1, sin achicarse — letra más grande, mismo
+                "estándar" parejo entre los 5, sin tocar nada fuera de la
+                cabecera. */}
+            <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])} size={13}>
               {fechaLegible(fecha)}
             </Campo>
-            <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.horarioValorCols[0], CABECERA.horarioValorCols[1])}>
+            <Campo box={pctBox(CABECERA.fechaRow, CABECERA.fechaRow + 1, CABECERA.horarioValorCols[0], CABECERA.horarioValorCols[1])} size={13}>
               {c?.horario || "—"}
             </Campo>
-            <Campo box={pctBox(CABECERA.pastoresRow, CABECERA.pastoresRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
+            <Campo box={pctBox(CABECERA.pastoresRow, CABECERA.pastoresRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])} size={13}>
               {c && c.pastoresCampus.length > 0 ? c.pastoresCampus.join(" y ") : "—"}
             </Campo>
-            <Campo box={pctBox(CABECERA.administradoresRow, CABECERA.administradoresRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])}>
+            <Campo box={pctBox(CABECERA.administradoresRow, CABECERA.administradoresRow + 1, CABECERA.valorIzqCols[0], CABECERA.valorIzqCols[1])} size={13}>
               {c && c.administradoresCampus.length > 0 ? c.administradoresCampus.join(" - ") : "—"}
             </Campo>
             <Campo
               box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
               independiente
               align="left"
+              size={13}
               // 30-dic, José (texto): "Configura el contenedor para
               // alinear el texto a la izquierda usando justify-content:
               // flex-start o text-align: left, y agrégale un margen
