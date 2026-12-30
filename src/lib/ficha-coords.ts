@@ -279,7 +279,18 @@ export const CABECERA = {
   // real. Se vuelve a 27 (la celda impresa real, igual ancho que
   // Horario); el auto-ajuste de letra existente reduce la letra lo que
   // haga falta para entrar ahí, sin tocar nada más.
-  lideresValorCols: [24, 27] as [number, number],
+  //
+  // 30-dic: José pidió controlar la distancia exacta desde los ":" de
+  // la etiqueta (quería el valor más cerca, alineado con el patrón de
+  // Horario). Se remidió pixel por pixel ficha-plantilla-v4.png (no a
+  // ojo): el texto real de "Líderes de Voluntarios:" termina en
+  // x≈1546 de 1944 — el comentario del 28-dic que decía "x≈1700" medía
+  // otra cosa (la línea de subrayado de Horario, no el texto de esta
+  // etiqueta). El borde de la col 22 cae en x≈1556, 10px después del
+  // texto real: sí hay espacio de sobra para empezar en la col 22,
+  // igual que Horario, sin pisar la etiqueta. Se corre el inicio de 24
+  // a 22 — acerca el valor a los ":" como pidió José.
+  lideresValorCols: [22, 27] as [number, number],
 };
 
 // Pie: Predicador/Siembra + Stand Oración (filas 48-49), Producción +
