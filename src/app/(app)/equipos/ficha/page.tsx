@@ -256,6 +256,17 @@ function Campo({
   const { registrar, quitar } = useContext(RegistroFactorCtx);
   const fontSize = usePx(size);
   const padX = usePx(2);
+  // 30-dic, José (texto): "que no quede pegado al margen derecho...
+  // respire sin tocar el borde ni cortarse". Con wrap+independiente
+  // (hoy solo Líderes de Voluntarios) el `maxWidth:100%` del <span>
+  // permite usar TODO el ancho disponible antes de quebrar línea, así
+  // que el texto podía terminar a 1px del borde en cualquiera de los 2
+  // lados. Se reserva un respiro extra (en el mismo sistema de escala
+  // que el resto de la ficha, no px fijos) solo para estos campos,
+  // sumado al padding normal — así siempre queda un margen visible,
+  // sin afectar ningún otro campo de la ficha.
+  const respiroWrap = usePx(3);
+  const padXEfectivo = (wrap && independiente) ? padX + respiroWrap : padX;
   const contenedorRef = useRef<HTMLDivElement>(null);
   const textoRef = useRef<HTMLSpanElement>(null);
   const id = useId();
@@ -301,7 +312,7 @@ function Campo({
     // que medir siempre contra el tamaño NATURAL (sin achicar), nunca
     // contra lo que esté pintado en ese momento.
     texto.style.fontSize = `${fontSize}px`;
-    const anchoDisponible = cont.clientWidth - padX * 2;
+    const anchoDisponible = cont.clientWidth - padXEfectivo * 2;
     const anchoNecesario = texto.scrollWidth;
     // 27-dic: en filas angostas (Encargado de Área, Predicador/Siembra) el
     // texto quedaba pegado al borde de la fila de arriba o abajo —
@@ -346,7 +357,7 @@ function Campo({
       registrar(id, { span: texto, fontSizeBase: fontSize, factor });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, registrar, independiente, children, fontSize, padX, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
+  }, [id, registrar, independiente, children, fontSize, padXEfectivo, box?.width, box?.height, gridArea?.col, gridArea?.row, escala, remedirTick]);
   useEffect(() => () => { if (!independiente) quitar(id); }, [id, quitar, independiente]);
   // 28-dic, José: "configura la cuadrícula del pie con una estructura
   // fija obligatoria, usando CSS Grid" — cuando el llamador pasa
@@ -368,7 +379,7 @@ function Campo({
         display: "flex",
         alignItems: "center",
         justifyContent: align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center",
-        padding: `1px ${padX}px`,
+        padding: `1px ${padXEfectivo}px`,
         // 19-dic, José: en el celular no se podía hacer scroll sobre la
         // ficha — estos textos sobrepuestos (hay decenas, cubriendo toda
         // la imagen) tapaban el toque. Son solo texto, nunca se tocan, así
