@@ -266,7 +266,12 @@ function Campo({
   // sumado al padding normal — así siempre queda un margen visible,
   // sin afectar ningún otro campo de la ficha.
   const respiroWrap = usePx(3);
-  const padXEfectivo = (wrap && independiente) ? padX + respiroWrap : padX;
+  // 30-dic, José (texto): aun en una sola línea, pidió "asegúrate de
+  // que el contenedor tenga suficiente espacio o un margen derecho
+  // adecuado para que quepa todo el texto... sin tocar el borde
+  // derecho" — el respiro extra ya no depende de `wrap` (se sacó),
+  // depende solo de `independiente` (hoy, únicamente este campo).
+  const padXEfectivo = independiente ? padX + respiroWrap : padX;
   const contenedorRef = useRef<HTMLDivElement>(null);
   const textoRef = useRef<HTMLSpanElement>(null);
   const id = useId();
