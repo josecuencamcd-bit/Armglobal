@@ -1310,15 +1310,18 @@ function FichaCompletaInner() {
             <Campo
               box={pctBox(CABECERA.pastoresRow, CABECERA.administradoresRow + 1, CABECERA.lideresValorCols[0], CABECERA.lideresValorCols[1])}
               independiente
-              wrap
-              // 29-dic, José (voz, instrucción textual): "configura la
-              // celda de Voluntarios con ajuste de texto (word-wrap:
-              // break-word) y mantén un margen interno para que nunca
-              // toque los bordes, sin importar el largo del nombre". Con
-              // `wrap` el nombre pasa a 2 líneas si no entra en una sola
-              // (la fila ya tiene alto para 2); si aun así no entrara en
-              // alto, el auto-achique existente (altoDisponible vs
-              // altoNecesario) sigue reduciendo la letra — nunca se sale.
+              // 30-dic, José (foto de la hoja real de Drive): "la imagen
+              // que te envié es como se ve en la planilla del Drive... te
+              // estoy pidiendo que la dejes acá, pero lo que has hecho es
+              // que la has colocado en doble línea y es en una sola
+              // línea" — se saca `wrap`: vuelve a una sola línea, igual
+              // que la hoja real, dejando que el auto-achique por ancho
+              // reduzca la letra lo que haga falta para entrar sin
+              // cortarse (nunca se sale del cuadro).
+              // 29-dic, José (voz, instrucción textual, revertido 30-dic
+              // arriba): se había probado "ajuste de texto (word-wrap:
+              // break-word)" en 2 líneas — José vio el resultado y pidió
+              // volver a 1 línea como la hoja real.
               // José pidió primero que arrancara pegado a la izquierda,
               // luego aclaró (voz): "la idea es que tiene que estar
               // centrado" — se deja el `align` por defecto ("center"),
